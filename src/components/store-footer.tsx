@@ -28,7 +28,7 @@ export async function StoreFooter() {
         if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
         const value = entry as Record<string, unknown>;
         const platform = value.platform;
-        if (typeof platform !== "string" || !(platform in SOCIAL_META) || value.enabled === false) return [];
+        if (typeof platform !== "string" || !Object.hasOwn(SOCIAL_META, platform) || value.enabled === false) return [];
         const meta = SOCIAL_META[platform as keyof typeof SOCIAL_META];
         const href = safePublicHttpsUrl(value.url);
         if (!href) return [];
