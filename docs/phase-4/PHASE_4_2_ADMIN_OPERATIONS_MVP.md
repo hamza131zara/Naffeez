@@ -183,3 +183,123 @@ Do not call the MVP ready until:
 7. Admin settings control social links (including Threads), hero media, store contact/location/hours, delivery/returns/policies and payment instructions.
 8. Admin notifications/email, audit history, role tests, RLS tests and full CI all pass.
 9. The live Render service has the matching production environment variables, migration history, storage policies and verified domain.
+
+
+---
+
+# Final owner decisions — MVP v1 (approved 2026-11-29)
+
+This section supersedes any earlier conflicting assumption in this document.
+
+## 1. Admin navigation and complete control
+
+The exact top-level navigation is:
+
+1. Overview
+2. Orders
+3. Products
+4. Inventory
+5. Customers
+6. Collections
+7. Journal & Pages
+8. Store Settings
+9. Payments
+10. Notifications
+11. Staff & Permissions
+12. Activity Log
+
+The admin controls:
+- Products: create, edit, draft, publish, archive and delete.
+- Inventory: stock, SKUs, sizes, colours, low-stock thresholds and movement history.
+- Orders: receive, manually create, confirm, cancel, process and fulfil.
+- Customers: contact details, profile, addresses, order history and notifications.
+- Payments: COD, QR, bank transfer, payment proofs, review and verification.
+- Invoices: create, customer/admin view, print in adjustable A4/thermal layouts and share securely.
+- Dispatch: courier, tracking reference/URL, packing, dispatch and delivery status.
+- Homepage: hero video/images, poster, announcement and section visibility/order.
+- Social: Facebook, Instagram, TikTok and Threads links, enable/disable and ordering.
+- Store settings: verified address, map, hours, coverage, delivery charges, shipping/returns and payment instructions.
+- Support: contact enquiries, customer chat support and support queue.
+- Integrations: Groq and email configuration status, safe health checks and missing-config visibility.
+- Staff: owner-controlled invitations, roles and revocation.
+- Activity: searchable audit history of privileged changes.
+
+Invoices and dispatch are functions under Orders/Payments, not additional top-level navigation items. No button should appear active unless its secure server-side action exists.
+
+## 2. Super Admin and staff invitations
+
+- The first and sole owner is `super_admin`, established through a controlled one-time bootstrap/invitation.
+- There is no public admin registration.
+- Super Admin may invite staff through expiring, single-use invitation links sent to the intended email address. The invited email must authenticate before membership activates.
+- Initial roles: `super_admin`, `admin`, `fulfillment`, `content_manager`.
+- Only Super Admin can manage roles, invite/revoke staff and change critical store/payment settings. No staff role may demote, remove or replace the Super Admin.
+- The owner's email is a deployment-time value. Code and schema can be built before the email is supplied, but activation of the first Super Admin requires it.
+
+## 3. Customer accounts: mandatory before checkout
+
+- Guests may browse all public pages/products/journal and use the Groq assistant without signing in.
+- A customer must register/sign in before checkout and before accessing their private order, payment, invoice or address history.
+- MVP authentication: Supabase email/password, email verification and password reset. Collect full name and mandatory mobile/WhatsApp number. Do not require SMS OTP in v1; this needs a separate SMS provider and may cost money.
+- Customer account area: edit name/mobile/email preferences, add/edit/remove multiple delivery addresses, view orders, invoices, payment proof submissions, vouchers/referrals and notifications.
+- Customers can access only their own records through server authorization and RLS.
+- Transactional updates are separate from optional marketing emails. Customers can opt in/out of new arrivals, journal articles and promotions without suppressing order/payment/dispatch notifications.
+
+## 4. Working notifications
+
+- Admin notifications: new online/manual orders, new contact requests, receipt uploads/payment review, low stock, failed integrations and relevant order changes.
+- Customer in-app notifications: order confirmation, payment proof received, payment verified/rejected, processing, packed, dispatched/tracking, delivered, cancellation/return, voucher earned and opt-in announcements.
+- Email events use Resend when configured and an idempotent outbox/notification record to prevent duplicate messages.
+- Admin can compose and send new-arrival, Journal/article and offer announcements to opted-in customers; preserve consent and unsubscribe.
+- Each delivery records queued/sent/failed status and supports safe retry. Do not claim WhatsApp Business API or browser push notifications are included in v1.
+
+## 5. Owner-controlled coupons, vouchers and referrals
+
+### Next-purchase voucher
+- Initial preset: a customer earns a 15% voucher after a qualifying completed purchase with merchandise subtotal strictly greater than PKR 4,000.
+- Qualifying order must be delivered and fully paid. Cancelled, refunded, returned or unpaid orders do not qualify. Shipping is excluded from the threshold.
+- Voucher is customer-bound, single-use and automatically validated/applied on the next checkout.
+- Super Admin can change the threshold, reward, expiry, minimum next-order amount, max discount, stacking rules and product/category exclusions. The preset values are not hardcoded.
+- Enforce idempotent reward issuance per qualifying order.
+
+### Replacement/exchange delivery
+- Authorized admin marks a replacement/exchange order and links it to the original order.
+- Once the customer has paid the amount due for that replacement order, nationwide delivery in Pakistan is free.
+- Eligibility is enforced server-side and recorded in the order timeline and audit log.
+
+### Referral coupons
+- Super Admin can create/pause/expire referral campaigns and define the reward rules.
+- Generate unique referral codes/links and track the referrer and referred customer.
+- Reject self-referrals and duplicate claims; issue rewards only after the referred customer's first qualifying order is delivered and fully paid.
+- Admin controls reward type/value, whether referrer/referred/both benefit, expiry, minimum spend, use limits and exclusions. Do not invent a reward value before the owner configures it.
+- Customers can see their own referral code/link, referral status and earned/used vouchers.
+
+## 6. Social footer animation and supplied URLs
+
+The exact initial profiles are:
+- Instagram: `https://www.instagram.com/naffeezofficial`
+- Facebook: `https://www.facebook.com/share/1JUA8MGvGM/`
+- TikTok: `https://www.tiktok.com/@naffeezofficial` (strip the trailing question mark)
+- Threads: `https://www.threads.com/@naffeezofficial`
+
+The previous code contains basic hover CSS but gates Facebook/Instagram/TikTok on Render variables and omits Threads. Therefore, the supplied icons were not guaranteed to appear on the actual footer. Phase 4.2 must show all four initial links without requiring Render variables, add a Threads-style SVG icon and implement the requested compact animated social card (theme-matched surface, “SOCIALS / FOLLOW NAFFEEZ” label, icons lifting/revealing on hover/focus, small icon motion and subtle platform accent). Keep links visible/tappable on touch devices and support reduced motion.
+
+Later, the owner can edit, enable/disable and reorder social URLs in Admin > Store Settings > Social Links without editing Render variables.
+
+## 7. Environment variables and business facts
+
+- Defer API-key configuration until the MVP feature work is ready for integration testing. Build the integration status/settings surfaces now.
+- API secrets remain server-side. Never expose keys in `NEXT_PUBLIC_*`, plain JSON settings, audit logs or client responses.
+- Store address, map link, opening hours, delivery coverage/fees, shipping/returns and QR/account payment instructions are ordinary owner-managed data, initially blank/unpublished. They are entered only from the protected admin dashboard.
+- Hero media and announcement content are also controlled through Admin > Store Settings.
+
+## 8. Updated delivery order and release gates
+
+1. **4.2A:** Super Admin bootstrap, customer auth/profile/address foundations, protected admin shell and roles.
+2. **4.2B:** Admin Store Settings, animated four-platform social footer, homepage/content controls, product and inventory CRUD.
+3. **4.2C:** Existing/manual order entry, customer records and fulfilment dashboard.
+4. **4.2D:** Signed-in customer checkout, COD/QR payment, receipt uploads, admin review.
+5. **4.2E:** Invoices, dispatch tracking, notifications, earned vouchers, referral campaigns and customer notification preferences.
+
+Prioritize a usable owner dashboard and manual orders early, so the owner can enter and dispatch existing orders while customer checkout is being finished. Every sub-phase gets its own PR, CI and Render Staging review. Do not merge/deploy Production before the owner accepts its staging preview.
+
+The MVP is not complete until admin capabilities, customer account rules, transactional/marketing notifications, order/dispatch workflows and voucher/referral rules are backed by tested server operations and RLS/authorization checks.
