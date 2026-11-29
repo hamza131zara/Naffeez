@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatPKR } from "@/lib/format";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permissions";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createCategory, setCategoryActive, setProductStatus, createProduct } from "./actions";
 
 export const metadata = { title: "Products" };
