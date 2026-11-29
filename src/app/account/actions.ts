@@ -38,12 +38,24 @@ export async function updateCustomerProfile(formData: FormData) {
     marketingOptIn: formData.get("marketingOptIn") === "on"
   });
   if (!parsed.success) redirect("/account?error=profile");
+  const { data: previousConsent, error: consentReadError } = await supabase.from("customer_profiles")
+    .select("marketing_email_opt_in,marketing_opted_in_at,marketing_opt_in_source")
+    .eq("user_id", user.id).maybeSingle();
+  if (consentReadError) redirect("/account?error=profile");
   const { error } = await supabase.from("customer_profiles").update({
     full_name: parsed.data.fullName,
     phone: parsed.data.phone,
     marketing_email_opt_in: parsed.data.marketingOptIn,
-    marketing_opted_in_at: parsed.data.marketingOptIn ? new Date().toISOString() : null,
-    marketing_opt_in_source: parsed.data.marketingOptIn ? "account_settings" : null
+    marketing_opted_in_at: parsed.data.marketingOptIn
+      ? previousConsent?.marketing_email_opt_in
+        ? previousConsent.marketing_opted_in_at
+        : new Date().toISOString()
+      : null,
+    marketing_opt_in_source: parsed.data.marketingOptIn
+      ? previousConsent?.marketing_email_opt_in
+        ? previousConsent.marketing_opt_in_source
+        : "account_settings"
+      : null
   }).eq("user_id", user.id);
   if (error) redirect("/account?error=profile");
   revalidatePath("/account");
