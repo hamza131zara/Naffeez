@@ -6,6 +6,7 @@ import { getPublishedProducts } from "@/lib/catalog/queries";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { StoreIcon } from "@/components/store-icon";
 import { getPublishedStorefrontContent, safePublicHttpsUrl } from "@/lib/storefront/content";
+import { getPublishedJournalArticles } from "@/lib/journal/queries";
 
 export default async function HomePage() {
   const [catalog, campaign, sections] = await Promise.all([
@@ -29,12 +30,14 @@ export default async function HomePage() {
       show_featured_products: true,
       show_product_studio: true,
       show_journal: true
-    })
+    }),
+    getPublishedJournalArticles(3)
   ]);
 
   const heroVideoUrl = safePublicHttpsUrl(campaign.hero_video_url);
   const heroImageUrl = safePublicHttpsUrl(campaign.hero_image_url);
   const heroPosterUrl = safePublicHttpsUrl(campaign.hero_poster_url);
+  const journalArticles = await getPublishedJournalArticles(3);
   const headlineLines = (typeof campaign.headline === "string" ? campaign.headline : "Modern layers.\nTimeless style.")
     .split(/\r?\n/)
     .map((line) => line.trim())
@@ -148,11 +151,19 @@ export default async function HomePage() {
 
       {sections.show_journal !== false && <section className="container page-section journal-teaser">
         <SectionHeading eyebrow="THE NAFFEEZ JOURNAL" title="Notes on modern dressing" description="Stories on fit, fabric and everyday style." action={<Link className="text-link" href="/journal">Explore journal →</Link>} />
-        <div className="journal-teaser__grid">
-          <div><p className="eyebrow">STYLE GUIDE</p><h3>A better fit starts with the details.</h3><span>Editorial articles will appear when published.</span></div>
-          <div><p className="eyebrow">FABRIC NOTES</p><h3>Texture, weight and everyday wear.</h3><span>Editorial articles will appear when published.</span></div>
-          <div><p className="eyebrow">CARE & KEEPING</p><h3>Make every piece work harder.</h3><span>Editorial articles will appear when published.</span></div>
-        </div>
+        {journalArticles.length > 0 ? <div className="journal-teaser__grid">
+          {journalArticles.map((article) => <article className="journal-teaser-card" key={article.id}>
+            <Link href={"/journal/" + article.slug} className="journal-teaser-card__media">
+              {article.cover_url
+                ? <Image src={article.cover_url} alt={article.cover_alt_text || article.title} fill sizes="(max-width: 720px) 100vw, 33vw" unoptimized />
+                : <span className="image-empty"><strong>NAFFEEZ</strong><small>{article.category}</small></span>}
+            </Link>
+            <div><p className="eyebrow">{article.category.toUpperCase()}</p>
+              <h3><Link href={"/journal/" + article.slug}>{article.title}</Link></h3>
+              {article.excerpt && <span>{article.excerpt}</span>}
+            </div>
+          </article>)}
+        </div> : <div className="empty-state"><p>New editorial stories will appear here when published.</p></div>}
       </section>}
     </div>
   );
