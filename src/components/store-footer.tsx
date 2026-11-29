@@ -1,16 +1,44 @@
 import Link from "next/link";
 import { StoreIcon } from "@/components/store-icon";
+import { getPublishedStorefrontContent, safePublicHttpsUrl } from "@/lib/storefront/content";
 
-// Owner-supplied launch profiles are visible immediately. Admin Store Settings will
-// replace these defaults with editable database values in the next implementation slice.
-const socials = [
-  { label: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://www.instagram.com/naffeezofficial", icon: "instagram" as const, tone: "instagram" },
-  { label: "Facebook", href: process.env.NEXT_PUBLIC_FACEBOOK_URL || "https://www.facebook.com/share/1JUA8MGvGM/", icon: "facebook" as const, tone: "facebook" },
-  { label: "TikTok", href: process.env.NEXT_PUBLIC_TIKTOK_URL || "https://www.tiktok.com/@naffeezofficial", icon: "tiktok" as const, tone: "tiktok" },
-  { label: "Threads", href: process.env.NEXT_PUBLIC_THREADS_URL || "https://www.threads.com/@naffeezofficial", icon: "threads" as const, tone: "threads" }
+const DEFAULT_SOCIALS = [
+  { platform: "instagram", label: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://www.instagram.com/naffeezofficial", icon: "instagram" as const, tone: "instagram", sortOrder: 1 },
+  { platform: "facebook", label: "Facebook", href: process.env.NEXT_PUBLIC_FACEBOOK_URL || "https://www.facebook.com/share/1JUA8MGvGM/", icon: "facebook" as const, tone: "facebook", sortOrder: 2 },
+  { platform: "tiktok", label: "TikTok", href: process.env.NEXT_PUBLIC_TIKTOK_URL || "https://www.tiktok.com/@naffeezofficial", icon: "tiktok" as const, tone: "tiktok", sortOrder: 3 },
+  { platform: "threads", label: "Threads", href: process.env.NEXT_PUBLIC_THREADS_URL || "https://www.threads.com/@naffeezofficial", icon: "threads" as const, tone: "threads", sortOrder: 4 }
 ];
 
-export function StoreFooter() {
+const SOCIAL_META = {
+  instagram: { label: "Instagram", icon: "instagram" as const },
+  facebook: { label: "Facebook", icon: "facebook" as const },
+  tiktok: { label: "TikTok", icon: "tiktok" as const },
+  threads: { label: "Threads", icon: "threads" as const }
+};
+
+export async function StoreFooter() {
+  const content = await getPublishedStorefrontContent("social_links", {
+    links: DEFAULT_SOCIALS.map((social) => ({
+      platform: social.platform, url: social.href, enabled: true, sort_order: social.sortOrder
+    }))
+  });
+
+  const socials = Array.isArray(content.links)
+    ? content.links.flatMap((entry) => {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+        const value = entry as Record<string, unknown>;
+        const platform = value.platform;
+        if (typeof platform !== "string" || !(platform in SOCIAL_META) || value.enabled === false) return [];
+        const meta = SOCIAL_META[platform as keyof typeof SOCIAL_META];
+        const href = safePublicHttpsUrl(value.url);
+        if (!href) return [];
+        const order = typeof value.sort_order === "number" ? value.sort_order : 99;
+        return [{
+          label: meta.label, href, icon: meta.icon, tone: platform, sortOrder: order
+        }];
+      }).sort((a, b) => a.sortOrder - b.sortOrder)
+    : DEFAULT_SOCIALS;
+
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
@@ -22,7 +50,7 @@ export function StoreFooter() {
             <span className="footer-support-link__label">Customer Support</span>
             <StoreIcon name="arrow-right" size={15} className="footer-support-link__arrow" />
           </Link>
-          <section className="footer-social-card" aria-label="Follow Naffeez on social media">
+          {socials.length > 0 && <section className="footer-social-card" aria-label="Follow Naffeez on social media">
             <div className="footer-social-card__heading">
               <span className="footer-social-card__eyebrow">SOCIALS</span>
               <strong>Follow Naffeez</strong>
@@ -43,7 +71,7 @@ export function StoreFooter() {
                 </a>
               ))}
             </nav>
-          </section>
+          </section>}
         </div>
         <div className="footer-column">
           <h2>Shop</h2>
