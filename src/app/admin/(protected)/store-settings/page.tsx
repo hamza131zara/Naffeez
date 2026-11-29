@@ -63,7 +63,7 @@ export default async function StoreSettingsPage({ searchParams }: {
 
   let privateSettings: Record<string, Record<string, unknown>> = {};
   if (isSuperAdmin) {
-    const { data } = await admin.rpc("admin_get_private_store_settings", { p_actor_id: user.id });
+    const { data } = await admin.rpc("admin_get_private_store_settings_for_environment", { p_actor_id: user.id, p_environment: environment });
     privateSettings = Object.fromEntries(((data || []) as PrivateSetting[]).map((row) => [row.setting_key, row.value_json]));
   }
   const profile = privateSettings.store_profile;
