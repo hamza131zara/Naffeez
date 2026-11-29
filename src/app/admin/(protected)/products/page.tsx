@@ -1,0 +1,102 @@
+import Link from "next/link";
+import { formatPKR } from "@/lib/format";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permissions";
+import { createCategory, setCategoryActive, setProductStatus, createProduct } from "./actions";
+
+export const metadata = { title: "Products" };
+
+export default async function AdminProductsPage({ searchParams }: {
+  searchParams: Promise<{ error?: string; deleted?: string; status?: string }>;
+}) {
+  const { role } = await requireAdminPermission("products.view");
+  const canManage = hasAdminPermission(role, "products.manage");
+  const params = await searchParams;
+  const admin = createSupabaseAdminClient();
+  const [{ data: products }, { data: categories }] = await Promise.all([
+    admin.from("products")
+      .select("id,title,slug,status,base_price_minor,published_at,created_at,categories(name),product_variants(id,is_active)")
+      .order("updated_at", { ascending: false })
+      .limit(100),
+    admin.from("categories").select("id,name,slug,description,sort_order,is_active").order("sort_order", { ascending: true })
+  ]);
+
+  return <div className="admin-content">
+    <header className="admin-page-heading">
+      <div><p className="eyebrow">WEBSITE CONTROL CENTER</p><h1>Products</h1>
+        <p>Create, edit and publish the real Naffeez catalog. Draft products remain hidden from customers.</p></div>
+      <span className="admin-role-pill">{(products || []).length} products</span>
+    </header>
+
+    {params.error && <p className="auth-message auth-message--error" role="alert">The requested product operation could not be completed ({params.error}). Check the fields and try again.</p>}
+    {params.deleted && <p className="auth-message auth-message--success" role="status">Product deleted.</p>}
+    {params.status && <p className="auth-message auth-message--success" role="status">Product status updated.</p>}
+
+    {canManage && <section className="admin-settings-panel">
+      <div className="admin-panel-heading"><div><p className="eyebrow">CATALOG</p><h2>Add a product</h2>
+        <p>Set the core product details first. Variants, stock and gallery media are managed after creation.</p></div></div>
+      <form action={createProduct} className="admin-form-grid">
+        <label className="admin-field"><span>Product title</span><input name="title" required minLength={2} maxLength={160} placeholder="e.g. Oxford Cotton Shirt" /></label>
+        <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="oxford-cotton-shirt" /></label>
+        <label className="admin-field"><span>Price (PKR)</span><input name="price" type="number" min="0" max="10000000" step="0.01" required /></label>
+        <label className="admin-field"><span>Category</span><select name="categoryId" defaultValue=""><option value="">No category</option>{(categories || []).filter((category) => category.is_active).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+        <label className="admin-field"><span>Material / fabric</span><input name="material" maxLength={120} /></label>
+        <label className="admin-field"><span>Fit</span><input name="fit" maxLength={120} placeholder="Regular, slim, relaxed…" /></label>
+        <label className="admin-field"><span>Season</span><input name="season" maxLength={120} placeholder="All season, summer, winter…" /></label>
+        <label className="admin-field"><span>Initial status</span><select name="status" defaultValue="draft"><option value="draft">Save as draft</option><option value="published">Publish immediately</option></select></label>
+        <label className="admin-field admin-field--wide"><span>Description</span><textarea name="description" rows={3} maxLength={12000} /></label>
+        <button className="button button--primary" type="submit">Create product</button>
+      </form>
+    </section>}
+
+    <section className="admin-settings-panel">
+      <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT CATALOG</p><h2>All products</h2>
+        <p>Only published products appear in the customer-facing shop.</p></div></div>
+      {(products || []).length ? <div className="admin-table-wrap">
+        <table className="admin-table">
+          <thead><tr><th>Product</th><th>Category</th><th>Variants</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>{(products || []).map((product) => {
+            const category = Array.isArray(product.categories) ? product.categories[0] : product.categories;
+            const activeVariants = (product.product_variants || []).filter((variant) => variant.is_active).length;
+            return <tr key={product.id}>
+              <td><strong>{product.title}</strong><small>/{product.slug}</small></td>
+              <td>{category?.name || "Uncategorised"}</td>
+              <td>{activeVariants}</td>
+              <td>{formatPKR(product.base_price_minor)}</td>
+              <td><span className={"admin-status-pill " + (product.status === "published" ? "is-published" : "")}>{product.status}</span></td>
+              <td><div className="admin-table-actions">
+                <Link className="text-action" href={"/admin/products/" + product.id}>Edit</Link>
+                {canManage && <form action={setProductStatus}>
+                  <input type="hidden" name="productId" value={product.id} />
+                  <input type="hidden" name="status" value={product.status === "published" ? "draft" : "published"} />
+                  <button className="text-action" type="submit">{product.status === "published" ? "Unpublish" : "Publish"}</button>
+                </form>}
+              </div></td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div> : <div className="empty-state"><h2>No products have been added.</h2><p>Create your first draft above. No sample products or prices are inserted automatically.</p></div>}
+    </section>
+
+    {canManage && <section className="admin-settings-panel">
+      <div className="admin-panel-heading"><div><p className="eyebrow">SHOP STRUCTURE</p><h2>Categories</h2>
+        <p>Categories control the storefront browse filters and product grouping.</p></div></div>
+      <form action={createCategory} className="admin-form-grid">
+        <label className="admin-field"><span>Category name</span><input name="name" required minLength={2} maxLength={80} /></label>
+        <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" /></label>
+        <label className="admin-field"><span>Sort order</span><input name="sortOrder" type="number" min="0" max="10000" defaultValue="0" /></label>
+        <label className="admin-field"><span>Description</span><input name="description" maxLength={600} /></label>
+        <button className="button button--secondary" type="submit">Add category</button>
+      </form>
+      <div className="admin-category-list">{(categories || []).map((category) => <div key={category.id}>
+        <span><strong>{category.name}</strong><small>/{category.slug}</small></span>
+        <span className={"admin-status-pill " + (category.is_active ? "is-published" : "")}>{category.is_active ? "Active" : "Hidden"}</span>
+        {canManage && <form action={setCategoryActive}>
+          <input type="hidden" name="categoryId" value={category.id} />
+          <input type="hidden" name="active" value={String(!category.is_active)} />
+          <button className="text-action" type="submit">{category.is_active ? "Hide" : "Activate"}</button>
+        </form>}
+      </div>)}</div>
+    </section>}
+  </div>;
+}
