@@ -69,7 +69,7 @@ test("catalog write actions use explicit permissions, validate product fields an
   assert.match(productActions, /file\.size > 8 \* 1024 \* 1024/);
   assert.match(productActions, /randomUUID\(\)/);
   assert.match(productActions, /recordAdminAudit/);
-  assert.match(productActions, /inventory movements/);
+  assert.match(productActions, /from\\("inventory_movements"\\)/);
   assert.match(productPage, /Create product/);
   assert.match(productDetail, /createProductVariant/);
   assert.match(productDetail, /uploadProductMedia/);
