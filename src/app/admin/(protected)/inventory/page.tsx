@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { setInventoryLevel } from "./actions";
 
 export const metadata = { title: "Inventory" };
@@ -10,9 +11,11 @@ export default async function AdminInventoryPage({ searchParams }: {
 }) {
   await requireAdminPermission("inventory.view");
   const params = await searchParams;
+  const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const { data: variants, error } = await admin.from("product_variants")
     .select("id,sku,size_label,color_name,is_active,products!inner(id,title,slug,status),inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock,updated_at)")
+    .eq("deployment_environment", environment)
     .order("created_at", { ascending: false })
     .limit(250);
 
