@@ -167,7 +167,7 @@ export async function deleteProduct(formData: FormData) {
 
   const { data: media } = await admin.from("product_media")
     .select("storage_path,zoom_storage_path").eq("product_id", productId);
-  const paths = (media || []).flatMap((item) => [item.storage_path, item.zoom_storage_path].filter((path): path is string => Boolean(path)));
+  const paths = (media || []).flatMap((item) => [item.storage_path, item.zoom_storage_path].filter((path): path is string => Boolean(path) && !path.startsWith("https://")));
   if (paths.length) await admin.storage.from("product-media").remove(paths);
 
   const { error } = await admin.from("products").delete().eq("id", productId).eq("deployment_environment", environment);
@@ -390,7 +390,7 @@ export async function deleteProductMedia(formData: FormData) {
   if (!product) redirect("/admin/products?error=missing");
   const { data: before } = await admin.from("product_media").select("*").eq("id", mediaId).eq("product_id", productId).maybeSingle();
   if (!before) redirect("/admin/products/" + productId + "?error=missing");
-  const paths = [before.storage_path, before.zoom_storage_path].filter((path): path is string => Boolean(path));
+  const paths = [before.storage_path, before.zoom_storage_path].filter((path): path is string => Boolean(path) && !path.startsWith("https://"));
   if (paths.length) await admin.storage.from("product-media").remove(paths);
   const { error } = await admin.from("product_media").delete().eq("id", mediaId).eq("product_id", productId);
   if (error) redirect("/admin/products/" + productId + "?error=media-delete");

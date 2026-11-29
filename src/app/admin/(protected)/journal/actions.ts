@@ -140,7 +140,7 @@ export async function uploadJournalCover(formData: FormData) {
     await admin.storage.from("journal-media").remove([path]);
     redirect("/admin/journal/" + articleId + "?error=cover-save");
   }
-  if (article.cover_storage_path) await admin.storage.from("journal-media").remove([article.cover_storage_path]);
+  if (article.cover_storage_path && !article.cover_storage_path.startsWith("https://")) await admin.storage.from("journal-media").remove([article.cover_storage_path]);
   await recordAdminAudit({ actorId: user.id, action: "journal_article.cover_upload", entityType: "journal_article", entityId: articleId, after: data });
   refresh(article.slug);
   redirect("/admin/journal/" + articleId + "?cover-updated=1");
@@ -154,7 +154,7 @@ export async function deleteJournalArticle(formData: FormData) {
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("journal_articles").select("*").eq("id", articleId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/journal?error=missing");
-  if (before.cover_storage_path) await admin.storage.from("journal-media").remove([before.cover_storage_path]);
+  if (before.cover_storage_path && !before.cover_storage_path.startsWith("https://")) await admin.storage.from("journal-media").remove([before.cover_storage_path]);
   const { error } = await admin.from("journal_articles").delete().eq("id", articleId).eq("deployment_environment", environment);
   if (error) redirect("/admin/journal/" + articleId + "?error=delete");
   await recordAdminAudit({ actorId: user.id, action: "journal_article.delete", entityType: "journal_article", entityId: articleId, before });

@@ -19,9 +19,18 @@ export type JournalArticle = {
 };
 
 function withCoverUrl(client: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>, article: Omit<JournalArticle, "cover_url">): JournalArticle {
-  const coverUrl = article.cover_storage_path
-    ? client.storage.from("journal-media").getPublicUrl(article.cover_storage_path).data.publicUrl
-    : null;
+  let coverUrl: string | null = null;
+  if (article.cover_storage_path) {
+    try {
+      const url = new URL(article.cover_storage_path);
+      if (url.protocol === "https:" && url.hostname === "images.unsplash.com") coverUrl = url.toString();
+    } catch {
+      coverUrl = client.storage.from("journal-media").getPublicUrl(article.cover_storage_path).data.publicUrl;
+    }
+    if (!coverUrl && !article.cover_storage_path.startsWith("https://")) {
+      coverUrl = client.storage.from("journal-media").getPublicUrl(article.cover_storage_path).data.publicUrl;
+    }
+  }
   return { ...article, cover_url: coverUrl };
 }
 

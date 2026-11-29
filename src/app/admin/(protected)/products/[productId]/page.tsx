@@ -42,8 +42,19 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
   if (!product) notFound();
 
   const media = await Promise.all((product.product_media || []).map(async (item) => {
-    const { data } = await admin.storage.from("product-media").createSignedUrl(item.storage_path, 60 * 30);
-    return { ...item, signedUrl: data?.signedUrl || null };
+    let signedUrl: string | null = null;
+    try {
+      const url = new URL(item.storage_path);
+      if (url.protocol === "https:" && url.hostname === "images.unsplash.com") signedUrl = url.toString();
+    } catch {
+      const { data } = await admin.storage.from("product-media").createSignedUrl(item.storage_path, 60 * 30);
+      signedUrl = data?.signedUrl || null;
+    }
+    if (!signedUrl && !item.storage_path.startsWith("https://")) {
+      const { data } = await admin.storage.from("product-media").createSignedUrl(item.storage_path, 60 * 30);
+      signedUrl = data?.signedUrl || null;
+    }
+    return { ...item, signedUrl };
   }));
   const variants = product.product_variants || [];
 

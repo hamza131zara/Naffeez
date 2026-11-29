@@ -48,31 +48,42 @@ async function mapProduct(
     .slice()
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 
+  function safeSampleImageUrl(value: string | null): string | null {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && url.hostname === "images.unsplash.com" ? url.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+
   const signedImages = await Promise.all(
     media.map(async (image): Promise<ProductImage | null> => {
       const storage = client.storage.from("product-media");
-      const { data: imageData, error: imageError } = await storage.createSignedUrl(
-        image.storage_path,
-        60 * 60
-      );
-
-      if (imageError || !imageData?.signedUrl) {
-        console.error("[catalog] Product media signing failed");
-        return null;
+      const externalSource = safeSampleImageUrl(image.storage_path);
+      let imageSrc = externalSource;
+      if (!imageSrc) {
+        const { data: imageData, error: imageError } = await storage.createSignedUrl(image.storage_path, 60 * 60);
+        if (imageError || !imageData?.signedUrl) {
+          console.error("[catalog] Product media signing failed");
+          return null;
+        }
+        imageSrc = imageData.signedUrl;
       }
 
       let zoomSrc: string | null = null;
       if (image.zoom_storage_path) {
-        const { data: zoomData, error: zoomError } = await storage.createSignedUrl(
-          image.zoom_storage_path,
-          60 * 60
-        );
-        if (!zoomError && zoomData?.signedUrl) zoomSrc = zoomData.signedUrl;
+        zoomSrc = safeSampleImageUrl(image.zoom_storage_path);
+        if (!zoomSrc) {
+          const { data: zoomData, error: zoomError } = await storage.createSignedUrl(image.zoom_storage_path, 60 * 60);
+          if (!zoomError && zoomData?.signedUrl) zoomSrc = zoomData.signedUrl;
+        }
       }
 
       return {
         id: image.id,
-        src: imageData.signedUrl,
+        src: imageSrc,
         alt: image.alt_text || row.title,
         sortOrder: image.sort_order ?? 0,
         mediaRole: image.media_role,

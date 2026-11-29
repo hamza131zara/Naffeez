@@ -19,9 +19,18 @@ export default async function AdminJournalArticlePage({ params, searchParams }: 
   const admin = createSupabaseAdminClient();
   const { data: article } = await admin.from("journal_articles").select("*").eq("id", articleId).eq("deployment_environment", environment).maybeSingle();
   if (!article) notFound();
-  const coverUrl = article.cover_storage_path
-    ? admin.storage.from("journal-media").getPublicUrl(article.cover_storage_path).data.publicUrl
-    : null;
+  let coverUrl: string | null = null;
+  if (article.cover_storage_path) {
+    try {
+      const url = new URL(article.cover_storage_path);
+      if (url.protocol === "https:" && url.hostname === "images.unsplash.com") coverUrl = url.toString();
+    } catch {
+      coverUrl = admin.storage.from("journal-media").getPublicUrl(article.cover_storage_path).data.publicUrl;
+    }
+    if (!coverUrl && !article.cover_storage_path.startsWith("https://")) {
+      coverUrl = admin.storage.from("journal-media").getPublicUrl(article.cover_storage_path).data.publicUrl;
+    }
+  }
 
   return <div className="admin-content">
     <header className="admin-page-heading"><div><p className="eyebrow">JOURNAL / EDIT</p><h1>{article.title}</h1>
