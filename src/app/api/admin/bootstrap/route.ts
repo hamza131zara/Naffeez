@@ -5,9 +5,9 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 
 /**
- * Render terminates public HTTPS and forwards the original host/protocol.
- * NextRequest.nextUrl may describe the internal hop, so compare Origin with
- * the trusted proxy-forwarded public origin when those headers are present.
+ * Render terminates public HTTPS before forwarding requests to the app. Validate
+ * against explicit public site origins, then cross-check proxy headers when present.
+ * Do not compare against request.nextUrl.origin: it can describe the internal HTTP hop.
  */
 function hasValidRequestOrigin(request: NextRequest): boolean {
   const rawOrigin = request.headers.get("origin");
@@ -24,18 +24,31 @@ function hasValidRequestOrigin(request: NextRequest): boolean {
     return false;
   }
 
+  const allowedOrigins = new Set([
+    "https://naffeez-staging.onrender.com",
+    "https://naffeez.com",
+    "https://www.naffeez.com",
+    "http://localhost:3000"
+  ]);
+
+  const configuredSiteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (configuredSiteUrl) {
+    try {
+      allowedOrigins.add(new URL(configuredSiteUrl).origin);
+    } catch {
+      // An invalid optional canonical URL does not weaken the fixed allow-list.
+    }
+  }
+
+  if (!allowedOrigins.has(origin.origin)) return false;
+
   const forwardedHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const expectedHost = (forwardedHost || request.headers.get("host") || "").toLowerCase();
-  if (!expectedHost || origin.host.toLowerCase() !== expectedHost) return false;
+  if (forwardedHost && origin.host.toLowerCase() !== forwardedHost.toLowerCase()) return false;
 
   const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
-  const expectedProtocol = forwardedProto
-    ? forwardedProto + ":"
-    : origin.hostname === "localhost" || origin.hostname === "127.0.0.1"
-      ? "http:"
-      : "https:";
+  if (forwardedProto && origin.protocol !== forwardedProto + ":") return false;
 
-  return origin.protocol === expectedProtocol;
+  return true;
 }
 
 export async function POST(request: NextRequest) {
