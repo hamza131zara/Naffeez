@@ -5,23 +5,60 @@ import { ProductGrid } from "@/components/product-grid";
 import { getPublishedProducts } from "@/lib/catalog/queries";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { StoreIcon } from "@/components/store-icon";
+import { getPublishedStorefrontContent, safePublicHttpsUrl } from "@/lib/storefront/content";
 
 export default async function HomePage() {
-  const catalog = await getPublishedProducts({ limit: 8 });
-  const heroVideoUrl = process.env.NEXT_PUBLIC_HERO_VIDEO_URL;
-  const heroImageUrl = process.env.NEXT_PUBLIC_HERO_IMAGE_URL;
-  const heroPosterUrl = process.env.NEXT_PUBLIC_HERO_POSTER_URL;
+  const [catalog, campaign, sections] = await Promise.all([
+    getPublishedProducts({ limit: 8 }),
+    getPublishedStorefrontContent("homepage_campaign", {
+      eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
+      headline: "Modern layers.\nTimeless style.",
+      subheading: "A considered edit of everyday menswear — from casual layers to tailored essentials.",
+      primary_cta_label: "Explore the collection",
+      primary_cta_href: "/shop",
+      secondary_cta_label: "Discover Naffeez",
+      secondary_cta_href: "/shop",
+      hero_image_url: process.env.NEXT_PUBLIC_HERO_IMAGE_URL || "",
+      hero_video_url: process.env.NEXT_PUBLIC_HERO_VIDEO_URL || "",
+      hero_poster_url: process.env.NEXT_PUBLIC_HERO_POSTER_URL || "",
+      hero_media_alt: "Naffeez seasonal menswear campaign",
+      hero_media_note: "01 / THE SEASONAL EDIT"
+    }),
+    getPublishedStorefrontContent("homepage_sections", {
+      show_categories: true,
+      show_featured_products: true,
+      show_product_studio: true,
+      show_journal: true
+    })
+  ]);
+
+  const heroVideoUrl = safePublicHttpsUrl(campaign.hero_video_url);
+  const heroImageUrl = safePublicHttpsUrl(campaign.hero_image_url);
+  const heroPosterUrl = safePublicHttpsUrl(campaign.hero_poster_url);
+  const headlineLines = (typeof campaign.headline === "string" ? campaign.headline : "Modern layers.\nTimeless style.")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 2);
+  const heroEyebrow = typeof campaign.eyebrow === "string" ? campaign.eyebrow : "THE NAFFEEZ EDIT · MODERN MENSWEAR";
+  const heroSubheading = typeof campaign.subheading === "string" ? campaign.subheading : "";
+  const primaryLabel = typeof campaign.primary_cta_label === "string" ? campaign.primary_cta_label : "Explore the collection";
+  const primaryHref = typeof campaign.primary_cta_href === "string" && campaign.primary_cta_href.startsWith("/") ? campaign.primary_cta_href : "/shop";
+  const secondaryLabel = typeof campaign.secondary_cta_label === "string" ? campaign.secondary_cta_label : "Discover Naffeez";
+  const secondaryHref = typeof campaign.secondary_cta_href === "string" && campaign.secondary_cta_href.startsWith("/") ? campaign.secondary_cta_href : "/shop";
+  const mediaAlt = typeof campaign.hero_media_alt === "string" ? campaign.hero_media_alt : "Naffeez seasonal menswear campaign";
+  const mediaNote = typeof campaign.hero_media_note === "string" ? campaign.hero_media_note : "";
 
   return (
     <div>
       <section className="hero" aria-label="Naffeez seasonal campaign">
         <div className="hero__copy">
-          <p className="eyebrow">THE NAFFEEZ EDIT · MODERN MENSWEAR</p>
-          <h1>Modern layers.<br />Timeless style.</h1>
-          <p>A considered edit of everyday menswear — from casual layers to tailored essentials.</p>
+          <p className="eyebrow">{heroEyebrow}</p>
+          <h1>{headlineLines[0] || "Modern layers."}<br />{headlineLines[1] || "Timeless style."}</h1>
+          <p>{heroSubheading}</p>
           <div className="hero__actions">
-            <Link className="button button--primary" href="/shop">Explore the collection <StoreIcon name="arrow-right" size={16} /></Link>
-            <Link className="button button--secondary" href="/shop">Discover Naffeez</Link>
+            <Link className="button button--primary" href={primaryHref}>{primaryLabel} <StoreIcon name="arrow-right" size={16} /></Link>
+            <Link className="button button--secondary" href={secondaryHref}>{secondaryLabel}</Link>
           </div>
         </div>
         <div className="hero__media">
@@ -34,7 +71,7 @@ export default async function HomePage() {
               playsInline
               preload="metadata"
               poster={heroPosterUrl || undefined}
-              aria-label="Naffeez seasonal campaign video"
+              aria-label={mediaAlt}
             >
               <source src={heroVideoUrl} />
             </video>
@@ -42,7 +79,7 @@ export default async function HomePage() {
             <Image
               className="hero__media-asset"
               src={heroImageUrl || heroPosterUrl || ""}
-              alt="Naffeez seasonal menswear campaign"
+              alt={mediaAlt}
               fill
               priority
               unoptimized
@@ -51,10 +88,10 @@ export default async function HomePage() {
           ) : (
             <div className="hero__media-placeholder">
               <strong>YOUR CAMPAIGN MEDIA</strong>
-              <span>Add a campaign image or muted looping video here when the asset is ready.</span>
+              <span>Add a campaign image or muted looping video in Admin → Store Settings.</span>
             </div>
           )}
-          <span className="hero__media-note">01 / THE SEASONAL EDIT</span>
+          {mediaNote && <span className="hero__media-note">{mediaNote}</span>}
         </div>
       </section>
 
@@ -65,7 +102,7 @@ export default async function HomePage() {
         <div className="benefit-strip__item"><strong>Customer support</strong><span>WhatsApp and online assistance</span></div>
       </section>
 
-      <section className="container page-section">
+      {sections.show_categories !== false && <section className="container page-section">
         <SectionHeading eyebrow="THE COLLECTION" title="Shop by category" description="Explore the Naffeez launch collection." />
         <div className="category-grid">
           {LAUNCH_CATEGORIES.map((category) => (
@@ -75,9 +112,9 @@ export default async function HomePage() {
             </Link>
           ))}
         </div>
-      </section>
+      </section>}
 
-      <section className="container page-section">
+      {sections.show_featured_products !== false && <section className="container page-section">
         <SectionHeading
           eyebrow="THE CURRENT EDIT"
           title="Selected pieces"
@@ -94,9 +131,9 @@ export default async function HomePage() {
             <Link className="button button--secondary" href="/shop">Browse categories</Link>
           </div>
         )}
-      </section>
+      </section>}
 
-      <section className="container studio-feature">
+      {sections.show_product_studio !== false && <section className="container studio-feature">
         <div className="studio-feature__copy">
           <p className="eyebrow">NAFFEEZ PRODUCT STUDIO</p>
           <h2>Look closer.<br />Know every detail.</h2>
@@ -107,16 +144,16 @@ export default async function HomePage() {
           <span>PRODUCT STUDIO</span>
           <small>Product imagery will appear from the published catalog.</small>
         </div>
-      </section>
+      </section>}
 
-      <section className="container page-section journal-teaser">
+      {sections.show_journal !== false && <section className="container page-section journal-teaser">
         <SectionHeading eyebrow="THE NAFFEEZ JOURNAL" title="Notes on modern dressing" description="Stories on fit, fabric and everyday style." action={<Link className="text-link" href="/journal">Explore journal →</Link>} />
         <div className="journal-teaser__grid">
           <div><p className="eyebrow">STYLE GUIDE</p><h3>A better fit starts with the details.</h3><span>Editorial articles will appear when published.</span></div>
           <div><p className="eyebrow">FABRIC NOTES</p><h3>Texture, weight and everyday wear.</h3><span>Editorial articles will appear when published.</span></div>
           <div><p className="eyebrow">CARE & KEEPING</p><h3>Make every piece work harder.</h3><span>Editorial articles will appear when published.</span></div>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }
