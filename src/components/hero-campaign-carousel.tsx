@@ -28,12 +28,13 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
   const [focusPaused, setFocusPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [motionOverride, setMotionOverride] = useState(false);
-  const [videoFailed, setVideoFailed] = useState(false);
+  const [failedVideoId, setFailedVideoId] = useState<string | null>(null);
   const [pageHidden, setPageHidden] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const activeSlide = slides[activeIndex] ?? slides[0];
   const isPaused = manualPaused || hoverPaused || focusPaused || (prefersReducedMotion && !motionOverride);
+  const videoFailed = activeSlide ? failedVideoId === activeSlide.id : false;
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -48,10 +49,6 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
     mediaQuery.addEventListener?.("change", updatePreference);
     return () => mediaQuery.removeEventListener?.("change", updatePreference);
   }, []);
-
-  useEffect(() => {
-    setVideoFailed(false);
-  }, [activeIndex]);
 
   useEffect(() => {
     const updateVisibility = () => setPageHidden(document.visibilityState === "hidden");
@@ -166,7 +163,7 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
             preload="metadata"
             poster={poster || undefined}
             aria-label={activeSlide.mediaAlt}
-            onError={() => setVideoFailed(true)}
+            onError={() => setFailedVideoId(activeSlide.id)}
           >
             <source src={activeSlide.videoUrl} />
           </video>
