@@ -14,6 +14,90 @@ export type Database = {
   }
   public: {
     Tables: {
+      customer_addresses: {
+        Row: {
+          address_line1: string
+          address_line2: string | null
+          city: string
+          created_at: string
+          delivery_instructions: string | null
+          id: string
+          is_default: boolean
+          label: string
+          phone: string
+          postal_code: string | null
+          province: string | null
+          recipient_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address_line1: string
+          address_line2?: string | null
+          city: string
+          created_at?: string
+          delivery_instructions?: string | null
+          id?: string
+          is_default?: boolean
+          label?: string
+          phone: string
+          postal_code?: string | null
+          province?: string | null
+          recipient_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address_line1?: string
+          address_line2?: string | null
+          city?: string
+          created_at?: string
+          delivery_instructions?: string | null
+          id?: string
+          is_default?: boolean
+          label?: string
+          phone?: string
+          postal_code?: string | null
+          province?: string | null
+          recipient_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      customer_profiles: {
+        Row: {
+          created_at: string
+          full_name: string
+          marketing_email_opt_in: boolean
+          marketing_opt_in_source: string | null
+          marketing_opted_in_at: string | null
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          full_name?: string
+          marketing_email_opt_in?: boolean
+          marketing_opt_in_source?: string | null
+          marketing_opted_in_at?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          marketing_email_opt_in?: boolean
+          marketing_opt_in_source?: string | null
+          marketing_opted_in_at?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       categories: {
         Row: {
           created_at: string
@@ -368,10 +452,16 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      current_admin_membership: {
+        Row: { created_at: string; is_active: boolean; role: string; user_id: string }
+        Relationships: []
+      }
     }
     Functions: {
-      [_ in never]: never
+      bootstrap_first_super_admin: {
+        Args: { target_user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never
