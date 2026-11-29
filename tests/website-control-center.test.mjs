@@ -200,7 +200,7 @@ test("homepage hero uses an editable three-slide campaign carousel with multilin
   assert.match(carousel, /prefers-reduced-motion/);
   assert.match(carousel, /preload="metadata"/);
   assert.match(carousel, /muted/);
-  assert.match(carousel, /poster=\\{poster/);
+  assert.match(carousel, /poster=\{poster/);
   assert.match(carousel, /onEnded=\{handleVideoEnded\}/);
   assert.match(carousel, /IMAGE_SLIDE_DURATION_MS/);
   assert.doesNotMatch(carousel, /\n\s+loop\s*\n/);
