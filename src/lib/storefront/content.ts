@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import type { Json } from "@/lib/supabase/database.types";
 
 export type StorefrontContentKey = "announcement" | "homepage_campaign" | "social_links" | "homepage_sections";
@@ -9,13 +10,14 @@ export async function getPublishedStorefrontContent<T extends Record<string, unk
   key: StorefrontContentKey,
   fallback: T
 ): Promise<T> {
-  const supabase = await createSupabaseServerClient();
+  const [supabase, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!supabase) return fallback;
 
   const { data, error } = await supabase
     .from("storefront_content")
     .select("value_json")
     .eq("key", key)
+    .eq("deployment_environment", environment)
     .eq("is_published", true)
     .maybeSingle();
 
