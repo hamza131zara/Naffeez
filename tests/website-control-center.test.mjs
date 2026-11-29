@@ -200,7 +200,7 @@ test("homepage hero uses an editable three-slide campaign carousel with multilin
   assert.match(carousel, /className="campaign-carousel__media"/);
   assert.match(carousel, /Previous campaign/);
   assert.match(carousel, /Next campaign/);
-  assert.match(carousel, /Play automatic campaign rotation/);
+  assert.match(carousel, /Play campaign carousel/);\n  assert.match(carousel, /Pause campaign carousel/);\n  assert.match(carousel, /onClick=\\{togglePlayback\\}/);
   assert.match(carousel, /preload="auto"/);
   assert.match(carousel, /muted/);
   assert.match(carousel, /poster=\{poster/);
