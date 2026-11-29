@@ -212,7 +212,7 @@ test("homepage hero uses an editable three-slide campaign carousel with multilin
   assert.doesNotMatch(carousel, /onMouseEnter|onMouseLeave|onFocusCapture|onBlur/);
   assert.doesNotMatch(carousel, /visibilitychange|prefers-reduced-motion|hoverPaused|focusPaused|pageHidden/);
   assert.match(homepage, /safePublicVideoUrl/);
-  assert.match(homepage, /safePublicVideoUrl\\(slide\\.hero_video_url\\)/);
+  assert.ok(homepage.includes("safePublicVideoUrl(slide.hero_video_url)"));
   assert.match(css, /\.campaign-carousel__slide[\s\S]*grid-template-columns/);
   assert.match(css, /@media \(max-width: 900px\)[\s\S]*\.campaign-carousel__slide/);
   assert.match(css, /@media \(max-width: 680px\)[\s\S]*\.campaign-carousel__media/);
