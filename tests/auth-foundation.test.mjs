@@ -67,3 +67,11 @@ test("customer write actions derive ownership from the verified server session",
   assert.match(accountActions, /user_id: user\.id/);
   assert.match(accountActions, /\.eq\("user_id", user\.id\)/);
 });
+
+test("owner bootstrap validates the public origin behind the Render reverse proxy", () => {
+  assert.match(adminApi, /function hasValidRequestOrigin\(request: NextRequest\)/);
+  assert.match(adminApi, /x-forwarded-host/);
+  assert.match(adminApi, /x-forwarded-proto/);
+  assert.match(adminApi, /if \(!hasValidRequestOrigin\(request\)\)/);
+  assert.doesNotMatch(adminApi, /origin !== request\.nextUrl\.origin/);
+});
