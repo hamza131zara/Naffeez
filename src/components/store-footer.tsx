@@ -1,4 +1,11 @@
 import Link from "next/link";
+import { StoreIcon } from "@/components/store-icon";
+
+const socials = [
+  { label: "Facebook", href: process.env.NEXT_PUBLIC_FACEBOOK_URL, icon: "facebook" as const },
+  { label: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL, icon: "instagram" as const },
+  { label: "TikTok", href: process.env.NEXT_PUBLIC_TIKTOK_URL, icon: "tiktok" as const }
+].flatMap((item) => item.href ? [{ ...item, href: item.href }] : []);
 
 export function StoreFooter() {
   return (
@@ -7,7 +14,27 @@ export function StoreFooter() {
         <div className="footer-brand">
           <Link className="wordmark wordmark--footer" href="/">NAFFEEZ</Link>
           <p>Discover your style. Explore every detail. Shop with confidence.</p>
-          <Link href="/contact">Customer support ↗</Link>
+          <Link className="footer-support-link" href="/contact" aria-label="Customer support">
+            <span className="footer-support-link__icon"><StoreIcon name="headset" size={19} /></span>
+            <span className="footer-support-link__label">Customer Support</span>
+            <StoreIcon name="arrow-right" size={15} className="footer-support-link__arrow" />
+          </Link>
+          {socials.length > 0 && (
+            <nav className="footer-socials" aria-label="Naffeez social media">
+              {socials.map((social) => (
+                <a
+                  className="footer-socials__link"
+                  href={social.href}
+                  key={social.label}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={"Naffeez on " + social.label}
+                >
+                  <StoreIcon name={social.icon} size={18} />
+                </a>
+              ))}
+            </nav>
+          )}
         </div>
         <div className="footer-column">
           <h2>Shop</h2>

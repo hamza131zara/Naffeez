@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ThemeToggle } from "./theme-toggle";
+import { StoreIcon } from "./store-icon";
 
 const NAV_ITEMS = [
   { label: "Shop", href: "/shop" },
-  { label: "Collections", href: "/shop?collection=all" },
-  { label: "New Arrivals", href: "/shop?sort=newest" },
+  { label: "Collections", href: "/collections" },
+  { label: "New Arrivals", href: "/new-arrivals" },
   { label: "Journal", href: "/journal" }
 ];
 
@@ -16,7 +17,7 @@ export function StoreHeader() {
 
   return (
     <>
-      <div className="announcement-bar">THE NAFFEEZ EDIT · MODERN MENSWEAR</div>
+      <div className="announcement-bar"><span className="announcement-bar__content">THE NAFFEEZ EDIT · MODERN MENSWEAR</span></div>
       <header className="site-header">
         <div className="site-header__inner container">
           <Link className="wordmark" href="/" aria-label="Naffeez home">NAFFEEZ</Link>
@@ -27,20 +28,28 @@ export function StoreHeader() {
           </nav>
 
           <div className="header-actions">
-            <Link className="header-action" href="/shop?focus=search" aria-label="Search products">⌕</Link>
-            <Link className="header-action header-action--account" href="/account" aria-label="Account">♙</Link>
-            <Link className="header-action" href="/wishlist" aria-label="Wishlist">♡</Link>
-            <Link className="header-action" href="/cart" aria-label="Shopping bag">♧</Link>
+            <Link className="header-action" href="/shop?focus=search" aria-label="Search products" title="Search products">
+              <StoreIcon name="search" size={19} />
+            </Link>
+            <Link className="header-action header-action--account" href="/account" aria-label="Account" title="Account">
+              <StoreIcon name="user" size={19} />
+            </Link>
+            <Link className="header-action" href="/wishlist" aria-label="Wishlist" title="Wishlist">
+              <StoreIcon name="heart" size={19} />
+            </Link>
+            <Link className="header-action" href="/cart" aria-label="Shopping bag" title="Shopping bag">
+              <StoreIcon name="bag" size={19} />
+            </Link>
             <ThemeToggle />
             <button
               className="menu-toggle"
               type="button"
               aria-expanded={menuOpen}
               aria-controls="mobile-navigation"
+              aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
               onClick={() => setMenuOpen((open) => !open)}
             >
-              <span className="sr-only">{menuOpen ? "Close menu" : "Open menu"}</span>
-              <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
+              <StoreIcon name={menuOpen ? "close" : "menu"} size={21} />
             </button>
           </div>
         </div>
@@ -53,7 +62,7 @@ export function StoreHeader() {
             <Link href="/account" onClick={() => setMenuOpen(false)}>Account</Link>
             <Link href="/wishlist" onClick={() => setMenuOpen(false)}>Wishlist</Link>
             <Link href="/compare" onClick={() => setMenuOpen(false)}>Compare</Link>
-            <Link href="/contact" onClick={() => setMenuOpen(false)}>Contact</Link>
+            <Link href="/contact" onClick={() => setMenuOpen(false)}>Contact support</Link>
           </nav>
         )}
       </header>

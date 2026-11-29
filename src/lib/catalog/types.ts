@@ -27,6 +27,9 @@ export type Product = {
   description: string | null;
   basePriceMinor: number;
   categoryId: string | null;
+  material: string | null;
+  fit: string | null;
+  season: string | null;
   images: ProductImage[];
   variants: ProductVariant[];
 };
@@ -37,4 +40,11 @@ export type Category = {
   slug: string;
   description: string | null;
   sortOrder: number;
+};
+  
+export type Collection = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
 };

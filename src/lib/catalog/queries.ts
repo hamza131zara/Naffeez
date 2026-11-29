@@ -1,7 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import type { Category, Product, ProductImage, ProductVariant } from "./types";
+import type { Category, Collection, Product, ProductImage, ProductVariant } from "./types";
 
 type RawImage = {
   id: string;
@@ -32,6 +32,9 @@ type RawProduct = {
   description: string | null;
   base_price_minor: number;
   category_id: string | null;
+  material: string | null;
+  fit: string | null;
+  season: string | null;
   product_media?: RawImage[] | null;
   product_variants?: RawVariant[] | null;
 };
@@ -102,13 +105,16 @@ async function mapProduct(
     description: row.description,
     basePriceMinor: row.base_price_minor,
     categoryId: row.category_id,
+    material: row.material,
+    fit: row.fit,
+    season: row.season,
     images,
     variants
   };
 }
 
 const PRODUCT_SELECT = `
-  id, slug, title, description, base_price_minor, category_id,
+  id, slug, title, description, base_price_minor, category_id, material, fit, season,
   product_media(id, storage_path, alt_text, sort_order, media_role, variant_id, zoom_storage_path, detail_label),
   product_variants(
     id, sku, size_label, color_name, color_code, price_override_minor, is_active,
@@ -120,6 +126,7 @@ export async function getPublishedProducts(options?: {
   categorySlug?: string;
   search?: string;
   limit?: number;
+  sort?: "newest" | "price-low" | "price-high";
 }): Promise<{ products: Product[]; configured: boolean; unavailable: boolean }> {
   const client = await createSupabaseServerClient();
   if (!client) return { products: [], configured: false, unavailable: false };
@@ -128,8 +135,12 @@ export async function getPublishedProducts(options?: {
     .from("products")
     .select(PRODUCT_SELECT)
     .eq("status", "published")
-    .order("published_at", { ascending: false })
     .limit(options?.limit ?? 24);
+
+  const sort = options?.sort ?? "newest";
+  if (sort === "price-low") query = query.order("base_price_minor", { ascending: true });
+  else if (sort === "price-high") query = query.order("base_price_minor", { ascending: false });
+  else query = query.order("published_at", { ascending: false, nullsFirst: false });
 
   if (options?.categorySlug) {
     const { data: category } = await client
@@ -156,6 +167,78 @@ export async function getPublishedProducts(options?: {
 
   return {
     products: await Promise.all((data as unknown as RawProduct[]).map((row) => mapProduct(client, row))),
+    configured: true,
+    unavailable: false
+  };
+}
+
+
+
+export async function getPublishedCollections(): Promise<{
+  collections: Collection[];
+  configured: boolean;
+  unavailable: boolean;
+}> {
+  const client = await createSupabaseServerClient();
+  if (!client) return { collections: [], configured: false, unavailable: false };
+
+  const { data, error } = await client
+    .from("collections")
+    .select("id, name, slug, description")
+    .eq("status", "published")
+    .order("name", { ascending: true });
+
+  if (error || !data) {
+    console.error("[catalog] Collection query failed", { code: error?.code });
+    return { collections: [], configured: true, unavailable: true };
+  }
+
+  return { collections: data as Collection[], configured: true, unavailable: false };
+}
+
+export async function getPublishedCollectionPage(slug: string): Promise<{
+  collection: Collection | null;
+  products: Product[];
+  configured: boolean;
+  unavailable: boolean;
+}> {
+  const client = await createSupabaseServerClient();
+  if (!client) return { collection: null, products: [], configured: false, unavailable: false };
+
+  const { data: collection, error: collectionError } = await client
+    .from("collections")
+    .select("id, name, slug, description")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .maybeSingle();
+
+  if (collectionError) {
+    console.error("[catalog] Collection detail query failed", { code: collectionError.code });
+    return { collection: null, products: [], configured: true, unavailable: true };
+  }
+  if (!collection) return { collection: null, products: [], configured: true, unavailable: false };
+
+  const { data, error } = await client
+    .from("collection_products")
+    .select("sort_order, products!inner(" + PRODUCT_SELECT + ")")
+    .eq("collection_id", collection.id)
+    .order("sort_order", { ascending: true })
+    .limit(48);
+
+  if (error || !data) {
+    console.error("[catalog] Collection products query failed", { code: error?.code });
+    return { collection: collection as Collection, products: [], configured: true, unavailable: true };
+  }
+
+  const rows = data as unknown as Array<{ products: RawProduct | RawProduct[] | null }>;
+  const productRows = rows.flatMap((row) => {
+    if (!row.products) return [];
+    return Array.isArray(row.products) ? row.products : [row.products];
+  });
+
+  return {
+    collection: collection as Collection,
+    products: await Promise.all(productRows.map((row) => mapProduct(client, row))),
     configured: true,
     unavailable: false
   };

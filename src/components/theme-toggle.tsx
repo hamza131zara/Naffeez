@@ -1,67 +1,65 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, type ChangeEvent } from "react";
+import { StoreIcon } from "./store-icon";
+import { normalizeThemePreference } from "@/lib/theme-preference.mjs";
 
-type ThemePreference = "light" | "dark" | "system";
-
-const ORDER: ThemePreference[] = ["system", "light", "dark"];
-
-function getPreference(): ThemePreference {
-  const value = window.localStorage.getItem("naffeez-theme");
-  return value === "light" || value === "dark" ? value : "system";
-}
-
-function applyTheme(preference: ThemePreference) {
-  const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-  const resolved = preference === "system" ? (systemDark ? "dark" : "light") : preference;
-  document.documentElement.dataset.theme = resolved;
+function applyTheme(preference: "light" | "dark") {
+  document.documentElement.dataset.theme = preference;
   document.documentElement.dataset.themePreference = preference;
-  window.localStorage.setItem("naffeez-theme", preference);
+  try {
+    window.localStorage.setItem("naffeez-theme", preference);
+  } catch {
+    // The visual theme still works when storage is unavailable; it just won't persist.
+  }
 }
 
 export function ThemeToggle() {
-  const [preference, setPreference] = useState<ThemePreference>("system");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let active = true;
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onSystemChange = () => {
-      if (getPreference() === "system") applyTheme("system");
-    };
-
-    async function hydratePreference() {
-      await Promise.resolve();
-      if (!active) return;
-      const initial = getPreference();
-      setPreference(initial);
-      applyTheme(initial);
+    // The head bootstrap applies the saved theme before first paint.
+    // Read that resolved root state so Dark mode never flashes a Light switch.
+    let savedPreference: string | null = null;
+    try {
+      savedPreference = window.localStorage.getItem("naffeez-theme");
+    } catch {
+      // The pre-paint bootstrap already falls back to Light if storage is unavailable.
     }
-
-    void hydratePreference();
-    media.addEventListener("change", onSystemChange);
-    return () => {
-      active = false;
-      media.removeEventListener("change", onSystemChange);
-    };
+    const preference = document.documentElement.dataset.theme === "dark"
+      ? "dark"
+      : normalizeThemePreference(savedPreference);
+    if (inputRef.current) inputRef.current.checked = preference === "dark";
+    document.documentElement.dataset.theme = preference;
+    document.documentElement.dataset.themePreference = preference;
+    wrapperRef.current?.setAttribute("data-ready", "true");
   }, []);
 
-  function cycleTheme() {
-    const current = getPreference();
-    const next = ORDER[(ORDER.indexOf(current) + 1) % ORDER.length];
-    setPreference(next);
-    applyTheme(next);
+  function onThemeChange(event: ChangeEvent<HTMLInputElement>) {
+    applyTheme(event.currentTarget.checked ? "dark" : "light");
   }
 
   return (
-    <button
-      className="theme-toggle"
-      type="button"
-      onClick={cycleTheme}
-      aria-label={"Theme preference: " + preference + ". Activate to change theme."}
-      title={"Theme: " + preference}
-    >
-      <span aria-hidden="true">{preference === "dark" ? "◐" : preference === "light" ? "☼" : "◑"}</span>
-      <span className="theme-toggle__label">{preference}</span>
-    </button>
+    <div ref={wrapperRef} className="theme-toggle" data-ready="false" title="Switch between day and night themes">
+      <input
+        ref={inputRef}
+        id="naffeez-theme-toggle"
+        className="theme-toggle__input"
+        type="checkbox"
+        defaultChecked={false}
+        onChange={onThemeChange}
+        aria-label="Toggle day and night mode"
+      />
+      <label className="theme-toggle__track" htmlFor="naffeez-theme-toggle">
+        <span className="theme-toggle__thumb" aria-hidden="true">
+          <span className="theme-toggle__sun"><StoreIcon name="sun" size={18} /></span>
+          <span className="theme-toggle__moon"><StoreIcon name="moon" size={16} /></span>
+          <span className="theme-toggle__crater theme-toggle__crater--one" />
+          <span className="theme-toggle__crater theme-toggle__crater--two" />
+          <span className="theme-toggle__crater theme-toggle__crater--three" />
+        </span>
+      </label>
+    </div>
   );
 }
