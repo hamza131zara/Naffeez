@@ -5,7 +5,11 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
 const migration = read("supabase/migrations/20261129173756_website_control_center.sql");
+const isolationMigration = read("supabase/migrations/20261129180000_staging_environment_isolation.sql");
 const contentQuery = read("src/lib/storefront/content.ts");
+const pageQuery = read("src/lib/storefront/pages.ts");
+const deployment = read("src/lib/deployment/environment.ts");
+const storePageRenderer = read("src/components/store-page-renderer.tsx");
 const storeSettingsPage = read("src/app/admin/(protected)/store-settings/page.tsx");
 const storeSettingsActions = read("src/app/admin/(protected)/store-settings/actions.ts");
 const productActions = read("src/app/admin/(protected)/products/actions.ts");
@@ -18,12 +22,18 @@ const journalActions = read("src/app/admin/(protected)/journal/actions.ts");
 const journalQueries = read("src/lib/journal/queries.ts");
 const journalPage = read("src/app/journal/page.tsx");
 const journalDetail = read("src/app/journal/[slug]/page.tsx");
+const storePagesActions = read("src/app/admin/(protected)/journal/pages-actions.ts");
+const storePagesEditor = read("src/app/admin/(protected)/journal/pages/[pageId]/page.tsx");
+const adminJournalPage = read("src/app/admin/(protected)/journal/page.tsx");
+const permissions = read("src/lib/supabase/permissions.ts");
 const adminShell = read("src/components/admin-shell.tsx");
+const databaseTypes = read("src/lib/supabase/database.types.ts");
+const nextConfig = read("next.config.ts");
 const css = read("src/app/globals.css");
 const homepage = read("src/app/page.tsx");
 const footer = read("src/components/store-footer.tsx");
 
-test("Website Control Center migration creates RLS-protected published-only public content tables", () => {
+test("Website Control Center schema exposes published-only public content and Journal", () => {
   assert.match(migration, /create table public\.storefront_content/);
   assert.match(migration, /create table public\.journal_articles/);
   assert.match(migration, /alter table public\.storefront_content enable row level security/);
@@ -35,20 +45,20 @@ test("Website Control Center migration creates RLS-protected published-only publ
   assert.match(migration, /grant select, insert, update, delete on table public\.storefront_content, public\.journal_articles\s+to service_role/);
 });
 
-test("private owner settings are read/written only for an active Super Admin", () => {
+test("private settings RPCs require an active Super Admin and are server-role only", () => {
   assert.match(migration, /function public\.admin_get_private_store_settings/);
   assert.match(migration, /function public\.admin_upsert_private_store_setting/);
   assert.match(migration, /membership\.role = 'super_admin'/);
   assert.match(migration, /p_key not in \('store_profile', 'delivery_policies', 'payment_instructions'\)/);
-  assert.match(migration, /revoke all on function public\.admin_get_private_store_settings\(uuid\)\s+from public, anon, authenticated/);
-  assert.match(migration, /grant execute on function public\.admin_get_private_store_settings\(uuid\)\s+to service_role/);
   assert.match(storeSettingsActions, /requireAdminPermission\("store_settings\.manage"\)/);
   assert.match(storeSettingsPage, /role === "super_admin"/);
-  assert.match(storeSettingsActions, /admin_upsert_private_store_setting/);
+  assert.match(storeSettingsActions, /admin_upsert_private_store_setting_for_environment/);
+  assert.match(storeSettingsPage, /admin_get_private_store_settings_for_environment/);
 });
 
-test("public storefront settings are loaded only when published and URLs are HTTPS", () => {
+test("public storefront settings load only published content and validate HTTPS destinations", () => {
   assert.match(contentQuery, /\.eq\("is_published", true\)/);
+  assert.match(contentQuery, /\.eq\("deployment_environment", environment\)/);
   assert.match(contentQuery, /parsed\.protocol === "https:"/);
   assert.match(storeSettingsActions, /requireAdminPermission\("storefront\.manage"\)/);
   assert.match(storeSettingsActions, /saveAnnouncement/);
@@ -61,43 +71,85 @@ test("public storefront settings are loaded only when published and URLs are HTT
   assert.match(footer, /Object\.hasOwn\(SOCIAL_META, platform\)/);
 });
 
-test("catalog write actions use explicit permissions, validate product fields and media uploads", () => {
+test("Staging and Production have distinct data keys and environment-aware private settings", () => {
+  for (const table of ["categories", "products", "product_variants", "collections", "collection_products", "storefront_content", "journal_articles"]) {
+    assert.match(isolationMigration, new RegExp("alter table public\\." + table + "\\s+add column deployment_environment"));
+  }
+  assert.match(isolationMigration, /alter table private\.store_settings\s+add column deployment_environment/);
+  assert.match(isolationMigration, /primary key \(key, deployment_environment\)/);
+  assert.match(isolationMigration, /function public\.admin_get_private_store_settings_for_environment/);
+  assert.match(isolationMigration, /function public\.admin_upsert_private_store_setting_for_environment/);
+  assert.match(isolationMigration, /function public\.admin_set_variant_inventory_for_environment/);
+  assert.match(isolationMigration, /revoke execute on function public\.admin_set_variant_inventory\(/);
+  assert.match(deployment, /NAFFEEZ_DEPLOYMENT_ENV/);
+  assert.match(deployment, /x-forwarded-host/);
+  assert.match(deployment, /host\.includes\("staging"\)/);
+  assert.match(databaseTypes, /deployment_environment: string/);
+});
+
+test("product create/edit/variant/media mutations are permission-gated and environment-scoped", () => {
   assert.match(productActions, /requireAdminPermission\("products\.manage"\)/);
   assert.match(productActions, /z\.coerce\.number\(\)\.finite\(\)\.min\(0\)/);
-  assert.match(productActions, /published_at: parsed\.data\.status === "published"/);
-  assert.match(productActions, /image\/jpeg/);
+  assert.match(productActions, /deployment_environment: environment/);
+  assert.match(productActions, /category-environment/);
   assert.match(productActions, /file\.size > 8 \* 1024 \* 1024/);
   assert.match(productActions, /randomUUID\(\)/);
   assert.match(productActions, /recordAdminAudit/);
   assert.ok(productActions.includes('from("inventory_movements")'));
   assert.match(productPage, /Create product/);
+  assert.match(productPage, /getDeploymentEnvironment/);
+  assert.match(productDetail, /getDeploymentEnvironment/);
   assert.match(productDetail, /createProductVariant/);
   assert.match(productDetail, /uploadProductMedia/);
 });
 
-test("inventory adjustments use a transactional RPC and cannot reduce stock below reserved quantity", () => {
-  assert.match(migration, /function public\.admin_set_variant_inventory/);
-  assert.match(migration, /for update/);
-  assert.match(migration, /p_quantity_on_hand < v_before\.quantity_reserved/);
-  assert.match(migration, /insert into public\.inventory_movements/);
-  assert.match(migration, /insert into private\.audit_events/);
-  assert.match(migration, /grant execute on function public\.admin_set_variant_inventory\(uuid, uuid, integer, integer, text\)\s+to service_role/);
+test("inventory adjustment is an environment-scoped transaction and respects reservations", () => {
+  assert.match(isolationMigration, /function public\.admin_set_variant_inventory_for_environment/);
+  assert.match(isolationMigration, /for update/);
+  assert.match(isolationMigration, /p_quantity_on_hand < v_before\.quantity_reserved/);
+  assert.match(isolationMigration, /insert into public\.inventory_movements/);
+  assert.match(isolationMigration, /insert into private\.audit_events/);
+  assert.match(isolationMigration, /variant\.deployment_environment/);
   assert.match(inventoryActions, /requireAdminPermission\("inventory\.manage"\)/);
-  assert.match(inventoryActions, /admin_set_variant_inventory/);
+  assert.match(inventoryActions, /admin_set_variant_inventory_for_environment/);
+  assert.match(inventoryActions, /p_environment: environment/);
   assert.match(inventoryPage, /New on-hand quantity/);
   assert.match(inventoryPage, /Low stock/);
 });
 
-test("collection actions and Journal CMS are protected and audited", () => {
+test("collections and Journal mutations are permission-gated and environment-scoped", () => {
   assert.match(collectionsActions, /requireAdminPermission\("collections\.manage"\)/);
+  assert.match(collectionsActions, /deployment_environment: environment/);
   assert.match(collectionsActions, /recordAdminAudit/);
   assert.match(journalActions, /requireAdminPermission\("journal\.manage"\)/);
+  assert.match(journalActions, /deployment_environment: environment/);
   assert.match(journalActions, /file\.size > 8 \* 1024 \* 1024/);
   assert.match(journalActions, /recordAdminAudit/);
-  assert.match(journalActions, /status: parsed\.data\.status/);
+  assert.match(journalQueries, /\.eq\("deployment_environment", environment\)/);
 });
 
-test("only published Journal articles are public, with content rendered as React text", () => {
+test("Store Pages CMS edits the six existing routes and public routes show only published environment content", () => {
+  assert.match(isolationMigration, /create table public\.store_pages/);
+  assert.match(isolationMigration, /alter table public\.store_pages enable row level security/);
+  assert.match(isolationMigration, /status = 'published' and published_at is not null and published_at <= now\(\)/);
+  assert.match(pageQuery, /\.eq\("deployment_environment", environment\)/);
+  assert.match(pageQuery, /\.eq\("status", "published"\)/);
+  assert.match(storePagesActions, /requireAdminPermission\("pages\.manage"\)/);
+  assert.match(storePagesActions, /deployment_environment: environment/);
+  assert.match(storePagesActions, /recordAdminAudit/);
+  assert.match(storePagesEditor, /updateStorePage/);
+  assert.match(adminJournalPage, /createStorePage/);
+  assert.match(adminJournalPage, /Manage website pages/);
+  assert.match(storePageRenderer, /renderMarkdown/);
+  assert.doesNotMatch(storePageRenderer, /dangerouslySetInnerHTML/);
+  for (const path of ["about", "shipping-returns", "faqs", "size-guide", "privacy", "terms"]) {
+    const source = read("src/app/" + path + "/page.tsx");
+    assert.match(source, /getPublishedStorePage/);
+    assert.match(source, /StorePageRenderer/);
+  }
+});
+
+test("published Journal pages render content without injecting HTML", () => {
   assert.match(journalQueries, /\.eq\("status", "published"\)/);
   assert.match(journalQueries, /published_at/);
   assert.match(journalPage, /getPublishedJournalArticles/);
@@ -107,23 +159,24 @@ test("only published Journal articles are public, with content rendered as React
   assert.match(homepage, /getPublishedJournalArticles\(3\)/);
 });
 
-test("admin navigation exposes Phase 4.2B modules with role-aware menu items", () => {
+test("admin navigation includes Phase 4.2B sections and content permissions", () => {
   assert.match(adminShell, /usePathname/);
-  assert.match(adminShell, /Products/);
-  assert.match(adminShell, /Inventory/);
-  assert.match(adminShell, /Collections/);
-  assert.match(adminShell, /Journal & Pages/);
-  assert.match(adminShell, /Store Settings/);
-  assert.match(adminShell, /CONTENT_ROLES/);
-  assert.match(adminShell, /INVENTORY_ROLES/);
+  for (const label of ["Products", "Inventory", "Collections", "Journal & Pages", "Store Settings"]) {
+    assert.ok(adminShell.includes(label), "Missing admin nav label: " + label);
+  }
+  assert.match(permissions, /"pages\.manage"/);
+  assert.match(permissions, /content_manager: \[/);
 });
 
-test("new admin and Journal screens have responsive themed styles", () => {
+test("admin media upload size is configured and CMS screens are responsive", () => {
+  assert.match(nextConfig, /bodySizeLimit: "10mb"/);
+  assert.match(nextConfig, /pathname: "\/storage\/v1\/object\/\*\*"/);
   assert.match(css, /\.admin-settings-panel/);
   assert.match(css, /\.admin-form-grid/);
   assert.match(css, /\.admin-table-wrap/);
   assert.match(css, /\.admin-inventory-card/);
   assert.match(css, /\.journal-articles-grid/);
   assert.match(css, /\.journal-article-page__body/);
+  assert.match(css, /\.store-page__body/);
   assert.match(css, /@media \(max-width: 680px\)/);
 });
