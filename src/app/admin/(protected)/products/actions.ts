@@ -372,3 +372,23 @@ export async function deleteProductMedia(formData: FormData) {
   revalidateCatalog();
   redirect("/admin/products/" + productId + "?media-removed=1");
 }
+
+
+export async function setProductStatus(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  const status = field(formData, "status");
+  if (!uuidSchema.safeParse(productId).success || !["draft", "published", "archived"].includes(status)) redirect("/admin/products");
+  const admin = createSupabaseAdminClient();
+  const { data: before } = await admin.from("products").select("id,status,published_at").eq("id", productId).maybeSingle();
+  if (!before) redirect("/admin/products?error=missing");
+  const { data, error } = await admin.from("products").update({
+    status,
+    published_at: status === "published" ? (before.published_at || new Date().toISOString()) : null,
+    updated_at: new Date().toISOString()
+  }).eq("id", productId).select("id,status,published_at").single();
+  if (error || !data) redirect("/admin/products/" + productId + "?error=status");
+  await recordAdminAudit({ actorId: user.id, action: "product.status", entityType: "product", entityId: productId, before, after: data });
+  revalidateCatalog();
+  redirect("/admin/products?status-updated=1");
+}
