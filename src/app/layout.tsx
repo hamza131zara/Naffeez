@@ -4,6 +4,7 @@ import { StoreFooter } from "@/components/store-footer";
 import { NoticeRegion } from "@/components/notice-region";
 import { SupportChatWidget } from "@/components/support-chat-widget";
 import "./globals.css";
+import { getPublishedStorefrontContent } from "@/lib/storefront/content";
 
 export const metadata: Metadata = {
   title: { default: "Naffeez — Modern Menswear", template: "%s | Naffeez" },
@@ -31,7 +32,17 @@ const themeBootstrap = `(() => {
   }
 })();`;
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const announcement = await getPublishedStorefrontContent("announcement", {
+    text: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
+    enabled: true
+  });
+  const announcementText = announcement.enabled === false
+    ? ""
+    : typeof announcement.text === "string" && announcement.text.trim()
+      ? announcement.text.trim().slice(0, 120)
+      : "THE NAFFEEZ EDIT · MODERN MENSWEAR";
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -42,7 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       </head>
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <StoreHeader />
+        <StoreHeader announcementText={announcementText} />
         <main id="main-content">{children}</main>
         <StoreFooter />
         <NoticeRegion />
