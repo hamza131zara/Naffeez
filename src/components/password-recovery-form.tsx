@@ -96,7 +96,10 @@ export function EmailChangeForm({ currentEmail }: { currentEmail: string }) {
     if (!supabase) { setError("Account services are not configured yet."); return; }
     setBusy(true);
     try {
-      const { error: updateError } = await supabase.auth.updateUser({ email: nextEmail });
+      const { error: updateError } = await supabase.auth.updateUser(
+        { email: nextEmail },
+        { emailRedirectTo: window.location.origin + "/auth/callback?next=%2Faccount" }
+      );
       if (updateError) throw updateError;
       setMessage("Check your new email address and follow the confirmation link to complete the change.");
     } catch (caught) {
