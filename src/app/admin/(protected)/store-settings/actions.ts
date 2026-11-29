@@ -69,39 +69,59 @@ export async function saveAnnouncement(formData: FormData) {
   redirect("/admin/store-settings?updated=announcement");
 }
 
+
+const campaignSlideSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  enabled: z.boolean(),
+  eyebrow: z.string().trim().min(2).max(80),
+  headline: z.string().trim().min(3).max(100),
+  subheading: z.string().trim().max(260),
+  primary_cta_label: z.string().trim().min(2).max(40),
+  primary_cta_href: internalPath,
+  secondary_cta_label: z.string().trim().max(40),
+  secondary_cta_href: internalPath,
+  hero_video_url: optionalHttpsUrl,
+  hero_image_url: optionalHttpsUrl,
+  hero_poster_url: optionalHttpsUrl,
+  hero_media_alt: z.string().trim().max(240),
+  hero_media_note: z.string().trim().max(80)
+});
+
 export async function saveHomepageCampaign(formData: FormData) {
   const { user } = await requireAdminPermission("storefront.manage");
-  const schema = z.object({
-    eyebrow: z.string().trim().min(2).max(80),
-    headline: z.string().trim().min(3).max(100),
-    subheading: z.string().trim().max(260),
-    primary_cta_label: z.string().trim().min(2).max(40),
-    primary_cta_href: internalPath,
-    secondary_cta_label: z.string().trim().max(40),
-    secondary_cta_href: internalPath,
-    hero_video_url: optionalHttpsUrl,
-    hero_image_url: optionalHttpsUrl,
-    hero_poster_url: optionalHttpsUrl,
-    hero_media_alt: z.string().trim().max(240),
-    hero_media_note: z.string().trim().max(80)
+  const slides = [1, 2, 3].map((number) => {
+    const fieldName = (key: string) => `slide_${number}_${key}`;
+    return {
+      name: text(formData, fieldName("name")),
+      enabled: checkbox(formData, fieldName("enabled")),
+      eyebrow: text(formData, fieldName("eyebrow")),
+      headline: String(formData.get(fieldName("headline")) ?? "").trim(),
+      subheading: String(formData.get(fieldName("subheading")) ?? "").trim(),
+      primary_cta_label: text(formData, fieldName("primary_cta_label")),
+      primary_cta_href: text(formData, fieldName("primary_cta_href")),
+      secondary_cta_label: text(formData, fieldName("secondary_cta_label")),
+      secondary_cta_href: text(formData, fieldName("secondary_cta_href")),
+      hero_video_url: text(formData, fieldName("hero_video_url")),
+      hero_image_url: text(formData, fieldName("hero_image_url")),
+      hero_poster_url: text(formData, fieldName("hero_poster_url")),
+      hero_media_alt: text(formData, fieldName("hero_media_alt")),
+      hero_media_note: text(formData, fieldName("hero_media_note"))
+    };
   });
-  const parsed = schema.safeParse({
-    eyebrow: text(formData, "eyebrow"),
-    headline: text(formData, "headline"),
-    subheading: text(formData, "subheading"),
-    primary_cta_label: text(formData, "primary_cta_label"),
-    primary_cta_href: text(formData, "primary_cta_href"),
-    secondary_cta_label: text(formData, "secondary_cta_label"),
-    secondary_cta_href: text(formData, "secondary_cta_href"),
-    hero_video_url: text(formData, "hero_video_url"),
-    hero_image_url: text(formData, "hero_image_url"),
-    hero_poster_url: text(formData, "hero_poster_url"),
-    hero_media_alt: text(formData, "hero_media_alt"),
-    hero_media_note: text(formData, "hero_media_note")
-  });
+
+  const parsed = z.array(campaignSlideSchema).length(3).safeParse(slides);
   if (!parsed.success) redirect("/admin/store-settings?error=campaign");
+
+  const enabledSlides = parsed.data.filter((slide) => slide.enabled);
+  if (enabledSlides.length === 0 || enabledSlides.some((slide) => !slide.hero_video_url && !slide.hero_image_url && !slide.hero_poster_url)) {
+    redirect("/admin/store-settings?error=campaign-media");
+  }
+  if (enabledSlides.some((slide) => slide.hero_video_url && !slide.hero_poster_url && !slide.hero_image_url)) {
+    redirect("/admin/store-settings?error=campaign-poster");
+  }
+
   try {
-    await savePublicContent(user.id, "homepage_campaign", parsed.data, checkbox(formData, "published"));
+    await savePublicContent(user.id, "homepage_campaign", { slides: parsed.data }, checkbox(formData, "published"));
   } catch {
     redirect("/admin/store-settings?error=save");
   }

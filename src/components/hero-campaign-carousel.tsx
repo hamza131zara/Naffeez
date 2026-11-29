@@ -1,0 +1,176 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { StoreIcon } from "@/components/store-icon";
+
+export type HeroCampaignSlide = {
+  id: string;
+  eyebrow: string;
+  headline: string[];
+  subheading: string;
+  primaryLabel: string;
+  primaryHref: string;
+  secondaryLabel: string;
+  secondaryHref: string;
+  videoUrl: string | null;
+  imageUrl: string | null;
+  posterUrl: string | null;
+  mediaAlt: string;
+  mediaNote: string;
+};
+
+export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }) {
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [manualPaused, setManualPaused] = useState(false);
+  const [hoverPaused, setHoverPaused] = useState(false);
+  const [focusPaused, setFocusPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [motionOverride, setMotionOverride] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  const activeSlide = slides[activeIndex] ?? slides[0];
+  const isPaused = manualPaused || hoverPaused || focusPaused || (prefersReducedMotion && !motionOverride);
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const updatePreference = () => {
+      setPrefersReducedMotion(mediaQuery.matches);
+      if (mediaQuery.matches) {
+        setMotionOverride(false);
+        setManualPaused(true);
+      }
+    };
+    updatePreference();
+    mediaQuery.addEventListener?.("change", updatePreference);
+    return () => mediaQuery.removeEventListener?.("change", updatePreference);
+  }, []);
+
+  useEffect(() => {
+    setVideoFailed(false);
+  }, [activeIndex]);
+
+  useEffect(() => {
+    if (slides.length < 2 || isPaused) return;
+    const interval = window.setInterval(() => {
+      setActiveIndex((current) => (current + 1) % slides.length);
+    }, 9000);
+    return () => window.clearInterval(interval);
+  }, [isPaused, slides.length]);
+
+  function moveTo(index: number) {
+    setActiveIndex((index + slides.length) % slides.length);
+    setManualPaused(true);
+    setMotionOverride(false);
+  }
+
+  function togglePlayback() {
+    if (isPaused) {
+      setManualPaused(false);
+      if (prefersReducedMotion) setMotionOverride(true);
+    } else {
+      setManualPaused(true);
+      setMotionOverride(false);
+    }
+  }
+
+  if (!activeSlide) return null;
+
+  const poster = activeSlide.posterUrl || activeSlide.imageUrl;
+
+  return (
+    <section
+      className="hero hero-carousel"
+      aria-label="Naffeez campaign carousel"
+      aria-roledescription="carousel"
+      onMouseEnter={() => setHoverPaused(true)}
+      onMouseLeave={() => setHoverPaused(false)}
+      onFocusCapture={() => setFocusPaused(true)}
+      onBlurCapture={() => setFocusPaused(false)}
+    >
+      <div className="hero__copy" key={activeSlide.id}>
+        <p className="eyebrow">{activeSlide.eyebrow}</p>
+        <h1>
+          {activeSlide.headline.map((line, index) => (
+            <span key={index}>{index > 0 && <br />}{line}</span>
+          ))}
+        </h1>
+        {activeSlide.subheading && <p>{activeSlide.subheading}</p>}
+        <div className="hero__actions">
+          <Link className="button button--primary" href={activeSlide.primaryHref}>
+            {activeSlide.primaryLabel} <StoreIcon name="arrow-right" size={16} />
+          </Link>
+          {activeSlide.secondaryLabel && (
+            <Link className="button button--secondary" href={activeSlide.secondaryHref}>
+              {activeSlide.secondaryLabel}
+            </Link>
+          )}
+        </div>
+
+        {slides.length > 1 && (
+          <div className="hero__carousel-controls" aria-label="Campaign carousel controls">
+            <button type="button" className="hero__carousel-arrow" aria-label="Previous campaign" onClick={() => moveTo(activeIndex - 1)}>←</button>
+            <span className="hero__carousel-count">{String(activeIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span>
+            <button type="button" className="hero__carousel-arrow" aria-label="Next campaign" onClick={() => moveTo(activeIndex + 1)}>→</button>
+            <button
+              type="button"
+              className="hero__carousel-play"
+              aria-label={isPaused ? "Play automatic campaign rotation" : "Pause automatic campaign rotation"}
+              aria-pressed={!isPaused}
+              onClick={togglePlayback}
+            >
+              {isPaused ? "Play" : "Pause"}
+            </button>
+            <div className="hero__carousel-dots" aria-label="Choose campaign">
+              {slides.map((slide, index) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  className={"hero__carousel-dot" + (index === activeIndex ? " is-active" : "")}
+                  aria-label={`Show campaign ${index + 1}`}
+                  aria-current={index === activeIndex ? "true" : undefined}
+                  onClick={() => moveTo(index)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="hero__media" key={activeSlide.id}>
+        {activeSlide.videoUrl && !videoFailed ? (
+          <video
+            className="hero__media-asset"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            poster={poster || undefined}
+            aria-label={activeSlide.mediaAlt}
+            onError={() => setVideoFailed(true)}
+          >
+            <source src={activeSlide.videoUrl} />
+          </video>
+        ) : activeSlide.imageUrl || poster ? (
+          <Image
+            className="hero__media-asset"
+            src={activeSlide.imageUrl || poster || ""}
+            alt={activeSlide.mediaAlt}
+            fill
+            priority={activeIndex === 0}
+            unoptimized
+            sizes="(max-width: 900px) 100vw, 58vw"
+          />
+        ) : (
+          <div className="hero__media-placeholder">
+            <strong>YOUR CAMPAIGN MEDIA</strong>
+            <span>Add an image, or a muted looping video with a poster, in Admin → Store Settings.</span>
+          </div>
+        )}
+        {activeSlide.mediaNote && <span className="hero__media-note">{activeSlide.mediaNote}</span>}
+      </div>
+    </section>
+  );
+}

@@ -7,9 +7,10 @@ import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { StoreIcon } from "@/components/store-icon";
 import { getPublishedStorefrontContent, safePublicHttpsUrl } from "@/lib/storefront/content";
 import { getPublishedJournalArticles } from "@/lib/journal/queries";
+import { HeroCampaignCarousel, type HeroCampaignSlide } from "@/components/hero-campaign-carousel";
 
 export default async function HomePage() {
-  const [catalog, campaign, sections] = await Promise.all([
+  const [catalog, campaign, sections, journalArticles] = await Promise.all([
     getPublishedProducts({ limit: 8 }),
     getPublishedStorefrontContent("homepage_campaign", {
       eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
@@ -34,69 +35,63 @@ export default async function HomePage() {
     getPublishedJournalArticles(3)
   ]);
 
-  const heroVideoUrl = safePublicHttpsUrl(campaign.hero_video_url);
-  const heroImageUrl = safePublicHttpsUrl(campaign.hero_image_url);
-  const heroPosterUrl = safePublicHttpsUrl(campaign.hero_poster_url);
-  const journalArticles = await getPublishedJournalArticles(3);
-  const headlineLines = (typeof campaign.headline === "string" ? campaign.headline : "Modern layers.\nTimeless style.")
-    .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .slice(0, 2);
-  const heroEyebrow = typeof campaign.eyebrow === "string" ? campaign.eyebrow : "THE NAFFEEZ EDIT · MODERN MENSWEAR";
-  const heroSubheading = typeof campaign.subheading === "string" ? campaign.subheading : "";
-  const primaryLabel = typeof campaign.primary_cta_label === "string" ? campaign.primary_cta_label : "Explore the collection";
-  const primaryHref = typeof campaign.primary_cta_href === "string" && campaign.primary_cta_href.startsWith("/") ? campaign.primary_cta_href : "/shop";
-  const secondaryLabel = typeof campaign.secondary_cta_label === "string" ? campaign.secondary_cta_label : "Discover Naffeez";
-  const secondaryHref = typeof campaign.secondary_cta_href === "string" && campaign.secondary_cta_href.startsWith("/") ? campaign.secondary_cta_href : "/shop";
-  const mediaAlt = typeof campaign.hero_media_alt === "string" ? campaign.hero_media_alt : "Naffeez seasonal menswear campaign";
-  const mediaNote = typeof campaign.hero_media_note === "string" ? campaign.hero_media_note : "";
+
+  const rawCampaignSlides = Array.isArray(campaign.slides) ? campaign.slides : [campaign];
+  const heroSlides: HeroCampaignSlide[] = rawCampaignSlides.slice(0, 3).flatMap((entry, index) => {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+    const slide = entry as Record<string, unknown>;
+    if (slide.enabled === false) return [];
+
+    let headline = typeof slide.headline === "string" ? slide.headline : "";
+    // Repair the single-line value stored by the previous input control.
+    if (index === 0 && headline === "Modern layers.Timeless style.") headline = "Modern layers.\\nTimeless style.";
+    const lines = headline.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean).slice(0, 2);
+    const videoUrl = safePublicHttpsUrl(slide.hero_video_url);
+    const imageUrl = safePublicHttpsUrl(slide.hero_image_url);
+    const posterUrl = safePublicHttpsUrl(slide.hero_poster_url);
+    if (!videoUrl && !imageUrl && !posterUrl) return [];
+
+    const internalHref = (value: unknown, fallback: string) =>
+      typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+
+    return [{
+      id: `campaign-${index + 1}`,
+      eyebrow: typeof slide.eyebrow === "string" ? slide.eyebrow : "THE NAFFEEZ EDIT",
+      headline: lines.length ? lines : ["Modern layers.", "Timeless style."],
+      subheading: typeof slide.subheading === "string" ? slide.subheading : "",
+      primaryLabel: typeof slide.primary_cta_label === "string" ? slide.primary_cta_label : "Explore the collection",
+      primaryHref: internalHref(slide.primary_cta_href, "/shop"),
+      secondaryLabel: typeof slide.secondary_cta_label === "string" ? slide.secondary_cta_label : "Discover Naffeez",
+      secondaryHref: internalHref(slide.secondary_cta_href, "/about"),
+      videoUrl,
+      imageUrl,
+      posterUrl,
+      mediaAlt: typeof slide.hero_media_alt === "string" ? slide.hero_media_alt : "Naffeez campaign",
+      mediaNote: typeof slide.hero_media_note === "string" ? slide.hero_media_note : ""
+    }];
+  });
+
+  const fallbackHeroSlides: HeroCampaignSlide[] = [{
+    id: "campaign-default",
+    eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
+    headline: ["Modern layers.", "Timeless style."],
+    subheading: "A considered edit of everyday menswear — from casual layers to tailored essentials.",
+    primaryLabel: "Explore the collection",
+    primaryHref: "/shop",
+    secondaryLabel: "Discover Naffeez",
+    secondaryHref: "/about",
+    videoUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_VIDEO_URL),
+    imageUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_IMAGE_URL),
+    posterUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_POSTER_URL),
+    mediaAlt: "Naffeez seasonal menswear campaign",
+    mediaNote: "01 / THE SEASONAL EDIT"
+  }];
+  const displayedHeroSlides = heroSlides.length ? heroSlides : fallbackHeroSlides;
+
 
   return (
     <div>
-      <section className="hero" aria-label="Naffeez seasonal campaign">
-        <div className="hero__copy">
-          <p className="eyebrow">{heroEyebrow}</p>
-          <h1>{headlineLines[0] || "Modern layers."}<br />{headlineLines[1] || "Timeless style."}</h1>
-          <p>{heroSubheading}</p>
-          <div className="hero__actions">
-            <Link className="button button--primary" href={primaryHref}>{primaryLabel} <StoreIcon name="arrow-right" size={16} /></Link>
-            <Link className="button button--secondary" href={secondaryHref}>{secondaryLabel}</Link>
-          </div>
-        </div>
-        <div className="hero__media">
-          {heroVideoUrl ? (
-            <video
-              className="hero__media-asset"
-              autoPlay
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              poster={heroPosterUrl || undefined}
-              aria-label={mediaAlt}
-            >
-              <source src={heroVideoUrl} />
-            </video>
-          ) : heroImageUrl || heroPosterUrl ? (
-            <Image
-              className="hero__media-asset"
-              src={heroImageUrl || heroPosterUrl || ""}
-              alt={mediaAlt}
-              fill
-              priority
-              unoptimized
-              sizes="(max-width: 900px) 100vw, 58vw"
-            />
-          ) : (
-            <div className="hero__media-placeholder">
-              <strong>YOUR CAMPAIGN MEDIA</strong>
-              <span>Add a campaign image or muted looping video in Admin → Store Settings.</span>
-            </div>
-          )}
-          {mediaNote && <span className="hero__media-note">{mediaNote}</span>}
-        </div>
-      </section>
+      <HeroCampaignCarousel slides={displayedHeroSlides} />
 
       <section className="container benefit-strip" aria-label="Store information">
         <div className="benefit-strip__item"><strong>Considered essentials</strong><span>Everyday menswear edit</span></div>
