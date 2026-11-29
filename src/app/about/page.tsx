@@ -15,9 +15,7 @@ export default async function aboutPage() {
   const page = await getPublishedStorePage("about");
   if (page) return <StorePageRenderer page={page} eyebrow="ABOUT NAFFEEZ" />;
   return (
-    import Link from "next/link";
-
-<div className="container page-section--compact">
+    <div className="container page-section--compact">
   <div className="empty-state">
     <p className="eyebrow">ABOUT NAFFEEZ</p>
     <h1>Modern menswear, considered in every detail.</h1>
