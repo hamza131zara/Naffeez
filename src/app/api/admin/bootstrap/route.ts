@@ -18,26 +18,15 @@ export async function POST(request: NextRequest) {
   if (authError || !user?.email || user.email.toLowerCase() !== ownerEmail || !user.email_confirmed_at) {
     return NextResponse.json({ error: "Only the owner email with a confirmed sign-in can initialize Super Admin." }, { status: 403 });
   }
-
   try {
     const admin = createSupabaseAdminClient();
-    const { data: existing, error: lookupError } = await admin.schema("private")
-      .from("admin_memberships").select("user_id").eq("role", "super_admin").eq("is_active", true).limit(1).maybeSingle();
-    if (lookupError) throw lookupError;
-    if (existing) return NextResponse.json({ error: "A Super Admin is already active. Bootstrap is permanently closed." }, { status: 409 });
-
-    const { error: insertError } = await admin.schema("private").from("admin_memberships")
-      .insert({ user_id: user.id, role: "super_admin", is_active: true, granted_by: user.id });
-    if (insertError) {
-      if (insertError.code === "23505") return NextResponse.json({ error: "A Super Admin has already been initialized." }, { status: 409 });
-      throw insertError;
+    const { error } = await admin.rpc("bootstrap_first_super_admin", { target_user_id: user.id });
+    if (error) {
+      if (/already exists|already active/i.test(error.message)) {
+        return NextResponse.json({ error: "A Super Admin has already been initialized. Bootstrap is permanently closed." }, { status: 409 });
+      }
+      throw error;
     }
-
-    const { error: auditError } = await admin.schema("private").from("audit_events").insert({
-      actor_id: user.id, action: "admin.bootstrap", entity_type: "admin_membership",
-      entity_id: user.id, after_json: { role: "super_admin", is_active: true }
-    });
-    if (auditError) console.error("[admin/bootstrap] Audit insert failed after successful membership creation.");
     return NextResponse.json({ message: "The first Super Admin membership has been created." });
   } catch {
     console.error("[admin/bootstrap] Super Admin bootstrap failed.");
