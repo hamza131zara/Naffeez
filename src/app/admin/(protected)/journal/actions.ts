@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 
 const slugSchema = z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 function field(data: FormData, name: string) { return String(data.get(name) ?? "").trim(); }
@@ -40,7 +41,9 @@ export async function createJournalArticle(formData: FormData) {
   });
   if (!parsed.success) redirect("/admin/journal?error=article");
   const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
   const { data, error } = await admin.from("journal_articles").insert({
+    deployment_environment: environment,
     title: parsed.data.title,
     slug: parsed.data.slug,
     excerpt: parsed.data.excerpt || null,
@@ -84,7 +87,8 @@ export async function updateJournalArticle(formData: FormData) {
   });
   if (!parsed.success) redirect("/admin/journal/" + articleId + "?error=article");
   const admin = createSupabaseAdminClient();
-  const { data: before } = await admin.from("journal_articles").select("*").eq("id", articleId).maybeSingle();
+  const environment = await getDeploymentEnvironment();
+  const { data: before } = await admin.from("journal_articles").select("*").eq("id", articleId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/journal?error=missing");
   const now = new Date().toISOString();
   const { data, error } = await admin.from("journal_articles").update({
@@ -99,7 +103,7 @@ export async function updateJournalArticle(formData: FormData) {
     published_at: parsed.data.status === "published" ? (before.published_at || now) : null,
     updated_by: user.id,
     updated_at: now
-  }).eq("id", articleId).select("id,title,slug,status").single();
+  }).eq("id", articleId).eq("deployment_environment", environment).select("id,title,slug,status").single();
   if (error || !data) redirect("/admin/journal/" + articleId + "?error=save");
   await recordAdminAudit({ actorId: user.id, action: "journal_article.update", entityType: "journal_article", entityId: articleId, before, after: data });
   refresh(before.slug);
@@ -117,7 +121,8 @@ export async function uploadJournalCover(formData: FormData) {
   if (!allowed.has(file.type) || file.size < 1 || file.size > 8 * 1024 * 1024) redirect("/admin/journal/" + articleId + "?error=cover-type");
 
   const admin = createSupabaseAdminClient();
-  const { data: article } = await admin.from("journal_articles").select("id,slug,cover_storage_path").eq("id", articleId).maybeSingle();
+  const environment = await getDeploymentEnvironment();
+  const { data: article } = await admin.from("journal_articles").select("id,slug,cover_storage_path").eq("id", articleId).eq("deployment_environment", environment).maybeSingle();
   if (!article) redirect("/admin/journal?error=missing");
   const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
   const path = articleId + "/" + randomUUID() + "." + extension;
@@ -130,7 +135,7 @@ export async function uploadJournalCover(formData: FormData) {
     cover_alt_text: altText || "Naffeez Journal cover",
     updated_by: user.id,
     updated_at: new Date().toISOString()
-  }).eq("id", articleId).select("id,cover_storage_path,cover_alt_text").single();
+  }).eq("id", articleId).eq("deployment_environment", environment).select("id,cover_storage_path,cover_alt_text").single();
   if (error || !data) {
     await admin.storage.from("journal-media").remove([path]);
     redirect("/admin/journal/" + articleId + "?error=cover-save");
@@ -146,10 +151,11 @@ export async function deleteJournalArticle(formData: FormData) {
   const articleId = field(formData, "articleId");
   if (!z.string().uuid().safeParse(articleId).success) redirect("/admin/journal");
   const admin = createSupabaseAdminClient();
-  const { data: before } = await admin.from("journal_articles").select("*").eq("id", articleId).maybeSingle();
+  const environment = await getDeploymentEnvironment();
+  const { data: before } = await admin.from("journal_articles").select("*").eq("id", articleId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/journal?error=missing");
   if (before.cover_storage_path) await admin.storage.from("journal-media").remove([before.cover_storage_path]);
-  const { error } = await admin.from("journal_articles").delete().eq("id", articleId);
+  const { error } = await admin.from("journal_articles").delete().eq("id", articleId).eq("deployment_environment", environment);
   if (error) redirect("/admin/journal/" + articleId + "?error=delete");
   await recordAdminAudit({ actorId: user.id, action: "journal_article.delete", entityType: "journal_article", entityId: articleId, before });
   refresh(before.slug);
