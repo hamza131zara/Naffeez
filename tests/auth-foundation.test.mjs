@@ -69,10 +69,10 @@ test("customer write actions derive ownership from the verified server session",
 });
 
 test("owner bootstrap validates the public origin behind the Render reverse proxy", () => {
-  assert.match(adminApi, /function hasValidRequestOrigin\\(request: NextRequest\\)/);
+  assert.ok(adminApi.includes("function hasValidRequestOrigin(request: NextRequest)"));
   assert.ok(adminApi.includes('"https://naffeez-staging.onrender.com"'));
-  assert.match(adminApi, /x-forwarded-host/);
-  assert.match(adminApi, /x-forwarded-proto/);
-  assert.match(adminApi, /if \\(!hasValidRequestOrigin\\(request\\)\\)/);
-  assert.doesNotMatch(adminApi, /origin !== request\\.nextUrl\\.origin/);
+  assert.ok(adminApi.includes("x-forwarded-host"));
+  assert.ok(adminApi.includes("x-forwarded-proto"));
+  assert.ok(adminApi.includes("if (!hasValidRequestOrigin(request))"));
+  assert.ok(!adminApi.includes("origin !== request.nextUrl.origin"));
 });
