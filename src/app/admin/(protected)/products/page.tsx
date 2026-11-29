@@ -12,19 +12,21 @@ export default async function AdminProductsPage({ searchParams }: {
   const { role } = await requireAdminPermission("products.view");
   const canManage = hasAdminPermission(role, "products.manage");
   const params = await searchParams;
+  const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const [{ data: products }, { data: categories }] = await Promise.all([
     admin.from("products")
       .select("id,title,slug,status,base_price_minor,published_at,created_at,categories(name),product_variants(id,is_active)")
+      .eq("deployment_environment", environment)
       .order("updated_at", { ascending: false })
       .limit(100),
-    admin.from("categories").select("id,name,slug,description,sort_order,is_active").order("sort_order", { ascending: true })
+    admin.from("categories").select("id,name,slug,description,sort_order,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true })
   ]);
 
   return <div className="admin-content">
     <header className="admin-page-heading">
       <div><p className="eyebrow">WEBSITE CONTROL CENTER</p><h1>Products</h1>
-        <p>Create, edit and publish the real Naffeez catalog. Draft products remain hidden from customers.</p></div>
+        <p>Create and manage the catalog for this deployment. Staging records are kept separate from Production.</p></div>
       <span className="admin-role-pill">{(products || []).length} products</span>
     </header>
 
