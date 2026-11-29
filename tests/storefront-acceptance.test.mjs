@@ -13,6 +13,7 @@ const footer = source("src/components/store-footer.tsx");
 const supportChat = source("src/app/api/support/chat/route.ts");
 const contactRoute = source("src/app/api/support/contact/route.ts");
 const home = source("src/app/page.tsx");
+const heroCarousel = source("src/components/hero-campaign-carousel.tsx");
 const followUps = source("docs/phase-4/PHASE_4_1_FOLLOW_UPS.md");
 
 test("shared width tokens are declared for Light and inherited by Dark", () => {
@@ -39,7 +40,10 @@ test("homepage campaign accepts optional video, poster and image assets", () => 
   assert.match(home, /NEXT_PUBLIC_HERO_VIDEO_URL/);
   assert.match(home, /NEXT_PUBLIC_HERO_POSTER_URL/);
   assert.match(home, /NEXT_PUBLIC_HERO_IMAGE_URL/);
-  assert.match(home, /autoPlay[\s\S]*muted[\s\S]*loop[\s\S]*playsInline/);
+  assert.match(heroCarousel, /autoPlay[\s\S]*muted[\s\S]*loop[\s\S]*playsInline/);
+  assert.match(heroCarousel, /poster=\{poster/);
+  assert.match(heroCarousel, /Previous campaign/);
+  assert.match(heroCarousel, /Next campaign/);
 });
 
 test("font files are loaded and the approved responsive type scale is applied", () => {
