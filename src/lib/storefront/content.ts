@@ -1,0 +1,38 @@
+import "server-only";
+
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import type { Json } from "@/lib/supabase/database.types";
+
+export type StorefrontContentKey = "announcement" | "homepage_campaign" | "social_links" | "homepage_sections";
+
+export async function getPublishedStorefrontContent<T extends Record<string, unknown>>(
+  key: StorefrontContentKey,
+  fallback: T
+): Promise<T> {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return fallback;
+
+  const { data, error } = await supabase
+    .from("storefront_content")
+    .select("value_json")
+    .eq("key", key)
+    .eq("is_published", true)
+    .maybeSingle();
+
+  if (error || !data?.value_json || typeof data.value_json !== "object" || Array.isArray(data.value_json)) {
+    if (error) console.error("[storefront] Public content could not be loaded", { key, code: error.code });
+    return fallback;
+  }
+
+  return data.value_json as T & Json;
+}
+
+export function safePublicHttpsUrl(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 2048) return null;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
