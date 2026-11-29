@@ -28,13 +28,15 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
   const queryParams = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(productId)) notFound();
 
+  const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const [{ data: product }, { data: categories }] = await Promise.all([
     admin.from("products")
       .select("id,title,slug,description,status,base_price_minor,category_id,material,fit,season,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,zoom_storage_path,detail_label)")
       .eq("id", productId)
+      .eq("deployment_environment", environment)
       .maybeSingle(),
-    admin.from("categories").select("id,name,is_active").order("sort_order", { ascending: true })
+    admin.from("categories").select("id,name,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true })
   ]);
   if (!product) notFound();
 
