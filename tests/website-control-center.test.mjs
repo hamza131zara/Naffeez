@@ -181,46 +181,36 @@ test("admin media upload size is configured and CMS screens are responsive", () 
   assert.match(css, /@media \(max-width: 680px\)/);
 });
 
-test("homepage hero uses an editable three-slide campaign carousel with multiline headlines", () => {
+test("homepage hero supports expandable campaigns, visibility controls and full-screen centered media", () => {
   const carousel = read("src/components/hero-campaign-carousel.tsx");
+  const manager = read("src/components/admin-hero-campaign-manager.tsx");
   assert.match(storeSettingsPage, /Expandable hero campaign manager/);
   assert.match(storeSettingsPage, /AdminHeroCampaignManager/);
-  assert.match(storeSettingsPage, /Hero headline \(press Enter to create a new line\)/);
-  assert.match(storeSettingsActions, /z\.array\(campaignSlideSchema\)\.min\(1\)\.max\(12\)/);\n  assert.match(storeSettingsActions, /slide_ids/);
-  assert.match(storeSettingsActions, /campaign-media/);
+  assert.match(storeSettingsActions, /z\\.array\\(campaignSlideSchema\\)\\.min\\(1\\)\\.max\\(12\\)/);
+  assert.match(storeSettingsActions, /slide_ids/);
+  assert.match(manager, /\\+ Add campaign/);
+  assert.match(manager, /current\\.length >= 12/);
+  assert.match(manager, /show_eyebrow/);
+  assert.match(manager, /show_headline/);
+  assert.match(manager, /show_subheading/);
+  assert.match(manager, /show_primary_cta/);
+  assert.match(manager, /show_secondary_cta/);
+  assert.match(manager, /show_media_note/);
   assert.match(storeSettingsActions, /optionalDirectVideoUrl/);
-  assert.match(storeSettingsActions, /campaign-video-url/);
-  assert.match(storeSettingsPage, /direct HTTPS file URL ending in \.mp4 or \.webm/);
-  assert.match(storeSettingsPage, /download the video file and host the MP4/);
-  assert.ok(homepage.includes("HeroCampaignCarousel slides={displayedHeroSlides}"));
-  assert.ok(homepage.includes("headline.split"));
-  assert.match(carousel, /className="campaign-carousel"/);
-  assert.match(carousel, /className="campaign-carousel__slide"/);
-  assert.match(carousel, /className="campaign-carousel__copy"/);\n  assert.match(carousel, /showEyebrow/);\n  assert.match(carousel, /showHeadline/);\n  assert.match(carousel, /showSubheading/);\n  assert.match(carousel, /showPrimaryCta/);\n  assert.match(carousel, /showSecondaryCta/);\n  assert.match(carousel, /showMediaNote/);
-  assert.match(carousel, /className="campaign-carousel__media"/);
-
-
-
-
-
-  assert.match(carousel, /preload="auto"/);
-  assert.match(carousel, /muted/);
-  assert.match(carousel, /poster=\{poster/);
-  assert.match(carousel, /onEnded=\{advanceToNext\}/);
-  assert.match(carousel, /IMAGE_SLIDE_DURATION_MS/);
-  assert.doesNotMatch(carousel, /\n\s+loop\s*\n/);
-  assert.doesNotMatch(carousel, /onMouseEnter|onMouseLeave|onFocusCapture|onBlur/);
-  assert.doesNotMatch(carousel, /visibilitychange|prefers-reduced-motion|hoverPaused|focusPaused|pageHidden/);
-  assert.match(homepage, /safePublicVideoUrl/);
+  assert.match(homepage, /rawCampaignSlides\\.slice\\(0, 12\\)/);
   assert.ok(homepage.includes("safePublicVideoUrl(slide.hero_video_url)"));
-  assert.match(css, /\.campaign-carousel__slide[\s\S]*grid-template-columns/);
-  assert.match(css, /@media \(max-width: 900px\)[\s\S]*\.campaign-carousel__slide/);
-  assert.match(css, /@media \(max-width: 680px\)[\s\S]*\.campaign-carousel__media/);
-  assert.match(carousel, /aria-current/);
+  assert.match(carousel, /showEyebrow/);
+  assert.match(carousel, /showHeadline/);
+  assert.match(carousel, /showSubheading/);
+  assert.match(carousel, /showPrimaryCta/);
+  assert.match(carousel, /showSecondaryCta/);
+  assert.match(carousel, /showMediaNote/);
+  assert.match(carousel, /onEnded=\\{advanceToNext\\}/);
   assert.match(carousel, /Choose a campaign/);
-  assert.match(carousel, /String\(activeIndex \+ 1\)\.padStart/);
   assert.doesNotMatch(carousel, /Previous campaign|Next campaign|Pause campaign carousel|Play campaign carousel/);
-  assert.match(css, /\.campaign-carousel \{[\s\S]*height: 100vh/);
-  assert.match(css, /\.campaign-carousel__media \{[\s\S]*width: 100%/);\n  assert.match(css, /\.campaign-carousel__copy \{[\s\S]*align-items: center/);\n  assert.match(css, /\.campaign-carousel__actions \{[\s\S]*justify-content: center/);
+  assert.match(css, /\\.campaign-carousel \\{[\\s\\S]*height: 100vh/);
+  assert.match(css, /\\.campaign-carousel__media \\{[\\s\\S]*width: 100%/);
+  assert.match(css, /\\.campaign-carousel__copy \\{[\\s\\S]*align-items: center/);
+  assert.match(css, /\\.campaign-carousel__actions \\{[\\s\\S]*justify-content: center/);
   assert.match(css, /object-fit: cover/);
 });

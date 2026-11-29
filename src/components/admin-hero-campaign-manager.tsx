@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 export type HeroCampaignDraft = {
   id: string;
@@ -47,7 +47,7 @@ function TextArea({ label, name, defaultValue = "", rows = 3, maxLength = 5000, 
 }
 
 function Toggle({ name, defaultChecked, children }: {
-  name: string; defaultChecked: boolean; children: React.ReactNode;
+  name: string; defaultChecked: boolean; children: ReactNode;
 }) {
   return <label className="admin-checkbox">
     <input type="checkbox" name={name} defaultChecked={defaultChecked} />
