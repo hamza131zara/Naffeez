@@ -150,6 +150,7 @@ export async function getPublishedProducts(options?: {
       .select("id")
       .eq("slug", options.categorySlug)
       .eq("is_active", true)
+      .eq("deployment_environment", environment)
       .maybeSingle();
 
     if (!category?.id) return { products: [], configured: true, unavailable: false };
