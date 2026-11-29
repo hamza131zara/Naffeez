@@ -113,16 +113,21 @@ test("collections and contact layouts have tablet and phone breakpoints", () => 
   assert.match(css, /@media \(max-width: 520px\) \{[\s\S]*?\.collections-grid \{ grid-template-columns: minmax\(0, 1fr\);/);
 });
 
-test("footer social links only render for configured real profile URLs", () => {
+test("owner-supplied footer social links render immediately and include Threads", () => {
   assert.match(footer, /NEXT_PUBLIC_FACEBOOK_URL/);
   assert.match(footer, /NEXT_PUBLIC_INSTAGRAM_URL/);
   assert.match(footer, /NEXT_PUBLIC_TIKTOK_URL/);
-  assert.match(footer, /\.flatMap\(\(item\) => item\.href \?/);
+  assert.match(footer, /NEXT_PUBLIC_THREADS_URL/);
+  assert.match(footer, /https:\/\/www\.instagram\.com\/naffeezofficial/);
+  assert.match(footer, /https:\/\/www\.facebook\.com\/share\/1JUA8MGvGM\//);
+  assert.match(footer, /https:\/\/www\.tiktok\.com\/@naffeezofficial/);
+  assert.match(footer, /https:\/\/www\.threads\.com\/@naffeezofficial/);
+  assert.match(footer, /socials\.map\(\(social\)/);
+  assert.match(footer, /noopener noreferrer/);
   assert.match(css, /\.site-footer \.footer-column a::after/);
   assert.match(css, /\.footer-support-link__icon, \.footer-support-link__label, \.footer-support-link__arrow \{ color: var\(--canvas\); \}/);
   assert.match(css, /\.theme-toggle__input:checked \+ \.theme-toggle__track::before \{ opacity: \.88;/);
 });
-
 test("customer support chat is catalog-grounded and will not invent store directions", () => {
   assert.match(supportChat, /GROQ_API_KEY/);
   assert.match(supportChat, /getPublishedProducts/);

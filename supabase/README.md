@@ -61,3 +61,16 @@ The logical source of truth remains the Phase 2 Database Schema at docs/phase-2/
 - Never trust a client-side role, price, stock count, payment state or order total.
 - Do not implement admin CRUD until the membership table, owner-approved role policy, storage policies and audit writer have been applied and tested.
 - Do not enable checkout until shipping/COD/QR/stock-reservation and invoice owner decisions are resolved.
+
+
+## Customer Auth and Phase 4.2A
+
+Migration `20261129065459_customer_auth_admin_foundation.sql` is applied to the remote project. It creates RLS-protected customer profiles and saved addresses, installs a private profile-creation trigger, adds a private active-admin membership read policy and a security-invoker view, and constrains supported staff roles.
+
+Migration `20261129070016_admin_bootstrap_service_function.sql` adds one atomic bootstrap operation. The private schema remains unexposed through PostgREST; the bootstrap function is executable only by the server-side `service_role`.
+
+The first Super Admin is not pre-created. Bootstrap is a one-time owner flow at `/admin/bootstrap`, enabled only when both server-only variables `NAFFEEZ_SUPER_ADMIN_EMAIL` and `SUPABASE_SECRET_KEY` are configured. The owner must register and confirm that exact email first. The endpoint verifies the signed-in user and calls the restricted RPC, which checks for an existing active Super Admin, inserts the membership, and records its audit event atomically. Customer sign-up never sets a staff role.
+
+Customer profile and address mutations use the authenticated SSR client and RLS; customer IDs are taken from verified `auth.getUser()`, never from submitted form data. The admin overview and protected route group verify the signed-in user's active membership.
+
+Supabase Auth confirmation and recovery email delivery still depend on the project's configured Auth email sender/SMTP and redirect allow-list. No SMS OTP or paid payment integrations were enabled.
