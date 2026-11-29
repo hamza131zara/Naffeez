@@ -184,9 +184,9 @@ test("admin media upload size is configured and CMS screens are responsive", () 
 test("homepage hero uses an editable three-slide campaign carousel with multiline headlines", () => {
   const carousel = read("src/components/hero-campaign-carousel.tsx");
   assert.match(storeSettingsPage, /Three-slide hero carousel/);
-  assert.match(storeSettingsPage, /slide_\\$\\{index \\+ 1\\}_/);
-  assert.match(storeSettingsPage, /Hero headline \\(press Enter to create a new line\\)/);
-  assert.match(storeSettingsActions, /z\\.array\\(campaignSlideSchema\\)\\.length\\(3\\)/);
+  assert.match(storeSettingsPage, /slide_\$\{index \+ 1\}_/);
+  assert.match(storeSettingsPage, /Hero headline \(press Enter to create a new line\)/);
+  assert.match(storeSettingsActions, /z\.array\(campaignSlideSchema\)\.length\(3\)/);
   assert.match(storeSettingsActions, /campaign-media/);
   assert.ok(homepage.includes("HeroCampaignCarousel slides={displayedHeroSlides}"));
   assert.ok(homepage.includes("headline.split"));
@@ -196,6 +196,6 @@ test("homepage hero uses an editable three-slide campaign carousel with multilin
   assert.match(carousel, /prefers-reduced-motion/);
   assert.match(carousel, /preload="metadata"/);
   assert.match(carousel, /muted/);
-  assert.match(carousel, /poster=\\{poster/);
+  assert.match(carousel, /poster=\{poster/);
   assert.match(carousel, /aria-current/);
 });

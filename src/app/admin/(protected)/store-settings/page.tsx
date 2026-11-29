@@ -38,7 +38,7 @@ const DEFAULT_HERO_CAMPAIGNS: HeroCampaignDraft[] = [
     name: "01 · The Seasonal Edit",
     enabled: true,
     eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
-    headline: "Modern layers.\\nTimeless style.",
+    headline: "Modern layers.\nTimeless style.",
     subheading: "A considered edit of everyday menswear — from casual layers to tailored essentials.",
     primary_cta_label: "Explore the collection",
     primary_cta_href: "/shop",
@@ -102,7 +102,7 @@ function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCamp
     let headline = read("headline", defaults.headline);
     // Repair the exact single-line value saved by the old text input, which could not keep Enter/newline.
     if (index === 0 && headline === "Modern layers.Timeless style.") {
-      headline = "Modern layers.\\nTimeless style.";
+      headline = "Modern layers.\nTimeless style.";
     }
 
     const hasMedia = Boolean(

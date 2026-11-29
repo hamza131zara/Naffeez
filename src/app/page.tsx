@@ -44,8 +44,8 @@ export default async function HomePage() {
 
     let headline = typeof slide.headline === "string" ? slide.headline : "";
     // Repair the single-line value stored by the previous input control.
-    if (index === 0 && headline === "Modern layers.Timeless style.") headline = "Modern layers.\\nTimeless style.";
-    const lines = headline.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean).slice(0, 2);
+    if (index === 0 && headline === "Modern layers.Timeless style.") headline = "Modern layers.\nTimeless style.";
+    const lines = headline.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 2);
     const videoUrl = safePublicHttpsUrl(slide.hero_video_url);
     const imageUrl = safePublicHttpsUrl(slide.hero_image_url);
     const posterUrl = safePublicHttpsUrl(slide.hero_poster_url);
