@@ -15,9 +15,7 @@ export default async function shippingReturnsPage() {
   const page = await getPublishedStorePage("shipping-returns");
   if (page) return <StorePageRenderer page={page} eyebrow="STORE POLICIES" />;
   return (
-    import Link from "next/link";
-
-<div className="container page-section--compact">
+    <div className="container page-section--compact">
   <div className="empty-state">
     <p className="eyebrow">STORE POLICIES</p>
     <h1>Shipping & returns</h1>
