@@ -15,9 +15,7 @@ export default async function faqsPage() {
   const page = await getPublishedStorePage("faqs");
   if (page) return <StorePageRenderer page={page} eyebrow="HELP & SUPPORT" />;
   return (
-    import Link from "next/link";
-
-<div className="container page-section--compact">
+    <div className="container page-section--compact">
   <div className="empty-state">
     <p className="eyebrow">HELP & SUPPORT</p>
     <h1>Frequently asked questions</h1>
