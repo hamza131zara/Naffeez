@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { formatPKR } from "@/lib/format";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -126,7 +127,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <p>Private images are only signed for the catalog and authorized admin preview.</p></div></div>
       {media.length ? <div className="admin-media-grid">
         {media.map((item) => <article key={item.id} className="admin-media-card">
-          {item.signedUrl ? <img src={item.signedUrl} alt={item.alt_text || product.title} /> : <div className="admin-media-placeholder">Image unavailable</div>}
+          {item.signedUrl ? <Image src={item.signedUrl} alt={item.alt_text || product.title} width={720} height={900} unoptimized /> : <div className="admin-media-placeholder">Image unavailable</div>}
           <div><strong>{item.alt_text || product.title}</strong><small>{item.media_role} · order {item.sort_order}</small></div>
           {canManage && <form action={deleteProductMedia}>
             <input type="hidden" name="productId" value={product.id} />
