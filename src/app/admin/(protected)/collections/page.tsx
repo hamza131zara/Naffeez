@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createCollection } from "./actions";
 
 export const metadata = { title: "Collections" };
@@ -10,10 +11,11 @@ export default async function AdminCollectionsPage({ searchParams }: {
 }) {
   await requireAdminPermission("collections.manage");
   const params = await searchParams;
+  const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const [{ data: collections }, { data: relationships }] = await Promise.all([
-    admin.from("collections").select("id,name,slug,description,status,starts_at,ends_at,updated_at").order("updated_at", { ascending: false }),
-    admin.from("collection_products").select("collection_id")
+    admin.from("collections").select("id,name,slug,description,status,starts_at,ends_at,updated_at").eq("deployment_environment", environment).order("updated_at", { ascending: false }),
+    admin.from("collection_products").select("collection_id").eq("deployment_environment", environment)
   ]);
   const counts = new Map<string, number>();
   for (const row of relationships || []) counts.set(row.collection_id, (counts.get(row.collection_id) || 0) + 1);
