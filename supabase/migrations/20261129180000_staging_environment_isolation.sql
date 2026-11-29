@@ -75,11 +75,6 @@ alter table public.store_pages enable row level security;
 create policy "Public can read published store pages"
   on public.store_pages for select to anon, authenticated
   using (status = 'published' and published_at is not null and published_at <= now());
-create policy "No direct client writes to store pages"
-  on public.store_pages for all to anon, authenticated
-  using (false)
-  with check (false);
-
 revoke all on table public.store_pages from public, anon, authenticated, service_role;
 grant select on table public.store_pages to anon, authenticated;
 grant select, insert, update, delete on table public.store_pages to service_role;
@@ -222,4 +217,134 @@ grant execute on function public.admin_set_variant_inventory_for_environment(uui
 -- The legacy RPC would bypass environment matching. Remove its service-role grant;
 -- application mutations must use the scoped replacement above.
 revoke execute on function public.admin_set_variant_inventory(uuid, uuid, integer, integer, text)
+  from service_role;
+
+
+-- The website uses one Supabase project for both Render services. Keep owner-only
+-- business/payment configuration separate as well, so staging edits never alter
+-- Production's private configuration.
+alter table private.store_settings
+  add column deployment_environment text not null default 'production'
+    check (deployment_environment in ('production', 'staging'));
+alter table private.store_settings drop constraint if exists store_settings_pkey;
+alter table private.store_settings
+  add constraint store_settings_pkey primary key (key, deployment_environment);
+
+-- The earlier defensive FOR ALL policies also matched SELECT and produced
+-- duplicate permissive-policy warnings. Table grants already prohibit client
+-- writes, so keep only the explicit published-content SELECT policies.
+drop policy if exists "No direct client writes to storefront content" on public.storefront_content;
+drop policy if exists "No direct client writes to journal articles" on public.journal_articles;
+
+-- Complete foreign-key indexes for the new CMS ownership columns.
+create index if not exists journal_articles_created_by_idx on public.journal_articles (created_by);
+create index if not exists journal_articles_updated_by_idx on public.journal_articles (updated_by);
+create index if not exists storefront_content_updated_by_idx on public.storefront_content (updated_by);
+create index if not exists store_pages_created_by_idx on public.store_pages (created_by);
+create index if not exists store_pages_updated_by_idx on public.store_pages (updated_by);
+
+create or replace function public.admin_get_private_store_settings_for_environment(
+  p_actor_id uuid,
+  p_environment text
+)
+returns table(setting_key text, value_json jsonb, updated_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_environment is null or p_environment not in ('production', 'staging') then
+    raise exception 'Invalid deployment environment';
+  end if;
+
+  if p_actor_id is null or not exists (
+    select 1 from private.admin_memberships membership
+    where membership.user_id = p_actor_id
+      and membership.is_active = true
+      and membership.role = 'super_admin'
+  ) then
+    raise exception 'Super Admin permission is required to read private store settings';
+  end if;
+
+  return query
+    select setting.key, setting.value_json, setting.updated_at
+    from private.store_settings setting
+    where setting.deployment_environment = p_environment
+    order by setting.key;
+end;
+$$;
+
+revoke all on function public.admin_get_private_store_settings_for_environment(uuid, text)
+  from public, anon, authenticated;
+grant execute on function public.admin_get_private_store_settings_for_environment(uuid, text)
+  to service_role;
+revoke execute on function public.admin_get_private_store_settings(uuid)
+  from service_role;
+
+create or replace function public.admin_upsert_private_store_setting_for_environment(
+  p_actor_id uuid,
+  p_environment text,
+  p_key text,
+  p_value jsonb
+)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_before jsonb;
+  v_updated_at timestamptz;
+begin
+  if p_environment is null or p_environment not in ('production', 'staging') then
+    raise exception 'Invalid deployment environment';
+  end if;
+
+  if p_actor_id is null or not exists (
+    select 1 from private.admin_memberships membership
+    where membership.user_id = p_actor_id
+      and membership.is_active = true
+      and membership.role = 'super_admin'
+  ) then
+    raise exception 'Super Admin permission is required to update private store settings';
+  end if;
+
+  if p_key not in ('store_profile', 'delivery_policies', 'payment_instructions')
+    or p_value is null or jsonb_typeof(p_value) <> 'object' then
+    raise exception 'Invalid private store setting key or value';
+  end if;
+
+  select setting.value_json into v_before
+  from private.store_settings setting
+  where setting.key = p_key
+    and setting.deployment_environment = p_environment
+  for update;
+
+  insert into private.store_settings (key, deployment_environment, value_json, updated_by, updated_at)
+  values (p_key, p_environment, p_value, p_actor_id, now())
+  on conflict (key, deployment_environment) do update
+    set value_json = excluded.value_json,
+        updated_by = excluded.updated_by,
+        updated_at = excluded.updated_at
+  returning updated_at into v_updated_at;
+
+  insert into private.audit_events (
+    actor_id, action, entity_type, before_json, after_json
+  ) values (
+    p_actor_id,
+    'store_settings.update',
+    p_environment || ':' || p_key,
+    v_before,
+    p_value
+  );
+
+  return v_updated_at;
+end;
+$$;
+
+revoke all on function public.admin_upsert_private_store_setting_for_environment(uuid, text, text, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.admin_upsert_private_store_setting_for_environment(uuid, text, text, jsonb)
+  to service_role;
+revoke execute on function public.admin_upsert_private_store_setting(uuid, text, jsonb)
   from service_role;
