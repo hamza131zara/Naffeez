@@ -492,7 +492,6 @@ export type Database = {
           },
         ]
       }
-    }
       store_pages: {
         Row: {
           id: string
@@ -538,6 +537,7 @@ export type Database = {
         }
         Relationships: []
       }
+    }
     Views: {
       current_admin_membership: {
         Row: { created_at: string; is_active: boolean; role: string; user_id: string }
