@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const migration = read("supabase/migrations/20261129065459_customer_auth_admin_foundation.sql");
-const bootstrapMigration = read("supabase/migrations/20261129070000_admin_bootstrap_service_function.sql");
+const bootstrapMigration = read("supabase/migrations/20261129070016_admin_bootstrap_service_function.sql");
 const browser = read("src/lib/supabase/browser.ts");
 const proxy = read("src/proxy.ts");
 const authForm = read("src/components/auth-form.tsx");
