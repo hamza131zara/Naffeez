@@ -30,7 +30,9 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const activeSlide = slides[activeIndex] ?? slides[0];
-  const videoFailed = activeSlide ? failedVideoId === activeSlide.id : false;
+  const activeSlideId = activeSlide?.id;
+  const activeVideoUrl = activeSlide?.videoUrl;
+  const videoFailed = activeSlideId ? failedVideoId === activeSlideId : false;
   const poster = activeSlide ? activeSlide.posterUrl || activeSlide.imageUrl : null;
 
   useEffect(() => {
@@ -48,15 +50,15 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
   }, [activeSlide?.id, activeSlide?.videoUrl, paused, videoFailed]);
 
   useEffect(() => {
-    if (!activeSlide || slides.length < 2 || paused) return;
-    if (activeSlide.videoUrl && !videoFailed) return;
+    if (!activeSlideId || slides.length < 2 || paused) return;
+    if (activeVideoUrl && !videoFailed) return;
 
     const timeout = window.setTimeout(() => {
       setActiveIndex((current) => (current + 1) % slides.length);
     }, IMAGE_SLIDE_DURATION_MS);
 
     return () => window.clearTimeout(timeout);
-  }, [activeIndex, activeSlide?.id, activeSlide?.videoUrl, paused, slides.length, videoFailed]);
+  }, [activeIndex, activeSlideId, activeVideoUrl, paused, slides.length, videoFailed]);
 
   function advanceToNext() {
     setActiveIndex((current) => (current + 1) % slides.length);
