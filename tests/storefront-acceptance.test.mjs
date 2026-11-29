@@ -78,7 +78,7 @@ test("navigation has distinct Shop, Collections and New Arrivals destinations an
   assert.match(header, /<StoreIcon name="heart"/);
   assert.match(header, /<StoreIcon name="bag"/);
   assert.match(header, /aria-label="Naffeez home">NAFFEEZ/);
-  assert.match(footer, /className="wordmark wordmark--footer" href="/">NAFFEEZ/);
+  assert.ok(footer.includes('className="wordmark wordmark--footer" href="/">NAFFEEZ'));
 });
 
 test("header search opens a focused field and blank searches are blocked", () => {
