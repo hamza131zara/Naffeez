@@ -1,4 +1,5 @@
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { AdminHeroCampaignManager, type HeroCampaignDraft } from "@/components/admin-hero-campaign-manager";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -16,104 +17,92 @@ export const metadata = { title: "Store Settings" };
 type StorefrontRow = { key: string; value_json: Record<string, unknown>; is_published: boolean };
 type PrivateSetting = { setting_key: string; value_json: Record<string, unknown>; updated_at: string };
 
-type HeroCampaignDraft = {
-  name: string;
-  enabled: boolean;
-  eyebrow: string;
-  headline: string;
-  subheading: string;
-  primary_cta_label: string;
-  primary_cta_href: string;
-  secondary_cta_label: string;
-  secondary_cta_href: string;
-  hero_video_url: string;
-  hero_image_url: string;
-  hero_poster_url: string;
-  hero_media_alt: string;
-  hero_media_note: string;
-};
-
-const DEFAULT_HERO_CAMPAIGNS: HeroCampaignDraft[] = [
+const DEFAULT_HERO_CAMPAIGNS: Omit<HeroCampaignDraft, "id">[] = [
   {
-    name: "01 · The Seasonal Edit",
-    enabled: true,
+    name: "01 · The Seasonal Edit", enabled: true,
+    show_eyebrow: true, show_headline: true, show_subheading: true,
+    show_primary_cta: true, show_secondary_cta: true, show_media_note: true,
     eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
     headline: "Modern layers.\nTimeless style.",
     subheading: "A considered edit of everyday menswear — from casual layers to tailored essentials.",
-    primary_cta_label: "Explore the collection",
-    primary_cta_href: "/shop",
-    secondary_cta_label: "Discover Naffeez",
-    secondary_cta_href: "/about",
-    hero_video_url: "",
-    hero_image_url: process.env.NEXT_PUBLIC_HERO_IMAGE_URL || "",
+    primary_cta_label: "Explore the collection", primary_cta_href: "/shop",
+    secondary_cta_label: "Discover Naffeez", secondary_cta_href: "/about",
+    hero_video_url: "", hero_image_url: process.env.NEXT_PUBLIC_HERO_IMAGE_URL || "",
     hero_poster_url: process.env.NEXT_PUBLIC_HERO_POSTER_URL || "",
     hero_media_alt: "Naffeez seasonal menswear campaign",
     hero_media_note: "01 / THE SEASONAL EDIT"
   },
   {
-    name: "02 · The Shirt Edit",
-    enabled: false,
+    name: "02 · The Shirt Edit", enabled: false,
+    show_eyebrow: true, show_headline: true, show_subheading: true,
+    show_primary_cta: true, show_secondary_cta: true, show_media_note: true,
     eyebrow: "THE EVERYDAY EDIT",
-    headline: "The shirt edit.\\nMade effortless.",
+    headline: "The shirt edit.\nMade effortless.",
     subheading: "Easy layers, thoughtful details and versatile pieces for every day.",
-    primary_cta_label: "Explore shirts",
-    primary_cta_href: "/shop",
-    secondary_cta_label: "Discover Naffeez",
-    secondary_cta_href: "/about",
-    hero_video_url: "",
-    hero_image_url: "",
-    hero_poster_url: "",
-    hero_media_alt: "Naffeez shirt collection campaign",
-    hero_media_note: "02 / THE SHIRT EDIT"
+    primary_cta_label: "Explore shirts", primary_cta_href: "/shop",
+    secondary_cta_label: "Discover Naffeez", secondary_cta_href: "/about",
+    hero_video_url: "", hero_image_url: "", hero_poster_url: "",
+    hero_media_alt: "Naffeez shirt collection campaign", hero_media_note: "02 / THE SHIRT EDIT"
   },
   {
-    name: "03 · Seasonal Layers",
-    enabled: false,
+    name: "03 · Seasonal Layers", enabled: false,
+    show_eyebrow: true, show_headline: true, show_subheading: true,
+    show_primary_cta: true, show_secondary_cta: true, show_media_note: true,
     eyebrow: "THE NEW SEASON",
-    headline: "Layers with purpose.\\nStyle without effort.",
+    headline: "Layers with purpose.\nStyle without effort.",
     subheading: "Modern silhouettes and considered layers for cooler days and changing plans.",
-    primary_cta_label: "Explore the edit",
-    primary_cta_href: "/shop",
-    secondary_cta_label: "Our approach",
-    secondary_cta_href: "/about",
-    hero_video_url: "",
-    hero_image_url: "",
-    hero_poster_url: "",
-    hero_media_alt: "Naffeez seasonal layers campaign",
-    hero_media_note: "03 / SEASONAL LAYERS"
+    primary_cta_label: "Explore the edit", primary_cta_href: "/shop",
+    secondary_cta_label: "Our approach", secondary_cta_href: "/about",
+    hero_video_url: "", hero_image_url: "", hero_poster_url: "",
+    hero_media_alt: "Naffeez seasonal layers campaign", hero_media_note: "03 / SEASONAL LAYERS"
   }
 ];
 
 function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCampaignDraft[] {
-  const storedSlides = Array.isArray(saved?.slides)
-    ? saved.slides
-    : saved
-      ? [saved]
-      : [];
+  const storedSlides = Array.isArray(saved?.slides) ? saved.slides : saved ? [saved] : [];
+  const count = Math.min(12, Math.max(3, storedSlides.length));
 
-  return DEFAULT_HERO_CAMPAIGNS.map((defaults, index) => {
+  return Array.from({ length: count }, (_, index) => {
     const candidate = storedSlides[index];
     const source = candidate && typeof candidate === "object" && !Array.isArray(candidate)
       ? candidate as Record<string, unknown>
       : undefined;
+    const defaults = DEFAULT_HERO_CAMPAIGNS[index] ?? {
+      name: String(index + 1).padStart(2, "0") + " · New Campaign",
+      enabled: false,
+      show_eyebrow: true, show_headline: true, show_subheading: true,
+      show_primary_cta: true, show_secondary_cta: true, show_media_note: false,
+      eyebrow: "THE NAFFEEZ EDIT",
+      headline: "A new edit.\nYour own direction.",
+      subheading: "Add a short campaign description for this collection.",
+      primary_cta_label: "Explore the collection", primary_cta_href: "/shop",
+      secondary_cta_label: "Discover Naffeez", secondary_cta_href: "/about",
+      hero_video_url: "", hero_image_url: "", hero_poster_url: "",
+      hero_media_alt: "Naffeez campaign image",
+      hero_media_note: String(index + 1).padStart(2, "0") + " / NEW CAMPAIGN"
+    };
     const read = (key: keyof HeroCampaignDraft, fallback: string) =>
       typeof source?.[key] === "string" ? source[key] as string : fallback;
+    const readFlag = (key: keyof HeroCampaignDraft, fallback: boolean) =>
+      typeof source?.[key] === "boolean" ? source[key] as boolean : fallback;
 
-    let headline = read("headline", defaults.headline);
-    // Repair the exact single-line value saved by the old text input, which could not keep Enter/newline.
-    if (index === 0 && headline === "Modern layers.Timeless style.") {
-      headline = "Modern layers.\nTimeless style.";
-    }
-
-    const hasMedia = Boolean(
-      read("hero_video_url", defaults.hero_video_url) ||
-      read("hero_image_url", defaults.hero_image_url) ||
-      read("hero_poster_url", defaults.hero_poster_url)
-    );
+    let headline = read("headline", defaults.headline).replace(/\\n/g, "\n");
+    if (index === 0 && headline === "Modern layers.Timeless style.") headline = "Modern layers.\nTimeless style.";
+    const hasMedia = Boolean(read("hero_video_url", defaults.hero_video_url) || read("hero_image_url", defaults.hero_image_url) || read("hero_poster_url", defaults.hero_poster_url));
+    const id = typeof source?.id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(source.id)
+      ? source.id
+      : "campaign-" + (index + 1);
 
     return {
+      id,
       name: read("name", defaults.name),
-      enabled: typeof source?.enabled === "boolean" ? source.enabled : (index === 0 && hasMedia),
+      enabled: readFlag("enabled", index === 0 && hasMedia),
+      show_eyebrow: readFlag("show_eyebrow", defaults.show_eyebrow),
+      show_headline: readFlag("show_headline", defaults.show_headline),
+      show_subheading: readFlag("show_subheading", defaults.show_subheading),
+      show_primary_cta: readFlag("show_primary_cta", defaults.show_primary_cta),
+      show_secondary_cta: readFlag("show_secondary_cta", defaults.show_secondary_cta),
+      show_media_note: readFlag("show_media_note", defaults.show_media_note),
       eyebrow: read("eyebrow", defaults.eyebrow),
       headline,
       subheading: read("subheading", defaults.subheading),
@@ -129,51 +118,6 @@ function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCamp
     };
   });
 }
-
-function HeroCampaignEditor({ campaign, index }: { campaign: HeroCampaignDraft; index: number }) {
-  const prefix = `slide_${index + 1}_`;
-  return (
-    <section className="admin-settings-panel admin-campaign-slide">
-      <div className="admin-panel-heading">
-        <div>
-          <p className="eyebrow">CAMPAIGN SLIDE {String(index + 1).padStart(2, "0")}</p>
-          <h3>{campaign.name}</h3>
-          <p>Configure this slide independently. Only enabled slides with valid media appear in the carousel.</p>
-        </div>
-        <span className={"admin-status-pill " + (campaign.enabled ? "is-published" : "")}>
-          {campaign.enabled ? "Enabled" : "Disabled"}
-        </span>
-      </div>
-      <div className="admin-form-grid">
-        <TextField label="Internal campaign name" name={prefix + "name"} defaultValue={campaign.name} />
-        <label className="admin-checkbox">
-          <input type="checkbox" name={prefix + "enabled"} defaultChecked={campaign.enabled} />
-          Include this slide in the homepage carousel
-        </label>
-        <TextField label="Eyebrow" name={prefix + "eyebrow"} defaultValue={campaign.eyebrow} />
-        <TextArea
-          label="Hero headline (press Enter to create a new line)"
-          name={prefix + "headline"}
-          rows={2}
-          maxLength={100}
-          defaultValue={campaign.headline}
-          help="Use one or two lines. The website will not add a duplicate fallback line."
-        />
-        <TextArea label="Subheading" name={prefix + "subheading"} rows={2} maxLength={260} defaultValue={campaign.subheading} />
-        <TextField label="Primary button label" name={prefix + "primary_cta_label"} defaultValue={campaign.primary_cta_label} />
-        <TextField label="Primary internal link" name={prefix + "primary_cta_href"} defaultValue={campaign.primary_cta_href} help="Use a Naffeez path such as /shop or /collections." />
-        <TextField label="Secondary button label" name={prefix + "secondary_cta_label"} defaultValue={campaign.secondary_cta_label} />
-        <TextField label="Secondary internal link" name={prefix + "secondary_cta_href"} defaultValue={campaign.secondary_cta_href} />
-        <TextField label="Hero video URL (direct MP4/WebM file)" name={prefix + "hero_video_url"} type="url" defaultValue={campaign.hero_video_url} help="Required format: direct HTTPS file URL ending in .mp4 or .webm. Pexels/Pixabay preview pages are not playable video files; download the MP4 and host the file." />
-        <TextField label="Hero image URL" name={prefix + "hero_image_url"} type="url" defaultValue={campaign.hero_image_url} help="Used as the still-image campaign or as a video fallback." />
-        <TextField label="Video poster URL" name={prefix + "hero_poster_url"} type="url" defaultValue={campaign.hero_poster_url} help="Required when a video is used and no hero image is provided." />
-        <TextField label="Media alt text" name={prefix + "hero_media_alt"} defaultValue={campaign.hero_media_alt} />
-        <TextField label="Media note" name={prefix + "hero_media_note"} defaultValue={campaign.hero_media_note} />
-      </div>
-    </section>
-  );
-}
-
 
 function value<T>(source: Record<string, unknown> | undefined, key: string, fallback: T): T {
   const item = source?.[key];
@@ -256,42 +200,17 @@ export default async function StoreSettingsPage({ searchParams }: {
 
     <section className="admin-settings-panel admin-campaign-manager">
       <div className="admin-panel-heading">
-        <div><p className="eyebrow">HOMEPAGE CAMPAIGNS</p><h2>Three-slide hero carousel</h2>
-          <p>Manage up to three editorial campaigns. Enable a slide only after adding an image or video. Video slides need a poster image or a hero image fallback.</p></div>
+        <div><p className="eyebrow">HOMEPAGE CAMPAIGNS</p><h2>Expandable hero campaign manager</h2>
+          <p>Manage up to twelve campaigns. Add slides, enable or disable them, and control every text element and button independently.</p></div>
         <span className={"admin-status-pill " + (content.homepage_campaign?.is_published ? "is-published" : "")}>{content.homepage_campaign?.is_published ? "Published" : "Draft"}</span>
       </div>
       <form action={saveHomepageCampaign} className="admin-campaign-form">
-        {heroCampaigns.map((slide, index) => <HeroCampaignEditor key={index} campaign={slide} index={index} />)}
+        <AdminHeroCampaignManager initialSlides={heroCampaigns} />
         <div className="admin-settings-panel admin-campaign-publish">
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_campaign?.is_published ?? true} /> Publish the enabled campaign slides</label>
-          <p className="form-note">The homepage rotates through enabled slides. Only the active slide video is loaded; every video is muted and loops without sound.</p>
+          <p className="form-note">Only enabled campaigns with valid media appear. Videos advance when they finish; image-only slides display for 9 seconds.</p>
           <button className="button button--primary" type="submit">Save homepage campaigns</button>
         </div>
-      </form>
-    </section>
-
-    <section className="admin-settings-panel">
-      <div className="admin-panel-heading">
-        <div><p className="eyebrow">SOCIAL PROFILES</p><h2>Footer social links</h2>
-          <p>Enable, update and publish the official social destinations.</p></div>
-        <span className={"admin-status-pill " + (content.social_links?.is_published ? "is-published" : "")}>{content.social_links?.is_published ? "Published" : "Default links"}</span>
-      </div>
-      <form action={saveSocialLinks} className="admin-form-grid">
-        {(["instagram", "facebook", "tiktok", "threads"] as const).map((platform) => {
-          const link = socialFor(platform);
-          const fallback = {
-            instagram: "https://www.instagram.com/naffeezofficial",
-            facebook: "https://www.facebook.com/share/1JUA8MGvGM/",
-            tiktok: "https://www.tiktok.com/@naffeezofficial",
-            threads: "https://www.threads.com/@naffeezofficial"
-          }[platform];
-          return <div className="admin-social-field" key={platform}>
-            <TextField label={platform[0].toUpperCase() + platform.slice(1) + " URL"} name={platform + "_url"} type="url" defaultValue={String(value(link, "url", fallback))} />
-            <label className="admin-checkbox"><input type="checkbox" name={platform + "_enabled"} defaultChecked={value(link, "enabled", true) as boolean} /> Enabled</label>
-          </div>;
-        })}
-        <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.social_links?.is_published ?? true} /> Publish social link changes</label>
-        <button className="button button--primary" type="submit">Save social links</button>
       </form>
     </section>
 

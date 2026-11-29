@@ -38,13 +38,13 @@ export default async function HomePage() {
 
 
   const rawCampaignSlides = Array.isArray(campaign.slides) ? campaign.slides : [campaign];
-  const heroSlides: HeroCampaignSlide[] = rawCampaignSlides.slice(0, 3).flatMap((entry, index) => {
+  const heroSlides: HeroCampaignSlide[] = rawCampaignSlides.slice(0, 12).flatMap((entry, index) => {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
     const slide = entry as Record<string, unknown>;
     if (slide.enabled === false) return [];
 
     let headline = typeof slide.headline === "string" ? slide.headline : "";
-    // Repair the single-line value stored by the previous input control.
+    headline = headline.replace(/\\n/g, "\n");
     if (index === 0 && headline === "Modern layers.Timeless style.") headline = "Modern layers.\nTimeless style.";
     const lines = headline.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 2);
     const videoUrl = safePublicVideoUrl(slide.hero_video_url);
@@ -54,38 +54,51 @@ export default async function HomePage() {
 
     const internalHref = (value: unknown, fallback: string) =>
       typeof value === "string" && value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+    const flag = (key: string, fallback = true) => typeof slide[key] === "boolean" ? slide[key] as boolean : fallback;
 
     return [{
-      id: `campaign-${index + 1}`,
+      id: typeof slide.id === "string" ? slide.id : "campaign-" + (index + 1),
       eyebrow: typeof slide.eyebrow === "string" ? slide.eyebrow : "THE NAFFEEZ EDIT",
-      headline: lines.length ? lines : ["Modern layers.", "Timeless style."],
+      showEyebrow: flag("show_eyebrow"),
+      headline: lines,
+      showHeadline: flag("show_headline"),
       subheading: typeof slide.subheading === "string" ? slide.subheading : "",
+      showSubheading: flag("show_subheading"),
       primaryLabel: typeof slide.primary_cta_label === "string" ? slide.primary_cta_label : "Explore the collection",
+      showPrimaryCta: flag("show_primary_cta"),
       primaryHref: internalHref(slide.primary_cta_href, "/shop"),
       secondaryLabel: typeof slide.secondary_cta_label === "string" ? slide.secondary_cta_label : "Discover Naffeez",
+      showSecondaryCta: flag("show_secondary_cta"),
       secondaryHref: internalHref(slide.secondary_cta_href, "/about"),
       videoUrl,
       imageUrl,
       posterUrl,
       mediaAlt: typeof slide.hero_media_alt === "string" ? slide.hero_media_alt : "Naffeez campaign",
-      mediaNote: typeof slide.hero_media_note === "string" ? slide.hero_media_note : ""
+      mediaNote: typeof slide.hero_media_note === "string" ? slide.hero_media_note : "",
+      showMediaNote: flag("show_media_note", false)
     }];
   });
 
   const fallbackHeroSlides: HeroCampaignSlide[] = [{
     id: "campaign-default",
     eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
+    showEyebrow: true,
     headline: ["Modern layers.", "Timeless style."],
+    showHeadline: true,
     subheading: "A considered edit of everyday menswear — from casual layers to tailored essentials.",
+    showSubheading: true,
     primaryLabel: "Explore the collection",
+    showPrimaryCta: true,
     primaryHref: "/shop",
     secondaryLabel: "Discover Naffeez",
+    showSecondaryCta: true,
     secondaryHref: "/about",
     videoUrl: safePublicVideoUrl(process.env.NEXT_PUBLIC_HERO_VIDEO_URL),
     imageUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_IMAGE_URL),
     posterUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_POSTER_URL),
     mediaAlt: "Naffeez seasonal menswear campaign",
-    mediaNote: "01 / THE SEASONAL EDIT"
+    mediaNote: "01 / THE SEASONAL EDIT",
+    showMediaNote: true
   }];
   const displayedHeroSlides = heroSlides.length ? heroSlides : fallbackHeroSlides;
 

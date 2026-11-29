@@ -8,17 +8,23 @@ import { StoreIcon } from "@/components/store-icon";
 export type HeroCampaignSlide = {
   id: string;
   eyebrow: string;
+  showEyebrow: boolean;
   headline: string[];
+  showHeadline: boolean;
   subheading: string;
+  showSubheading: boolean;
   primaryLabel: string;
+  showPrimaryCta: boolean;
   primaryHref: string;
   secondaryLabel: string;
+  showSecondaryCta: boolean;
   secondaryHref: string;
   videoUrl: string | null;
   imageUrl: string | null;
   posterUrl: string | null;
   mediaAlt: string;
   mediaNote: string;
+  showMediaNote: boolean;
 };
 
 const IMAGE_SLIDE_DURATION_MS = 9000;
@@ -73,24 +79,30 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
     >
       <div className="campaign-carousel__slide" key={activeSlide.id}>
         <div className="campaign-carousel__copy">
-          <p className="eyebrow">{activeSlide.eyebrow}</p>
-          <h1>
-            {activeSlide.headline.map((line, index) => (
-              <span key={index}>{index > 0 && <br />}{line}</span>
-            ))}
-          </h1>
-          {activeSlide.subheading && <p className="campaign-carousel__description">{activeSlide.subheading}</p>}
+          {activeSlide.showEyebrow && activeSlide.eyebrow && <p className="eyebrow">{activeSlide.eyebrow}</p>}
+          {activeSlide.showHeadline && activeSlide.headline.length > 0 && (
+            <h1>
+              {activeSlide.headline.map((line, index) => (
+                <span key={index}>{index > 0 && <br />}{line}</span>
+              ))}
+            </h1>
+          )}
+          {activeSlide.showSubheading && activeSlide.subheading && <p className="campaign-carousel__description">{activeSlide.subheading}</p>}
 
-          <div className="campaign-carousel__actions">
-            <Link className="button button--primary" href={activeSlide.primaryHref}>
-              {activeSlide.primaryLabel} <StoreIcon name="arrow-right" size={16} />
-            </Link>
-            {activeSlide.secondaryLabel && (
-              <Link className="button button--secondary" href={activeSlide.secondaryHref}>
-                {activeSlide.secondaryLabel}
-              </Link>
-            )}
-          </div>
+          {(activeSlide.showPrimaryCta || activeSlide.showSecondaryCta) && (
+            <div className="campaign-carousel__actions">
+              {activeSlide.showPrimaryCta && activeSlide.primaryLabel && (
+                <Link className="button button--primary" href={activeSlide.primaryHref}>
+                  {activeSlide.primaryLabel} <StoreIcon name="arrow-right" size={16} />
+                </Link>
+              )}
+              {activeSlide.showSecondaryCta && activeSlide.secondaryLabel && (
+                <Link className="button button--secondary" href={activeSlide.secondaryHref}>
+                  {activeSlide.secondaryLabel}
+                </Link>
+              )}
+            </div>
+          )}
 
           {slides.length > 1 && (
             <div className="campaign-carousel__controls" aria-label="Campaign pagination">
@@ -145,7 +157,7 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
               <span>Add an image, or a direct MP4/WebM video file, in Admin → Store Settings.</span>
             </div>
           )}
-          {activeSlide.mediaNote && <span className="campaign-carousel__media-note">{activeSlide.mediaNote}</span>}
+          {activeSlide.showMediaNote && activeSlide.mediaNote && <span className="campaign-carousel__media-note">{activeSlide.mediaNote}</span>}
         </div>
       </div>
     </section>

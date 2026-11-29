@@ -183,10 +183,10 @@ test("admin media upload size is configured and CMS screens are responsive", () 
 
 test("homepage hero uses an editable three-slide campaign carousel with multiline headlines", () => {
   const carousel = read("src/components/hero-campaign-carousel.tsx");
-  assert.match(storeSettingsPage, /Three-slide hero carousel/);
-  assert.match(storeSettingsPage, /slide_\$\{index \+ 1\}_/);
+  assert.match(storeSettingsPage, /Expandable hero campaign manager/);
+  assert.match(storeSettingsPage, /AdminHeroCampaignManager/);
   assert.match(storeSettingsPage, /Hero headline \(press Enter to create a new line\)/);
-  assert.match(storeSettingsActions, /z\.array\(campaignSlideSchema\)\.length\(3\)/);
+  assert.match(storeSettingsActions, /z\.array\(campaignSlideSchema\)\.min\(1\)\.max\(12\)/);\n  assert.match(storeSettingsActions, /slide_ids/);
   assert.match(storeSettingsActions, /campaign-media/);
   assert.match(storeSettingsActions, /optionalDirectVideoUrl/);
   assert.match(storeSettingsActions, /campaign-video-url/);
@@ -196,7 +196,7 @@ test("homepage hero uses an editable three-slide campaign carousel with multilin
   assert.ok(homepage.includes("headline.split"));
   assert.match(carousel, /className="campaign-carousel"/);
   assert.match(carousel, /className="campaign-carousel__slide"/);
-  assert.match(carousel, /className="campaign-carousel__copy"/);
+  assert.match(carousel, /className="campaign-carousel__copy"/);\n  assert.match(carousel, /showEyebrow/);\n  assert.match(carousel, /showHeadline/);\n  assert.match(carousel, /showSubheading/);\n  assert.match(carousel, /showPrimaryCta/);\n  assert.match(carousel, /showSecondaryCta/);\n  assert.match(carousel, /showMediaNote/);
   assert.match(carousel, /className="campaign-carousel__media"/);
 
 
@@ -221,6 +221,6 @@ test("homepage hero uses an editable three-slide campaign carousel with multilin
   assert.match(carousel, /String\(activeIndex \+ 1\)\.padStart/);
   assert.doesNotMatch(carousel, /Previous campaign|Next campaign|Pause campaign carousel|Play campaign carousel/);
   assert.match(css, /\.campaign-carousel \{[\s\S]*height: 100vh/);
-  assert.match(css, /grid-template-columns: minmax\(0, \.42fr\) minmax\(0, \.58fr\)/);
+  assert.match(css, /\.campaign-carousel__media \{[\s\S]*width: 100%/);\n  assert.match(css, /\.campaign-carousel__copy \{[\s\S]*align-items: center/);\n  assert.match(css, /\.campaign-carousel__actions \{[\s\S]*justify-content: center/);
   assert.match(css, /object-fit: cover/);
 });

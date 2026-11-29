@@ -81,12 +81,19 @@ export async function saveAnnouncement(formData: FormData) {
 
 
 const campaignSlideSchema = z.object({
+  id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
   name: z.string().trim().min(2).max(80),
   enabled: z.boolean(),
-  eyebrow: z.string().trim().min(2).max(80),
-  headline: z.string().trim().min(3).max(100),
+  show_eyebrow: z.boolean(),
+  show_headline: z.boolean(),
+  show_subheading: z.boolean(),
+  show_primary_cta: z.boolean(),
+  show_secondary_cta: z.boolean(),
+  show_media_note: z.boolean(),
+  eyebrow: z.string().trim().max(80),
+  headline: z.string().trim().max(100),
   subheading: z.string().trim().max(260),
-  primary_cta_label: z.string().trim().min(2).max(40),
+  primary_cta_label: z.string().trim().max(40),
   primary_cta_href: internalPath,
   secondary_cta_label: z.string().trim().max(40),
   secondary_cta_href: internalPath,
@@ -99,13 +106,31 @@ const campaignSlideSchema = z.object({
 
 export async function saveHomepageCampaign(formData: FormData) {
   const { user } = await requireAdminPermission("storefront.manage");
-  const slides = [1, 2, 3].map((number) => {
-    const fieldName = (key: string) => `slide_${number}_${key}`;
+  let rawIds: unknown;
+  try {
+    rawIds = JSON.parse(String(formData.get("slide_ids") ?? "[]"));
+  } catch {
+    redirect("/admin/store-settings?error=campaign");
+  }
+  const idsResult = z.array(z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/)).min(1).max(12).safeParse(rawIds);
+  if (!idsResult.success || new Set(idsResult.data).size !== idsResult.data.length) {
+    redirect("/admin/store-settings?error=campaign");
+  }
+
+  const slides = idsResult.data.map((id) => {
+    const fieldName = (key: string) => "slide_" + id + "_" + key;
     return {
+      id,
       name: text(formData, fieldName("name")),
       enabled: checkbox(formData, fieldName("enabled")),
+      show_eyebrow: checkbox(formData, fieldName("show_eyebrow")),
+      show_headline: checkbox(formData, fieldName("show_headline")),
+      show_subheading: checkbox(formData, fieldName("show_subheading")),
+      show_primary_cta: checkbox(formData, fieldName("show_primary_cta")),
+      show_secondary_cta: checkbox(formData, fieldName("show_secondary_cta")),
+      show_media_note: checkbox(formData, fieldName("show_media_note")),
       eyebrow: text(formData, fieldName("eyebrow")),
-      headline: String(formData.get(fieldName("headline")) ?? "").trim(),
+      headline: String(formData.get(fieldName("headline")) ?? "").trim().replace(/\\n/g, "\n"),
       subheading: String(formData.get(fieldName("subheading")) ?? "").trim(),
       primary_cta_label: text(formData, fieldName("primary_cta_label")),
       primary_cta_href: text(formData, fieldName("primary_cta_href")),
@@ -119,7 +144,7 @@ export async function saveHomepageCampaign(formData: FormData) {
     };
   });
 
-  const parsed = z.array(campaignSlideSchema).length(3).safeParse(slides);
+  const parsed = z.array(campaignSlideSchema).min(1).max(12).safeParse(slides);
   if (!parsed.success) {
     const invalidVideoUrl = parsed.error.issues.some((issue) => issue.path[issue.path.length - 1] === "hero_video_url");
     redirect(invalidVideoUrl ? "/admin/store-settings?error=campaign-video-url" : "/admin/store-settings?error=campaign");
