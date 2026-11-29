@@ -14,5 +14,5 @@ export default async function AdminBootstrapPage() {
   const signedInEmail = data.user.email?.trim().toLowerCase() || "";
   const configured = Boolean(ownerEmail && signedInEmail && ownerEmail === signedInEmail &&
     data.user.email_confirmed_at && process.env.SUPABASE_SECRET_KEY);
-  return <div className="container auth-page"><AdminBootstrapPanel ownerEmail={data.user.email || "Signed-in account"} configured={configured} /></div>;
+  return <div className="container auth-page admin-auth-page"><AdminBootstrapPanel ownerEmail={data.user.email || "Signed-in account"} configured={configured} /></div>;
 }
