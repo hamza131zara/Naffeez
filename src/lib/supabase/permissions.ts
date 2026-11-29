@@ -41,7 +41,7 @@ const PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   admin: [
     "dashboard.view", "orders.view", "orders.create", "orders.manage", "orders.fulfill",
     "customers.view", "customers.manage", "products.view", "products.manage",
-    "inventory.view", "inventory.manage", "collections.manage", "journal.manage",
+    "inventory.view", "inventory.manage", "collections.manage", "journal.manage", "pages.manage",
     "storefront.manage", "payments.review", "invoices.manage", "dispatch.manage",
     "notifications.manage", "integrations.view", "activity.view"
   ],
