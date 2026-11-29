@@ -23,7 +23,7 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
       <form action={signOutCustomer}><button className="button button--secondary" type="submit">Sign out</button></form>
     </div>
     {params.updated && <p className="auth-message auth-message--success" role="status">Your account details have been saved.</p>}
-    {params.error && <p className="auth-message auth-message--error" role="alert">We couldn't save those changes. Please review the fields and try again.</p>}
+    {params.error && <p className="auth-message auth-message--error" role="alert">We could not save those changes. Please review the fields and try again.</p>}
     <div className="account-grid">
       <section className="account-panel">
         <p className="eyebrow">PROFILE</p><h2>Personal details</h2>
