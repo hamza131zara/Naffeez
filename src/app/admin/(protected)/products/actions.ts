@@ -7,6 +7,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 
 const slugSchema = z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const productSchema = z.object({
@@ -58,8 +59,10 @@ export async function createProduct(formData: FormData) {
   if (!parsed.success) redirect("/admin/products?error=product");
 
   const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
   const now = new Date().toISOString();
   const { data, error } = await admin.from("products").insert({
+    deployment_environment: environment,
     title: parsed.data.title,
     slug: parsed.data.slug,
     description: parsed.data.description || null,
@@ -102,7 +105,8 @@ export async function updateProduct(formData: FormData) {
   if (!parsed.success) redirect("/admin/products/" + productId + "?error=product");
 
   const admin = createSupabaseAdminClient();
-  const { data: before } = await admin.from("products").select("*").eq("id", productId).maybeSingle();
+  const environment = await getDeploymentEnvironment();
+  const { data: before } = await admin.from("products").select("*").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/products?error=missing");
 
   const now = new Date().toISOString();
@@ -118,7 +122,7 @@ export async function updateProduct(formData: FormData) {
     status: parsed.data.status,
     published_at: parsed.data.status === "published" ? (before.published_at || now) : null,
     updated_at: now
-  }).eq("id", productId).select("id,title,slug,status,base_price_minor").single();
+  }).eq("id", productId).eq("deployment_environment", environment).select("id,title,slug,status,base_price_minor").single();
 
   if (error || !data) redirect("/admin/products/" + productId + "?error=save");
   await recordAdminAudit({
@@ -139,10 +143,11 @@ export async function deleteProduct(formData: FormData) {
   if (!uuidSchema.safeParse(productId).success) redirect("/admin/products?error=product");
 
   const admin = createSupabaseAdminClient();
-  const { data: before } = await admin.from("products").select("id,title,slug").eq("id", productId).maybeSingle();
+  const environment = await getDeploymentEnvironment();
+  const { data: before } = await admin.from("products").select("id,title,slug").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/products?error=missing");
 
-  const { data: variants } = await admin.from("product_variants").select("id").eq("product_id", productId);
+  const { data: variants } = await admin.from("product_variants").select("id").eq("product_id", productId).eq("deployment_environment", environment);
   const variantIds = (variants || []).map((variant) => variant.id);
   if (variantIds.length) {
     const { count, error: movementError } = await admin.from("inventory_movements")
@@ -157,7 +162,7 @@ export async function deleteProduct(formData: FormData) {
   const paths = (media || []).flatMap((item) => [item.storage_path, item.zoom_storage_path].filter((path): path is string => Boolean(path)));
   if (paths.length) await admin.storage.from("product-media").remove(paths);
 
-  const { error } = await admin.from("products").delete().eq("id", productId);
+  const { error } = await admin.from("products").delete().eq("id", productId).eq("deployment_environment", environment);
   if (error) redirect("/admin/products/" + productId + "?error=delete");
   await recordAdminAudit({ actorId: user.id, action: "product.delete", entityType: "product", entityId: productId, before });
   revalidateCatalog();
@@ -180,7 +185,9 @@ export async function createCategory(formData: FormData) {
   });
   if (!parsed.success) redirect("/admin/products?error=category");
   const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
   const { data, error } = await admin.from("categories").insert({
+    deployment_environment: environment,
     name: parsed.data.name,
     slug: parsed.data.slug,
     description: parsed.data.description || null,
@@ -199,9 +206,10 @@ export async function setCategoryActive(formData: FormData) {
   if (!uuidSchema.safeParse(id).success) redirect("/admin/products?error=category");
   const active = field(formData, "active") === "true";
   const admin = createSupabaseAdminClient();
-  const { data: before } = await admin.from("categories").select("*").eq("id", id).maybeSingle();
+  const environment = await getDeploymentEnvironment();
+  const { data: before } = await admin.from("categories").select("*").eq("id", id).eq("deployment_environment", environment).maybeSingle();
   const { data, error } = await admin.from("categories").update({ is_active: active, updated_at: new Date().toISOString() })
-    .eq("id", id).select("id,name,is_active").single();
+    .eq("id", id).eq("deployment_environment", environment).select("id,name,is_active").single();
   if (error || !data) redirect("/admin/products?error=category-save");
   await recordAdminAudit({ actorId: user.id, action: "category.visibility", entityType: "category", entityId: id, before, after: data });
   revalidateCatalog();
@@ -227,7 +235,11 @@ export async function createProductVariant(formData: FormData) {
     priceOverrideMinor = Math.round(price * 100);
   }
   const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: parentProduct } = await admin.from("products").select("id").eq("id", parsed.data.productId).eq("deployment_environment", environment).maybeSingle();
+  if (!parentProduct) redirect("/admin/products?error=product-environment");
   const { data: variant, error } = await admin.from("product_variants").insert({
+    deployment_environment: environment,
     product_id: parsed.data.productId,
     sku: parsed.data.sku || null,
     size_label: parsed.data.sizeLabel || null,
@@ -290,7 +302,8 @@ export async function updateProductVariant(formData: FormData) {
     priceOverrideMinor = Math.round(price * 100);
   }
   const admin = createSupabaseAdminClient();
-  const { data: before } = await admin.from("product_variants").select("*").eq("id", variantId).eq("product_id", productId).maybeSingle();
+  const environment = await getDeploymentEnvironment();
+  const { data: before } = await admin.from("product_variants").select("*").eq("id", variantId).eq("product_id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/products/" + productId + "?error=missing");
   const { data, error } = await admin.from("product_variants").update({
     sku: parsed.data.sku || null,
@@ -299,7 +312,7 @@ export async function updateProductVariant(formData: FormData) {
     color_code: parsed.data.colorCode || null,
     price_override_minor: priceOverrideMinor,
     updated_at: new Date().toISOString()
-  }).eq("id", variantId).select("id,product_id,sku,size_label,color_name,color_code,price_override_minor").single();
+  }).eq("id", variantId).eq("deployment_environment", environment).select("id,product_id,sku,size_label,color_name,color_code,price_override_minor").single();
   if (error || !data) redirect("/admin/products/" + productId + "?error=variant-save");
   await recordAdminAudit({ actorId: user.id, action: "product_variant.update", entityType: "product_variant", entityId: variantId, before, after: data });
   revalidateCatalog();
@@ -315,7 +328,7 @@ export async function setProductVariantActive(formData: FormData) {
   const admin = createSupabaseAdminClient();
   const { data: before } = await admin.from("product_variants").select("*").eq("id", variantId).eq("product_id", productId).maybeSingle();
   const { data, error } = await admin.from("product_variants").update({ is_active: active, updated_at: new Date().toISOString() })
-    .eq("id", variantId).eq("product_id", productId).select("id,is_active").single();
+    .eq("id", variantId).eq("product_id", productId).eq("deployment_environment", environment).select("id,is_active").single();
   if (error || !data) redirect("/admin/products/" + productId + "?error=variant-save");
   await recordAdminAudit({ actorId: user.id, action: "product_variant.visibility", entityType: "product_variant", entityId: variantId, before, after: data });
   revalidateCatalog();
@@ -332,7 +345,8 @@ export async function uploadProductMedia(formData: FormData) {
   if (!allowed.has(file.type) || file.size < 1 || file.size > 8 * 1024 * 1024) redirect("/admin/products/" + productId + "?error=media-type");
 
   const admin = createSupabaseAdminClient();
-  const { data: product } = await admin.from("products").select("id,title").eq("id", productId).maybeSingle();
+  const environment = await getDeploymentEnvironment();
+  const { data: product } = await admin.from("products").select("id,title").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!product) redirect("/admin/products?error=missing");
   const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
   const storagePath = productId + "/" + randomUUID() + "." + extension;
@@ -362,6 +376,9 @@ export async function deleteProductMedia(formData: FormData) {
   const mediaId = field(formData, "mediaId");
   if (!uuidSchema.safeParse(productId).success || !uuidSchema.safeParse(mediaId).success) redirect("/admin/products");
   const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: product } = await admin.from("products").select("id").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  if (!product) redirect("/admin/products?error=missing");
   const { data: before } = await admin.from("product_media").select("*").eq("id", mediaId).eq("product_id", productId).maybeSingle();
   if (!before) redirect("/admin/products/" + productId + "?error=missing");
   const paths = [before.storage_path, before.zoom_storage_path].filter((path): path is string => Boolean(path));
@@ -380,13 +397,14 @@ export async function setProductStatus(formData: FormData) {
   const status = field(formData, "status");
   if (!uuidSchema.safeParse(productId).success || !["draft", "published", "archived"].includes(status)) redirect("/admin/products");
   const admin = createSupabaseAdminClient();
-  const { data: before } = await admin.from("products").select("id,status,published_at").eq("id", productId).maybeSingle();
+  const environment = await getDeploymentEnvironment();
+  const { data: before } = await admin.from("products").select("id,status,published_at").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/products?error=missing");
   const { data, error } = await admin.from("products").update({
     status,
     published_at: status === "published" ? (before.published_at || new Date().toISOString()) : null,
     updated_at: new Date().toISOString()
-  }).eq("id", productId).select("id,status,published_at").single();
+  }).eq("id", productId).eq("deployment_environment", environment).select("id,status,published_at").single();
   if (error || !data) redirect("/admin/products/" + productId + "?error=status");
   await recordAdminAudit({ actorId: user.id, action: "product.status", entityType: "product", entityId: productId, before, after: data });
   revalidateCatalog();
