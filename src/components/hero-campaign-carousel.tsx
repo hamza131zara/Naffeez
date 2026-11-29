@@ -25,7 +25,6 @@ const IMAGE_SLIDE_DURATION_MS = 9000;
 
 export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [failedVideoId, setFailedVideoId] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -39,18 +38,13 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
     const video = videoRef.current;
     if (!video || !activeSlide?.videoUrl || videoFailed) return;
 
-    if (paused) {
-      video.pause();
-      return;
-    }
-
     // Muted, inline video autoplays on supported browsers. If playback is rejected,
     // use the poster/image fallback instead of leaving the campaign stuck.
     void video.play().catch(() => setFailedVideoId(activeSlide.id));
-  }, [activeSlide?.id, activeSlide?.videoUrl, paused, videoFailed]);
+  }, [activeSlide?.id, activeSlide?.videoUrl, videoFailed]);
 
   useEffect(() => {
-    if (!activeSlideId || slides.length < 2 || paused) return;
+    if (!activeSlideId || slides.length < 2) return;
     if (activeVideoUrl && !videoFailed) return;
 
     const timeout = window.setTimeout(() => {
@@ -58,19 +52,15 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
     }, IMAGE_SLIDE_DURATION_MS);
 
     return () => window.clearTimeout(timeout);
-  }, [activeIndex, activeSlideId, activeVideoUrl, paused, slides.length, videoFailed]);
+  }, [activeIndex, activeSlideId, activeVideoUrl, slides.length, videoFailed]);
 
   function advanceToNext() {
     setActiveIndex((current) => (current + 1) % slides.length);
   }
 
   function moveTo(index: number) {
-    // Manual navigation changes the slide but does not stop autoplay.
+    // Pagination dots let visitors select a campaign without stopping autoplay.
     setActiveIndex((index + slides.length) % slides.length);
-  }
-
-  function togglePlayback() {
-    setPaused((current) => !current);
   }
 
   if (!activeSlide) return null;
@@ -103,20 +93,11 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
           </div>
 
           {slides.length > 1 && (
-            <div className="campaign-carousel__controls" aria-label="Campaign carousel controls">
-              <button type="button" className="campaign-carousel__arrow" aria-label="Previous campaign" onClick={() => moveTo(activeIndex - 1)}>←</button>
-              <span className="campaign-carousel__count">{String(activeIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}</span>
-              <button type="button" className="campaign-carousel__arrow" aria-label="Next campaign" onClick={() => moveTo(activeIndex + 1)}>→</button>
-              <button
-                type="button"
-                className="campaign-carousel__play"
-                aria-label={paused ? "Play campaign carousel" : "Pause campaign carousel"}
-                aria-pressed={!paused}
-                onClick={togglePlayback}
-              >
-                {paused ? "Play" : "Pause"}
-              </button>
-              <div className="campaign-carousel__dots" aria-label="Choose campaign">
+            <div className="campaign-carousel__controls" aria-label="Campaign pagination">
+              <span className="campaign-carousel__count" aria-live="polite">
+                {String(activeIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
+              </span>
+              <div className="campaign-carousel__dots" aria-label="Choose a campaign">
                 {slides.map((slide, index) => (
                   <button
                     key={slide.id}

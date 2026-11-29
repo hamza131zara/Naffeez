@@ -42,12 +42,12 @@ test("homepage campaign accepts optional video, poster and image assets", () => 
   assert.match(home, /NEXT_PUBLIC_HERO_IMAGE_URL/);
   assert.match(heroCarousel, /autoPlay[\s\S]*muted[\s\S]*playsInline/);
   assert.match(heroCarousel, /poster=\{poster/);
-  assert.match(heroCarousel, /onEnded=\{advanceToNext\}/);
+  assert.match(heroCarousel, /onEnded=\{advanceToNext\}/);\n  assert.match(heroCarousel, /Choose a campaign/);\n  assert.doesNotMatch(heroCarousel, /Previous campaign|Next campaign|Pause campaign carousel|Play campaign carousel/);
   assert.doesNotMatch(heroCarousel, /\n\s*loop\s*\n/);
   assert.match(home, /safePublicVideoUrl/);
   assert.match(heroCarousel, /poster=\{poster/);
-  assert.match(heroCarousel, /Previous campaign/);
-  assert.match(heroCarousel, /Next campaign/);
+
+
 });
 
 test("font files are loaded and the approved responsive type scale is applied", () => {

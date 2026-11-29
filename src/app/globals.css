@@ -2017,6 +2017,10 @@ body:has(.auth-admin-context) .site-footer { display: none; }
 .campaign-carousel {
   display: block;
   width: 100%;
+  height: 100vh;
+  height: 100svh;
+  min-height: 100vh;
+  min-height: 100svh;
   min-width: 0;
   overflow: hidden;
   background: var(--canvas);
@@ -2024,8 +2028,10 @@ body:has(.auth-admin-context) .site-footer { display: none; }
 .campaign-carousel__slide {
   display: grid;
   width: 100%;
+  height: 100%;
   min-width: 0;
-  min-height: clamp(560px, calc(100svh - 126px), 780px);
+  min-height: 100vh;
+  min-height: 100svh;
   grid-template-columns: minmax(0, .42fr) minmax(0, .58fr);
   align-items: stretch;
   gap: 0;
@@ -2034,6 +2040,7 @@ body:has(.auth-admin-context) .site-footer { display: none; }
 .campaign-carousel__copy {
   display: flex;
   min-width: 0;
+  min-height: 0;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
@@ -2065,6 +2072,8 @@ body:has(.auth-admin-context) .site-footer { display: none; }
 .campaign-carousel__media {
   position: relative;
   display: block;
+  width: 100%;
+  height: 100%;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -2107,33 +2116,17 @@ body:has(.auth-admin-context) .site-footer { display: none; }
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 9px;
+  gap: 13px;
   margin-top: 30px;
 }
-.campaign-carousel__arrow,
-.campaign-carousel__play {
-  display: inline-flex;
-  min-width: 40px;
-  min-height: 40px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 11px;
-  border: 1px solid var(--border-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  font-size: 12px;
-}
-.campaign-carousel__arrow { font-size: 18px; line-height: 1; }
-.campaign-carousel__play { min-width: 62px; font-size: 10px; font-weight: 700; }
 .campaign-carousel__count {
   color: var(--text-muted);
   font-size: 10px;
   font-variant-numeric: tabular-nums;
   letter-spacing: .12em;
+  white-space: nowrap;
 }
-.campaign-carousel__dots { display: flex; align-items: center; gap: 7px; margin-left: 4px; }
+.campaign-carousel__dots { display: flex; align-items: center; gap: 7px; }
 .campaign-carousel__dot {
   width: 8px;
   height: 8px;
@@ -2145,8 +2138,6 @@ body:has(.auth-admin-context) .site-footer { display: none; }
   transition: width .2s ease, background .2s ease;
 }
 .campaign-carousel__dot.is-active { width: 25px; background: var(--text); }
-.campaign-carousel__arrow:focus-visible,
-.campaign-carousel__play:focus-visible,
 .campaign-carousel__dot:focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 3px;
@@ -2162,27 +2153,41 @@ body:has(.auth-admin-context) .site-footer { display: none; }
 }
 @media (max-width: 900px) {
   .campaign-carousel__slide {
+    height: 100%;
     min-height: 0;
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.08fr) minmax(0, .92fr);
   }
-  .campaign-carousel__copy { padding: clamp(32px, 6vw, 64px) var(--page-gutter); }
+  .campaign-carousel__copy {
+    padding: clamp(22px, 4.5vh, 48px) var(--page-gutter);
+    overflow: hidden;
+  }
+  .campaign-carousel__copy h1 { font-size: clamp(36px, 5.2vw, 58px); }
+  .campaign-carousel__description { margin: 16px 0 20px; }
   .campaign-carousel__media {
     width: 100%;
+    height: 100%;
     min-height: 0;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: auto;
   }
-  .campaign-carousel__controls { margin-top: 24px; }
+  .campaign-carousel__controls { margin-top: 20px; }
 }
 @media (max-width: 680px) {
-  .campaign-carousel__copy { padding: 30px var(--page-gutter) 26px; }
-  .campaign-carousel__copy h1 { font-size: clamp(35px, 8.7vw, 52px); line-height: 1.08; }
-  .campaign-carousel__description { margin: 17px 0 22px; font-size: 15px; line-height: 1.6; }
-  .campaign-carousel__actions { width: 100%; flex-direction: column; gap: 9px; }
-  .campaign-carousel__actions .button { width: 100%; }
-  .campaign-carousel__media { aspect-ratio: 4 / 3; }
-  .campaign-carousel__controls { gap: 7px; margin-top: 23px; }
-  .campaign-carousel__arrow, .campaign-carousel__play { min-height: 38px; }
-  .campaign-carousel__dots { margin-left: 2px; }
+  .campaign-carousel__copy { padding: 18px var(--page-gutter) 16px; }
+  .campaign-carousel__copy h1 { font-size: clamp(31px, 7.5vw, 45px); line-height: 1.06; }
+  .campaign-carousel__description { margin: 12px 0 14px; font-size: 14px; line-height: 1.45; }
+  .campaign-carousel__actions { width: 100%; flex-direction: row; gap: 8px; }
+  .campaign-carousel__actions .button { min-height: 40px; padding-inline: 14px; font-size: 10px; }
+  .campaign-carousel__media { aspect-ratio: auto; }
+  .campaign-carousel__controls { gap: 11px; margin-top: 16px; }
+  .campaign-carousel__dot { width: 7px; height: 7px; }
+  .campaign-carousel__dot.is-active { width: 21px; }
+}
+@media (max-height: 680px) and (min-width: 901px) {
+  .campaign-carousel__copy { padding-block: 24px; }
+  .campaign-carousel__copy h1 { font-size: clamp(36px, 4.2vw, 58px); }
+  .campaign-carousel__description { margin-block: 14px 18px; }
+  .campaign-carousel__controls { margin-top: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .campaign-carousel__slide { animation: none; }

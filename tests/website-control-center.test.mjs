@@ -198,11 +198,11 @@ test("homepage hero uses an editable three-slide campaign carousel with multilin
   assert.match(carousel, /className="campaign-carousel__slide"/);
   assert.match(carousel, /className="campaign-carousel__copy"/);
   assert.match(carousel, /className="campaign-carousel__media"/);
-  assert.match(carousel, /Previous campaign/);
-  assert.match(carousel, /Next campaign/);
-  assert.match(carousel, /Play campaign carousel/);
-  assert.match(carousel, /Pause campaign carousel/);
-  assert.match(carousel, /onClick=\{togglePlayback\}/);
+
+
+
+
+
   assert.match(carousel, /preload="auto"/);
   assert.match(carousel, /muted/);
   assert.match(carousel, /poster=\{poster/);
@@ -217,4 +217,10 @@ test("homepage hero uses an editable three-slide campaign carousel with multilin
   assert.match(css, /@media \(max-width: 900px\)[\s\S]*\.campaign-carousel__slide/);
   assert.match(css, /@media \(max-width: 680px\)[\s\S]*\.campaign-carousel__media/);
   assert.match(carousel, /aria-current/);
+  assert.match(carousel, /Choose a campaign/);
+  assert.match(carousel, /String\(activeIndex \+ 1\)\.padStart/);
+  assert.doesNotMatch(carousel, /Previous campaign|Next campaign|Pause campaign carousel|Play campaign carousel/);
+  assert.match(css, /\.campaign-carousel \{[\s\S]*height: 100vh/);
+  assert.match(css, /grid-template-columns: minmax\(0, \.42fr\) minmax\(0, \.58fr\)/);
+  assert.match(css, /object-fit: cover/);
 });
