@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createJournalArticle } from "./actions";
 
 export const metadata = { title: "Journal & Pages" };
@@ -10,9 +11,11 @@ export default async function AdminJournalPage({ searchParams }: {
 }) {
   await requireAdminPermission("journal.manage");
   const params = await searchParams;
+  const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const { data: articles } = await admin.from("journal_articles")
     .select("id,title,slug,category,status,is_featured,published_at,updated_at,author_name")
+    .eq("deployment_environment", environment)
     .order("updated_at", { ascending: false })
     .limit(100);
 
