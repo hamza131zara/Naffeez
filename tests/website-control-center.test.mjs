@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-const migration = read("supabase/migrations/20261129173000_website_control_center.sql");
+const migration = read("supabase/migrations/20261129173756_website_control_center.sql");
 const contentQuery = read("src/lib/storefront/content.ts");
 const storeSettingsPage = read("src/app/admin/(protected)/store-settings/page.tsx");
 const storeSettingsActions = read("src/app/admin/(protected)/store-settings/actions.ts");
