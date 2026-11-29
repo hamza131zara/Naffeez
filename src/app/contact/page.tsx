@@ -18,7 +18,7 @@ export default function ContactPage() {
             <h2>Talk to our team</h2>
           </div>
           <p>For a quick response, contact Naffeez through the official support channels.</p>
-          <Link className="button button--primary" href="https://wa.me/923716492220" target="_blank" rel="noreferrer">Message us on WhatsApp ↗</Link>
+          <Link className="button button--primary" href="https://wa.me/923716499220" target="_blank" rel="noreferrer">Message us on WhatsApp ↗</Link>
           <a href="mailto:naffeezofficial@gmail.com">naffeezofficial@gmail.com</a>
           <p className="contact-form__hint">Our AI Support Assistant can help with published product information. For order-specific or account issues, please contact the team.</p>
         </aside>
