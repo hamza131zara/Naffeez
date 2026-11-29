@@ -31,6 +31,6 @@ export function AdminShell({ children, email, role }: { children: React.ReactNod
         <Link href="/account">Customer account</Link>
       </div>
     </aside>
-    <main className="admin-main">{children}</main>
+    <div className="admin-main">{children}</div>
   </div>;
 }
