@@ -7,6 +7,7 @@ import { AddToBagButton } from "@/components/add-to-bag-button";
 import { formatPKR } from "@/lib/format";
 
 export function ProductStudio({ product }: { product: Product }) {
+  const isStagingSample = product.slug.startsWith("sample-");
   const activeVariants = product.variants.filter((variant) => variant.isActive);
   const colors = [...new Set(activeVariants.map((variant) => variant.colorName).filter((value): value is string => Boolean(value)))];
   const sizes = [...new Set(activeVariants.map((variant) => variant.sizeLabel).filter((value): value is string => Boolean(value)))];
@@ -32,6 +33,7 @@ export function ProductStudio({ product }: { product: Product }) {
   const allColorVariantsSoldOut = colorVariants.length > 0 &&
     colorVariants.every((variant) => variant.isInStock === false);
   const canAdd = Boolean(
+    !isStagingSample &&
     selectedVariant &&
     selectedVariant.isActive &&
     selectedVariant.isInStock !== false
@@ -43,7 +45,9 @@ export function ProductStudio({ product }: { product: Product }) {
       <ProductGallery images={galleryImages} productName={product.title} />
       <section className="product-details">
         <p className="eyebrow">NAFFEEZ PRODUCT STUDIO</p>
+        {isStagingSample && <p className="sample-content-badge sample-content-badge--inline">STAGING SAMPLE · NOT FOR SALE</p>}
         <h1>{product.title}</h1>
+        {isStagingSample && <p className="sample-content-note">Demonstration product. The displayed price, photos and stock are sample data only and this item cannot be purchased.</p>}
         <strong className="product-details__price">{formatPKR(price)}</strong>
         {product.description && <p className="product-details__description">{product.description}</p>}
 
@@ -90,7 +94,9 @@ export function ProductStudio({ product }: { product: Product }) {
           </div>
         )}
 
-        {selectedVariant?.isInStock === false || allColorVariantsSoldOut ? (
+        {isStagingSample ? (
+          <p className="stock-message stock-message--sold" role="status">Sample item — purchase disabled in Staging.</p>
+        ) : selectedVariant?.isInStock === false || allColorVariantsSoldOut ? (
           <p className="stock-message stock-message--sold" role="status">This option is currently sold out.</p>
         ) : selectedVariant?.isInStock !== null && selectedVariant?.isInStock !== undefined ? (
           <p className="stock-message" role="status">

@@ -22,6 +22,7 @@ export function ProductCard({ product }: Props) {
   const [saved, setSaved] = useState(false);
   const [compared, setCompared] = useState(false);
   const [quickView, setQuickView] = useState(false);
+  const isStagingSample = product.slug.startsWith("sample-");
   const primary = product.images[0];
   const secondary = product.images.find((image) => image.id !== primary?.id && image.mediaRole !== "zoom");
 
@@ -77,6 +78,7 @@ export function ProductCard({ product }: Props) {
               <span className="image-empty"><span>NAFFEEZ</span><small>Product photography will appear here</small></span>
             )}
           </Link>
+          {isStagingSample && <span className="sample-content-badge">STAGING SAMPLE · NOT FOR SALE</span>}
           <button className={"icon-action product-card__wishlist " + (saved ? "is-active" : "")} type="button" onClick={() => toggleList("naffeez-wishlist", saved, setSaved)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}><StoreIcon name="heart" size={18} /></button>
           <div className="product-card__hover-actions">
             <button type="button" className="icon-action" onClick={() => toggleList("naffeez-wishlist", saved, setSaved)} aria-label="Toggle wishlist" aria-pressed={saved}><StoreIcon name="heart" size={17} /></button>
@@ -91,6 +93,7 @@ export function ProductCard({ product }: Props) {
         <div className="product-card__details">
           <Link href={"/products/" + product.slug} className="product-card__title">{product.title}</Link>
           <span className="product-card__price">{formatPKR(product.basePriceMinor)}</span>
+          {isStagingSample && <small className="sample-content-note">Demo price · staging only</small>}
         </div>
       </article>
 
