@@ -1119,3 +1119,130 @@ main p:not(.eyebrow) { font-size: 16px; line-height: 1.6; }
 
 /* The loader spells the preserved brand wordmark, so it uses the wordmark face. */
 .loading-brand-loader__wordmark { font-family: "Space Grotesk", "DM Sans", sans-serif; }
+
+
+/* Phase 4.2: animated, accessible social card using the existing monochrome store theme. */
+.footer-social-card {
+  position: relative;
+  display: grid;
+  width: min(100%, 260px);
+  gap: 12px;
+  margin-top: 20px;
+  padding: 15px 16px 14px;
+  overflow: hidden;
+  isolation: isolate;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--text) 7%, transparent), transparent 48%),
+    var(--surface-soft);
+  color: var(--text);
+  box-shadow: 0 5px 18px rgba(0,0,0,.045);
+  transition: transform 420ms cubic-bezier(.2,.75,.25,1), border-color 300ms ease, box-shadow 300ms ease;
+}
+.footer-social-card::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 20%, color-mix(in srgb, var(--text) 5%, transparent) 50%, transparent 78%);
+  transform: translateX(-110%);
+  transition: transform 700ms cubic-bezier(.2,.75,.25,1);
+}
+.footer-social-card:hover,
+.footer-social-card:focus-within {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--text) 36%, var(--border));
+  box-shadow: 0 12px 26px rgba(0,0,0,.10);
+}
+.footer-social-card:hover::after,
+.footer-social-card:focus-within::after { transform: translateX(110%); }
+.footer-social-card__heading { display: grid; gap: 3px; transition: transform 360ms cubic-bezier(.2,.75,.25,1); }
+.footer-social-card:hover .footer-social-card__heading,
+.footer-social-card:focus-within .footer-social-card__heading { transform: translateY(-2px); }
+.footer-social-card__eyebrow { color: var(--text-secondary); font-size: 9px; font-weight: 700; letter-spacing: .2em; }
+.footer-social-card__heading strong { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; font-size: 14px; font-weight: 700; letter-spacing: -.02em; }
+.footer-social-card__links { display: flex; align-items: center; gap: 8px; }
+.footer-social-card__link {
+  position: relative;
+  display: inline-grid;
+  width: 39px;
+  height: 39px;
+  flex: 0 0 39px;
+  place-items: center;
+  overflow: visible;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: 0 2px 5px rgba(0,0,0,.035);
+  transition: transform 360ms cubic-bezier(.2,.75,.25,1), color 260ms ease,
+    background-color 260ms ease, border-color 260ms ease, box-shadow 260ms ease;
+}
+.footer-social-card__link svg { transition: transform 380ms cubic-bezier(.2,.75,.25,1), filter 260ms ease; }
+.footer-social-card__link span {
+  position: absolute;
+  top: calc(100% + 7px);
+  left: 50%;
+  z-index: 3;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: var(--text);
+  color: var(--canvas);
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -3px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.footer-social-card__link:hover,
+.footer-social-card__link:focus-visible {
+  transform: translateY(-5px) scale(1.04);
+  border-color: transparent;
+  box-shadow: 0 8px 17px rgba(0,0,0,.14);
+  outline-offset: 3px;
+}
+.footer-social-card__link:hover svg,
+.footer-social-card__link:focus-visible svg { transform: scale(1.13) rotate(-7deg); filter: drop-shadow(0 1px 2px rgba(0,0,0,.12)); }
+.footer-social-card__link:hover span,
+.footer-social-card__link:focus-visible span { opacity: 1; transform: translate(-50%, 0); }
+.footer-social-card__link--instagram:hover,
+.footer-social-card__link--instagram:focus-visible { color: #fff; background: linear-gradient(135deg,#7c39c5 0%,#e1306c 52%,#ff9c42 100%); }
+.footer-social-card__link--facebook:hover,
+.footer-social-card__link--facebook:focus-visible { color: #fff; background: #1877f2; }
+.footer-social-card__link--tiktok:hover,
+.footer-social-card__link--tiktok:focus-visible { color: #fff; background: #111; }
+.footer-social-card__link--threads:hover,
+.footer-social-card__link--threads:focus-visible { color: #fff; background: #111; }
+:root[data-theme="dark"] .footer-social-card {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255,255,255,.075), transparent 48%),
+    var(--surface-soft);
+  box-shadow: 0 5px 18px rgba(0,0,0,.16);
+}
+:root[data-theme="dark"] .footer-social-card__link { background: var(--surface); color: var(--text); }
+:root[data-theme="dark"] .footer-social-card__link--instagram:hover,
+:root[data-theme="dark"] .footer-social-card__link--instagram:focus-visible { color: #fff; }
+:root[data-theme="dark"] .footer-social-card__link--facebook:hover,
+:root[data-theme="dark"] .footer-social-card__link--facebook:focus-visible,
+:root[data-theme="dark"] .footer-social-card__link--tiktok:hover,
+:root[data-theme="dark"] .footer-social-card__link--tiktok:focus-visible,
+:root[data-theme="dark"] .footer-social-card__link--threads:hover,
+:root[data-theme="dark"] .footer-social-card__link--threads:focus-visible { color: #fff; }
+@media (hover: none), (pointer: coarse) {
+  .footer-social-card { width: min(100%, 280px); }
+  .footer-social-card__link { width: 42px; height: 42px; flex-basis: 42px; }
+  .footer-social-card__link span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .footer-social-card, .footer-social-card::after, .footer-social-card__heading,
+  .footer-social-card__link, .footer-social-card__link svg, .footer-social-card__link span {
+    transition: none !important;
+    transform: none !important;
+    animation: none !important;
+  }
+}

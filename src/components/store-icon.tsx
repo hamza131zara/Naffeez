@@ -3,7 +3,7 @@ import type { SVGProps } from "react";
 export type StoreIconName =
   | "search" | "user" | "heart" | "bag" | "menu" | "close"
   | "sun" | "moon" | "chat" | "send" | "arrow-right" | "arrow-left-right"
-  | "eye" | "headset" | "facebook" | "instagram" | "tiktok";
+  | "eye" | "headset" | "facebook" | "instagram" | "tiktok" | "threads";
 
 type Props = SVGProps<SVGSVGElement> & { name: StoreIconName; size?: number };
 
@@ -50,5 +50,10 @@ export function StoreIcon({ name, size = 20, ...props }: Props) {
       return <svg {...common} viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><path d="M17.6 6.5h.01" /></svg>;
     case "tiktok":
       return <svg {...common} fill="currentColor" stroke="none" viewBox="0 0 24 24"><path d="M15.7 3c.2 2.2 1.4 3.7 3.6 4v3.1a8.3 8.3 0 0 1-3.6-1.2v6.2a5.8 5.8 0 1 1-5.8-5.8c.4 0 .8 0 1.2.1v3.2a2.8 2.8 0 1 0 1.6 2.5V3h3Z" /></svg>;
+    case "threads":
+      return <svg {...common} viewBox="0 0 24 24">
+        <path d="M12 3.1c-4.8 0-8 3.5-8 8.9 0 5.5 3 8.9 8 8.9 4.3 0 6.8-2.1 6.8-5.7 0-3.2-2.2-5.2-5.5-5.2-2.5 0-4.2 1.2-4.2 3.1 0 1.4 1 2.4 2.5 2.4 1.5 0 2.5-1.1 2.5-2.7 0-3.3-2.2-5.8-5.9-5.8" />
+        <path d="M8.3 9.2c1.2-.9 2.7-1.3 4.4-1.1 2.6.3 4.4 1.6 5.5 3.8" />
+      </svg>;
   }
 }

@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { StoreIcon } from "@/components/store-icon";
 
+// Owner-supplied launch profiles are visible immediately. Admin Store Settings will
+// replace these defaults with editable database values in the next implementation slice.
 const socials = [
-  { label: "Facebook", href: process.env.NEXT_PUBLIC_FACEBOOK_URL, icon: "facebook" as const },
-  { label: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL, icon: "instagram" as const },
-  { label: "TikTok", href: process.env.NEXT_PUBLIC_TIKTOK_URL, icon: "tiktok" as const }
-].flatMap((item) => item.href ? [{ ...item, href: item.href }] : []);
+  { label: "Instagram", href: process.env.NEXT_PUBLIC_INSTAGRAM_URL || "https://www.instagram.com/naffeezofficial", icon: "instagram" as const, tone: "instagram" },
+  { label: "Facebook", href: process.env.NEXT_PUBLIC_FACEBOOK_URL || "https://www.facebook.com/share/1JUA8MGvGM/", icon: "facebook" as const, tone: "facebook" },
+  { label: "TikTok", href: process.env.NEXT_PUBLIC_TIKTOK_URL || "https://www.tiktok.com/@naffeezofficial", icon: "tiktok" as const, tone: "tiktok" },
+  { label: "Threads", href: process.env.NEXT_PUBLIC_THREADS_URL || "https://www.threads.com/@naffeezofficial", icon: "threads" as const, tone: "threads" }
+];
 
 export function StoreFooter() {
   return (
@@ -19,22 +22,28 @@ export function StoreFooter() {
             <span className="footer-support-link__label">Customer Support</span>
             <StoreIcon name="arrow-right" size={15} className="footer-support-link__arrow" />
           </Link>
-          {socials.length > 0 && (
-            <nav className="footer-socials" aria-label="Naffeez social media">
+          <section className="footer-social-card" aria-label="Follow Naffeez on social media">
+            <div className="footer-social-card__heading">
+              <span className="footer-social-card__eyebrow">SOCIALS</span>
+              <strong>Follow Naffeez</strong>
+            </div>
+            <nav className="footer-social-card__links" aria-label="Naffeez social media">
               {socials.map((social) => (
                 <a
-                  className="footer-socials__link"
+                  className={"footer-social-card__link footer-social-card__link--" + social.tone}
                   href={social.href}
                   key={social.label}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={"Naffeez on " + social.label}
+                  title={social.label}
                 >
-                  <StoreIcon name={social.icon} size={18} />
+                  <StoreIcon name={social.icon} size={19} />
+                  <span>{social.label}</span>
                 </a>
               ))}
             </nav>
-          )}
+          </section>
         </div>
         <div className="footer-column">
           <h2>Shop</h2>
