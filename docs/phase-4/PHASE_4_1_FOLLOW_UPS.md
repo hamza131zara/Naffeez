@@ -55,3 +55,8 @@ Implement these in a separate, security-reviewed commerce/database phase after o
 - Resend sender-domain verification and final support inbox.
 - Invoice seller/legal/tax fields and approved invoice numbering policy.
 - Receipt file limits, allowed types, retention period and admin review rules.
+
+
+## Operational security note
+
+The initial support API throttles use process-local in-memory counters. This is a lightweight abuse guard for staging, not a distributed rate-limit guarantee: ephemeral/serverless instances can restart or scale independently. Before production, move throttling to a shared store or an edge/WAF rule, add monitoring/retention controls, and review spam protections and privacy handling.
