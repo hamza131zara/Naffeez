@@ -31,8 +31,8 @@ test("Website Control Center migration creates RLS-protected published-only publ
   assert.match(migration, /using \(is_published = true\)/);
   assert.match(migration, /status = 'published' and published_at is not null and published_at <= now\(\)/);
   assert.match(migration, /revoke all on table public\.storefront_content, public\.journal_articles/);
-  assert.match(migration, /grant select on table public\.storefront_content, public\.journal_articles to anon, authenticated/);
-  assert.match(migration, /grant select, insert, update, delete on table public\.storefront_content, public\.journal_articles to service_role/);
+  assert.match(migration, /grant select on table public\.storefront_content, public\.journal_articles\s+to anon, authenticated/);
+  assert.match(migration, /grant select, insert, update, delete on table public\.storefront_content, public\.journal_articles\s+to service_role/);
 });
 
 test("private owner settings are read/written only for an active Super Admin", () => {
@@ -40,8 +40,8 @@ test("private owner settings are read/written only for an active Super Admin", (
   assert.match(migration, /function public\.admin_upsert_private_store_setting/);
   assert.match(migration, /membership\.role = 'super_admin'/);
   assert.match(migration, /p_key not in \('store_profile', 'delivery_policies', 'payment_instructions'\)/);
-  assert.match(migration, /revoke all on function public\.admin_get_private_store_settings\(uuid\) from public, anon, authenticated/);
-  assert.match(migration, /grant execute on function public\.admin_get_private_store_settings\(uuid\) to service_role/);
+  assert.match(migration, /revoke all on function public\.admin_get_private_store_settings\(uuid\)\s+from public, anon, authenticated/);
+  assert.match(migration, /grant execute on function public\.admin_get_private_store_settings\(uuid\)\s+to service_role/);
   assert.match(storeSettingsActions, /requireAdminPermission\("store_settings\.manage"\)/);
   assert.match(storeSettingsPage, /role === "super_admin"/);
   assert.match(storeSettingsActions, /admin_upsert_private_store_setting/);
@@ -69,7 +69,7 @@ test("catalog write actions use explicit permissions, validate product fields an
   assert.match(productActions, /file\.size > 8 \* 1024 \* 1024/);
   assert.match(productActions, /randomUUID\(\)/);
   assert.match(productActions, /recordAdminAudit/);
-  assert.match(productActions, /from\\("inventory_movements"\\)/);
+  assert.ok(productActions.includes('from("inventory_movements")'));
   assert.match(productPage, /Create product/);
   assert.match(productDetail, /createProductVariant/);
   assert.match(productDetail, /uploadProductMedia/);
@@ -81,7 +81,7 @@ test("inventory adjustments use a transactional RPC and cannot reduce stock belo
   assert.match(migration, /p_quantity_on_hand < v_before\.quantity_reserved/);
   assert.match(migration, /insert into public\.inventory_movements/);
   assert.match(migration, /insert into private\.audit_events/);
-  assert.match(migration, /grant execute on function public\.admin_set_variant_inventory\(uuid, uuid, integer, integer, text\) to service_role/);
+  assert.match(migration, /grant execute on function public\.admin_set_variant_inventory\(uuid, uuid, integer, integer, text\)\s+to service_role/);
   assert.match(inventoryActions, /requireAdminPermission\("inventory\.manage"\)/);
   assert.match(inventoryActions, /admin_set_variant_inventory/);
   assert.match(inventoryPage, /New on-hand quantity/);
