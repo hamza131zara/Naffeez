@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { deleteJournalArticle, updateJournalArticle, uploadJournalCover } from "../actions";
 
 export const metadata = { title: "Edit Journal Article" };
@@ -14,8 +15,9 @@ export default async function AdminJournalArticlePage({ params, searchParams }: 
   const { articleId } = await params;
   const messages = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(articleId)) notFound();
+  const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const { data: article } = await admin.from("journal_articles").select("*").eq("id", articleId).maybeSingle();
+  const { data: article } = await admin.from("journal_articles").select("*").eq("id", articleId).eq("deployment_environment", environment).maybeSingle();
   if (!article) notFound();
   const coverUrl = article.cover_storage_path
     ? admin.storage.from("journal-media").getPublicUrl(article.cover_storage_path).data.publicUrl
