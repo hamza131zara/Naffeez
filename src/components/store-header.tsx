@@ -17,7 +17,7 @@ export function StoreHeader() {
 
   return (
     <>
-      <div className="announcement-bar">THE NAFFEEZ EDIT · MODERN MENSWEAR</div>
+      <div className="announcement-bar"><span className="announcement-bar__content">THE NAFFEEZ EDIT · MODERN MENSWEAR</span></div>
       <header className="site-header">
         <div className="site-header__inner container">
           <Link className="wordmark" href="/" aria-label="Naffeez home">NAFFEEZ</Link>

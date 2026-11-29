@@ -12,11 +12,13 @@ function applyTheme(preference: "light" | "dark") {
 
 export function ThemeToggle() {
   const inputRef = useRef<HTMLInputElement>(null);
+  const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const preference = normalizeThemePreference(window.localStorage.getItem("naffeez-theme"));
-    applyTheme(preference);
     if (inputRef.current) inputRef.current.checked = preference === "dark";
+    applyTheme(preference);
+    wrapperRef.current?.setAttribute("data-ready", "true");
   }, []);
 
   function onThemeChange(event: ChangeEvent<HTMLInputElement>) {
@@ -24,7 +26,7 @@ export function ThemeToggle() {
   }
 
   return (
-    <div className="theme-toggle" title="Switch between day and night themes">
+    <div ref={wrapperRef} className="theme-toggle" data-ready="false" title="Switch between day and night themes">
       <input
         ref={inputRef}
         id="naffeez-theme-toggle"

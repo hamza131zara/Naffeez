@@ -34,6 +34,7 @@ export function CatalogSearchForm({
         defaultValue={value}
         placeholder="Search the collection"
         autoComplete="off"
+        required
       />
       <button className="button button--secondary catalog-search__button" type="submit">Search</button>
     </form>

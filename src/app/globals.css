@@ -347,7 +347,7 @@ button, input, select, textarea { font-family: inherit; }
   font-size: 12px;
   font-weight: 500;
 }
-.wordmark { font-family: "Jost", "Avenir Next", Avenir, system-ui, sans-serif; }
+
 .section-heading h2, .page-title, .hero__copy h1, .product-details h1,
 .page-intro h1, .empty-state h1, .empty-state h2 {
   font-family: "Jost", "Avenir Next", Avenir, system-ui, sans-serif;
@@ -764,4 +764,29 @@ html, body, .site-header, .site-footer, .announcement-bar, .hero, .benefit-strip
 @keyframes naffeez-benefit-rise {
   from { opacity: .48; transform: translateY(12px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+
+/* Readability pass: retain editorial hierarchy without tiny supporting copy. */
+.button, .input, .select { font-size: 14px; }
+.category-chip { font-size: 13px; font-weight: 500; }
+.benefit-strip strong { font-size: 13px; font-weight: 700; }
+.benefit-strip span { font-size: 13px; line-height: 1.45; }
+.category-tile span { font-size: 13px; }
+.journal-teaser__grid > div > span { font-size: 14px; line-height: 1.6; }
+.journal-teaser__grid h3 { font-size: 18px; }
+.footer-column h2 { font-size: 11px; }
+.form-note, .size-guide-note { font-size: 12px; }
+.catalog-search .input { font-size: 14px; }
+.product-details__description { font-size: 15px; line-height: 1.65; }
+.contact-form label { font-size: 14px; }
+.contact-form__hint { font-size: 12px; }
+.support-chat-message { font-size: 14px; line-height: 1.55; }
+.support-chat-panel__header p, .support-chat-panel__footer { font-size: 12px; }
+.support-chat-panel__suggestions button { font-size: 12px; }
+@media (max-width: 767px) {
+  .benefit-strip strong { font-size: 12px; }
+  .benefit-strip span { font-size: 12px; }
+  .journal-teaser__grid > div > span { font-size: 14px; }
+  .footer-column a { font-size: 14px; }
 }

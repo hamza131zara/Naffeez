@@ -74,3 +74,14 @@ The initial support API throttles use process-local in-memory counters. This is 
 - Footer customer support expands from a circular headset affordance to a labelled pill.
 - Social icon links are rendered only when the corresponding NEXT_PUBLIC_FACEBOOK_URL, NEXT_PUBLIC_INSTAGRAM_URL or NEXT_PUBLIC_TIKTOK_URL variable is set. Do not use placeholder or invented profile URLs.
 - All motion has prefers-reduced-motion fallbacks; touch devices keep key product actions visible.
+
+
+## Staging visual correction pass
+
+- The campaign hero is full-bleed (100% viewport width) and starts immediately below the header. On desktop it uses a viewport-height two-column composition; tablet/mobile layouts stack the copy and media without horizontal overflow.
+- The animated starfield is removed from the hero media and restricted to the announcement bar above the navigation.
+- The hero media slot supports a public video URL (muted, autoplay, loop, inline), a poster image, or a standalone public image. Configure `NEXT_PUBLIC_HERO_VIDEO_URL`, `NEXT_PUBLIC_HERO_POSTER_URL`, or `NEXT_PUBLIC_HERO_IMAGE_URL` in Render Staging. These NEXT_PUBLIC values are read at build time, so redeploy after changing them. A media asset-management UI in the admin is not included yet; the current option is environment-based configuration or files in the public asset directory.
+- Typeface direction is Plus Jakarta Sans for headings and DM Sans for UI/body. The original wordmark copy remains unchanged.
+- Light-theme width tokens are defined on the root element and shared by both themes. The day/night toggle restores its checked state before paint and suppresses a false state transition during hydration/page remounts.
+- Blank catalogue searches are prevented by native required-field validation; they do not navigate to an empty `?q=` route.
+- Footer navigation underlines are positioned at the bottom edge of each actual link, and the support button foreground uses the appropriate theme contrast.

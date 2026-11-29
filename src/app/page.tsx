@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { SectionHeading } from "@/components/section-heading";
 import { ProductGrid } from "@/components/product-grid";
 import { getPublishedProducts } from "@/lib/catalog/queries";
@@ -7,10 +8,13 @@ import { StoreIcon } from "@/components/store-icon";
 
 export default async function HomePage() {
   const catalog = await getPublishedProducts({ limit: 8 });
+  const heroVideoUrl = process.env.NEXT_PUBLIC_HERO_VIDEO_URL;
+  const heroImageUrl = process.env.NEXT_PUBLIC_HERO_IMAGE_URL;
+  const heroPosterUrl = process.env.NEXT_PUBLIC_HERO_POSTER_URL;
 
   return (
     <div>
-      <section className="container hero">
+      <section className="hero" aria-label="Naffeez seasonal campaign">
         <div className="hero__copy">
           <p className="eyebrow">THE NAFFEEZ EDIT · MODERN MENSWEAR</p>
           <h1>Modern layers.<br />Timeless style.</h1>
@@ -21,10 +25,35 @@ export default async function HomePage() {
           </div>
         </div>
         <div className="hero__media">
-          <div className="hero__media-placeholder">
-            <strong>CAMPAIGN MEDIA</strong>
-            <span>Publish an approved campaign poster in the Naffeez admin to feature a real product here.</span>
-          </div>
+          {heroVideoUrl ? (
+            <video
+              className="hero__media-asset"
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              poster={heroPosterUrl || undefined}
+              aria-label="Naffeez seasonal campaign video"
+            >
+              <source src={heroVideoUrl} />
+            </video>
+          ) : heroImageUrl || heroPosterUrl ? (
+            <Image
+              className="hero__media-asset"
+              src={heroImageUrl || heroPosterUrl || ""}
+              alt="Naffeez seasonal menswear campaign"
+              fill
+              priority
+              unoptimized
+              sizes="(max-width: 900px) 100vw, 58vw"
+            />
+          ) : (
+            <div className="hero__media-placeholder">
+              <strong>YOUR CAMPAIGN MEDIA</strong>
+              <span>Add a campaign image or muted looping video here when the asset is ready.</span>
+            </div>
+          )}
           <span className="hero__media-note">01 / THE SEASONAL EDIT</span>
         </div>
       </section>
