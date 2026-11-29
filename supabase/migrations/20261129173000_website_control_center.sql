@@ -250,3 +250,93 @@ revoke all on function public.admin_set_variant_inventory(uuid, uuid, integer, i
   from public, anon, authenticated;
 grant execute on function public.admin_set_variant_inventory(uuid, uuid, integer, integer, text)
   to service_role;
+
+
+-- Private operational settings are accessed only through server-side RPCs.
+create or replace function public.admin_get_private_store_settings(p_actor_id uuid)
+returns table(setting_key text, value_json jsonb, updated_at timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_actor_id is null or not exists (
+    select 1 from private.admin_memberships membership
+    where membership.user_id = p_actor_id
+      and membership.is_active = true
+      and membership.role = 'super_admin'
+  ) then
+    raise exception 'Super Admin permission is required to read private store settings';
+  end if;
+
+  return query
+    select setting.key, setting.value_json, setting.updated_at
+    from private.store_settings setting
+    order by setting.key;
+end;
+$$;
+
+revoke all on function public.admin_get_private_store_settings(uuid)
+  from public, anon, authenticated;
+grant execute on function public.admin_get_private_store_settings(uuid)
+  to service_role;
+
+create or replace function public.admin_upsert_private_store_setting(
+  p_actor_id uuid,
+  p_key text,
+  p_value jsonb
+)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_before jsonb;
+  v_updated_at timestamptz;
+begin
+  if p_actor_id is null or not exists (
+    select 1 from private.admin_memberships membership
+    where membership.user_id = p_actor_id
+      and membership.is_active = true
+      and membership.role = 'super_admin'
+  ) then
+    raise exception 'Super Admin permission is required to update private store settings';
+  end if;
+
+  if p_key not in ('store_profile', 'delivery_policies', 'payment_instructions')
+    or p_value is null or jsonb_typeof(p_value) <> 'object' then
+    raise exception 'Invalid private store setting key or value';
+  end if;
+
+  select setting.value_json into v_before
+  from private.store_settings setting
+  where setting.key = p_key
+  for update;
+
+  insert into private.store_settings (key, value_json, updated_by, updated_at)
+  values (p_key, p_value, p_actor_id, now())
+  on conflict (key) do update
+    set value_json = excluded.value_json,
+        updated_by = excluded.updated_by,
+        updated_at = excluded.updated_at
+  returning updated_at into v_updated_at;
+
+  insert into private.audit_events (
+    actor_id, action, entity_type, before_json, after_json
+  ) values (
+    p_actor_id,
+    'store_settings.update',
+    p_key,
+    v_before,
+    p_value
+  );
+
+  return v_updated_at;
+end;
+$$;
+
+revoke all on function public.admin_upsert_private_store_setting(uuid, text, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.admin_upsert_private_store_setting(uuid, text, jsonb)
+  to service_role;
