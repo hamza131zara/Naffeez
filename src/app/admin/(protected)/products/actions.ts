@@ -60,6 +60,10 @@ export async function createProduct(formData: FormData) {
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
+  if (parsed.data.categoryId) {
+    const { data: category } = await admin.from("categories").select("id").eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
+    if (!category) redirect("/admin/products?error=category-environment");
+  }
   const now = new Date().toISOString();
   const { data, error } = await admin.from("products").insert({
     deployment_environment: environment,
@@ -108,6 +112,10 @@ export async function updateProduct(formData: FormData) {
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("products").select("*").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/products?error=missing");
+  if (parsed.data.categoryId) {
+    const { data: category } = await admin.from("categories").select("id").eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
+    if (!category) redirect("/admin/products/" + productId + "?error=category-environment");
+  }
 
   const now = new Date().toISOString();
   const { data, error } = await admin.from("products").update({
