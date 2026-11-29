@@ -394,6 +394,33 @@ export type Database = {
           },
         ]
       }
+      storefront_content: {
+        Row: { key: string; value_json: Json; is_published: boolean; updated_by: string | null; updated_at: string }
+        Insert: { key: string; value_json?: Json; is_published?: boolean; updated_by?: string | null; updated_at?: string }
+        Update: { key?: string; value_json?: Json; is_published?: boolean; updated_by?: string | null; updated_at?: string }
+        Relationships: []
+      }
+      journal_articles: {
+        Row: {
+          id: string; title: string; slug: string; excerpt: string | null; body_markdown: string;
+          category: string; cover_storage_path: string | null; cover_alt_text: string | null;
+          author_name: string; is_featured: boolean; status: string; published_at: string | null;
+          created_by: string | null; updated_by: string | null; created_at: string; updated_at: string
+        }
+        Insert: {
+          id?: string; title: string; slug: string; excerpt?: string | null; body_markdown?: string;
+          category?: string; cover_storage_path?: string | null; cover_alt_text?: string | null;
+          author_name?: string; is_featured?: boolean; status?: string; published_at?: string | null;
+          created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string
+        }
+        Update: {
+          id?: string; title?: string; slug?: string; excerpt?: string | null; body_markdown?: string;
+          category?: string; cover_storage_path?: string | null; cover_alt_text?: string | null;
+          author_name?: string; is_featured?: boolean; status?: string; published_at?: string | null;
+          created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           base_price_minor: number
