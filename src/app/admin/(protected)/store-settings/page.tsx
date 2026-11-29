@@ -1,4 +1,5 @@
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   saveAnnouncement,
@@ -45,10 +46,12 @@ export default async function StoreSettingsPage({ searchParams }: {
 }) {
   const { user, role } = await requireAdminPermission("storefront.manage");
   const params = await searchParams;
+  const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const { data: rows } = await admin.from("storefront_content")
     .select("key,value_json,is_published")
-    .in("key", ["announcement", "homepage_campaign", "social_links", "homepage_sections"]);
+    .in("key", ["announcement", "homepage_campaign", "social_links", "homepage_sections"])
+    .eq("deployment_environment", environment);
   const content = Object.fromEntries(((rows || []) as StorefrontRow[]).map((row) => [row.key, row]));
   const announcement = content.announcement?.value_json;
   const campaign = content.homepage_campaign?.value_json;
@@ -70,7 +73,7 @@ export default async function StoreSettingsPage({ searchParams }: {
   return <div className="admin-content admin-settings-page">
     <header className="admin-page-heading">
       <div><p className="eyebrow">WEBSITE CONTROL CENTER</p><h1>Store Settings</h1>
-        <p>Manage public storefront content and owner-only business settings.</p></div>
+        <p>Manage public storefront content and owner-only business settings.</p><p className="admin-settings-environment">Editing {environment === "staging" ? "Staging" : "Production"} content. Staging changes are stored separately from Production.</p></div>
       <span className="admin-role-pill">{isSuperAdmin ? "Owner controls" : "Content controls"}</span>
     </header>
 
