@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import type { Category, Collection, Product, ProductImage, ProductVariant } from "./types";
 
 type RawImage = {
@@ -128,13 +129,14 @@ export async function getPublishedProducts(options?: {
   limit?: number;
   sort?: "newest" | "price-low" | "price-high";
 }): Promise<{ products: Product[]; configured: boolean; unavailable: boolean }> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return { products: [], configured: false, unavailable: false };
 
   let query = client
     .from("products")
     .select(PRODUCT_SELECT)
     .eq("status", "published")
+    .eq("deployment_environment", environment)
     .limit(options?.limit ?? 24);
 
   const sort = options?.sort ?? "newest";
@@ -179,13 +181,14 @@ export async function getPublishedCollections(): Promise<{
   configured: boolean;
   unavailable: boolean;
 }> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return { collections: [], configured: false, unavailable: false };
 
   const { data, error } = await client
     .from("collections")
     .select("id, name, slug, description")
     .eq("status", "published")
+    .eq("deployment_environment", environment)
     .order("name", { ascending: true });
 
   if (error || !data) {
@@ -202,13 +205,14 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
   configured: boolean;
   unavailable: boolean;
 }> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return { collection: null, products: [], configured: false, unavailable: false };
 
   const { data: collection, error: collectionError } = await client
     .from("collections")
     .select("id, name, slug, description")
     .eq("slug", slug)
+    .eq("deployment_environment", environment)
     .eq("status", "published")
     .maybeSingle();
 
@@ -222,6 +226,7 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
     .from("collection_products")
     .select("sort_order, products!inner(" + PRODUCT_SELECT + ")")
     .eq("collection_id", collection.id)
+    .eq("deployment_environment", environment)
     .order("sort_order", { ascending: true })
     .limit(48);
 
@@ -245,7 +250,7 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
 }
 
 export async function getPublishedProductBySlug(slug: string): Promise<Product | null> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return null;
 
   const { data, error } = await client
@@ -253,6 +258,7 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
     .select(PRODUCT_SELECT)
     .eq("slug", slug)
     .eq("status", "published")
+    .eq("deployment_environment", environment)
     .maybeSingle();
 
   if (error) {
@@ -264,13 +270,14 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
 }
 
 export async function getActiveCategories(): Promise<Category[]> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return [];
 
   const { data, error } = await client
     .from("categories")
     .select("id, name, slug, description, sort_order")
     .eq("is_active", true)
+    .eq("deployment_environment", environment)
     .order("sort_order", { ascending: true });
 
   if (error || !data) {
@@ -291,13 +298,14 @@ export async function getPublishedProductsByIds(ids: string[]): Promise<Product[
   const safeIds = [...new Set(ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id)))].slice(0, 50);
   if (!safeIds.length) return [];
 
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return [];
 
   const { data, error } = await client
     .from("products")
     .select(PRODUCT_SELECT)
     .eq("status", "published")
+    .eq("deployment_environment", environment)
     .in("id", safeIds);
 
   if (error || !data) {
