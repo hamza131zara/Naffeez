@@ -1,0 +1,242 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { recordAdminAudit } from "@/lib/admin/audit";
+import { requireAdminPermission } from "@/lib/supabase/permissions";
+
+const optionalHttpsUrl = z.string().trim().max(2048).refine((value) => {
+  if (!value) return true;
+  try { return new URL(value).protocol === "https:"; } catch { return false; }
+}, "Use a valid HTTPS URL or leave this field empty.");
+const internalPath = z.string().trim().max(160).refine((value) => value.startsWith("/") && !value.startsWith("//"), "Use a path within the Naffeez website.");
+
+function text(formData: FormData, key: string) {
+  return String(formData.get(key) ?? "").trim();
+}
+function checkbox(formData: FormData, key: string) {
+  return formData.get(key) === "on";
+}
+
+async function savePublicContent(
+  actorId: string,
+  key: "announcement" | "homepage_campaign" | "social_links" | "homepage_sections",
+  value: Record<string, unknown>,
+  published: boolean
+) {
+  const admin = createSupabaseAdminClient();
+  const { data: before } = await admin.from("storefront_content")
+    .select("value_json,is_published")
+    .eq("key", key)
+    .maybeSingle();
+
+  const { error } = await admin.from("storefront_content").upsert({
+    key,
+    value_json: value,
+    is_published: published,
+    updated_by: actorId,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "key" });
+  if (error) throw new Error("The storefront setting could not be saved.");
+
+  await recordAdminAudit({
+    actorId,
+    action: "storefront_content.update",
+    entityType: key,
+    before: before ? { value_json: before.value_json, is_published: before.is_published } : null,
+    after: { value_json: value, is_published: published }
+  });
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/store-settings");
+}
+
+export async function saveAnnouncement(formData: FormData) {
+  const { user } = await requireAdminPermission("storefront.manage");
+  const enabled = checkbox(formData, "enabled");
+  const parsed = z.object({ text: z.string().trim().max(120) }).safeParse({ text: text(formData, "text") });
+  if (!parsed.success || (enabled && parsed.data.text.length < 3)) redirect("/admin/store-settings?error=announcement");
+  try {
+    await savePublicContent(user.id, "announcement", { text: parsed.data.text, enabled }, true);
+  } catch {
+    redirect("/admin/store-settings?error=save");
+  }
+  redirect("/admin/store-settings?updated=announcement");
+}
+
+export async function saveHomepageCampaign(formData: FormData) {
+  const { user } = await requireAdminPermission("storefront.manage");
+  const schema = z.object({
+    eyebrow: z.string().trim().min(2).max(80),
+    headline: z.string().trim().min(3).max(100),
+    subheading: z.string().trim().max(260),
+    primary_cta_label: z.string().trim().min(2).max(40),
+    primary_cta_href: internalPath,
+    secondary_cta_label: z.string().trim().max(40),
+    secondary_cta_href: internalPath,
+    hero_video_url: optionalHttpsUrl,
+    hero_image_url: optionalHttpsUrl,
+    hero_poster_url: optionalHttpsUrl,
+    hero_media_alt: z.string().trim().max(240),
+    hero_media_note: z.string().trim().max(80)
+  });
+  const parsed = schema.safeParse({
+    eyebrow: text(formData, "eyebrow"),
+    headline: text(formData, "headline"),
+    subheading: text(formData, "subheading"),
+    primary_cta_label: text(formData, "primary_cta_label"),
+    primary_cta_href: text(formData, "primary_cta_href"),
+    secondary_cta_label: text(formData, "secondary_cta_label"),
+    secondary_cta_href: text(formData, "secondary_cta_href"),
+    hero_video_url: text(formData, "hero_video_url"),
+    hero_image_url: text(formData, "hero_image_url"),
+    hero_poster_url: text(formData, "hero_poster_url"),
+    hero_media_alt: text(formData, "hero_media_alt"),
+    hero_media_note: text(formData, "hero_media_note")
+  });
+  if (!parsed.success) redirect("/admin/store-settings?error=campaign");
+  try {
+    await savePublicContent(user.id, "homepage_campaign", parsed.data, checkbox(formData, "published"));
+  } catch {
+    redirect("/admin/store-settings?error=save");
+  }
+  redirect("/admin/store-settings?updated=campaign");
+}
+
+export async function saveSocialLinks(formData: FormData) {
+  const { user } = await requireAdminPermission("storefront.manage");
+  const platforms = ["instagram", "facebook", "tiktok", "threads"] as const;
+  const links = platforms.map((platform, index) => ({
+    platform,
+    url: text(formData, platform + "_url"),
+    enabled: checkbox(formData, platform + "_enabled"),
+    sort_order: index + 1
+  }));
+  const schema = z.array(z.object({
+    platform: z.enum(platforms),
+    url: optionalHttpsUrl,
+    enabled: z.boolean(),
+    sort_order: z.number().int()
+  }));
+  const parsed = schema.safeParse(links);
+  if (!parsed.success || parsed.data.some((link) => link.enabled && !link.url)) {
+    redirect("/admin/store-settings?error=socials");
+  }
+  try {
+    await savePublicContent(user.id, "social_links", { links: parsed.data }, checkbox(formData, "published"));
+  } catch {
+    redirect("/admin/store-settings?error=save");
+  }
+  redirect("/admin/store-settings?updated=socials");
+}
+
+export async function saveHomepageSections(formData: FormData) {
+  const { user } = await requireAdminPermission("storefront.manage");
+  const value = {
+    show_categories: checkbox(formData, "show_categories"),
+    show_featured_products: checkbox(formData, "show_featured_products"),
+    show_product_studio: checkbox(formData, "show_product_studio"),
+    show_journal: checkbox(formData, "show_journal")
+  };
+  try {
+    await savePublicContent(user.id, "homepage_sections", value, true);
+  } catch {
+    redirect("/admin/store-settings?error=save");
+  }
+  redirect("/admin/store-settings?updated=sections");
+}
+
+export async function savePrivateStoreProfile(formData: FormData) {
+  const { user } = await requireAdminPermission("store_settings.manage");
+  const schema = z.object({
+    store_name: z.string().trim().min(2).max(120),
+    support_email: z.union([z.string().email().max(254), z.literal("")]),
+    support_phone: z.string().trim().max(30),
+    whatsapp_number: z.string().trim().max(30),
+    address: z.string().trim().max(500),
+    maps_url: optionalHttpsUrl,
+    opening_hours: z.string().trim().max(1000)
+  });
+  const parsed = schema.safeParse({
+    store_name: text(formData, "store_name"),
+    support_email: text(formData, "support_email"),
+    support_phone: text(formData, "support_phone"),
+    whatsapp_number: text(formData, "whatsapp_number"),
+    address: text(formData, "address"),
+    maps_url: text(formData, "maps_url"),
+    opening_hours: text(formData, "opening_hours")
+  });
+  if (!parsed.success) redirect("/admin/store-settings?error=profile");
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.rpc("admin_upsert_private_store_setting", {
+    p_actor_id: user.id,
+    p_key: "store_profile",
+    p_value: parsed.data
+  });
+  if (error) redirect("/admin/store-settings?error=private");
+  revalidatePath("/admin/store-settings");
+  redirect("/admin/store-settings?updated=private-profile");
+}
+
+export async function savePrivateDeliveryPolicies(formData: FormData) {
+  const { user } = await requireAdminPermission("store_settings.manage");
+  const parsed = z.object({
+    delivery_coverage: z.string().trim().max(2000),
+    delivery_charges: z.string().trim().max(1200),
+    delivery_estimate: z.string().trim().max(400),
+    shipping_policy: z.string().trim().max(5000),
+    cancellation_policy: z.string().trim().max(4000),
+    exchange_return_policy: z.string().trim().max(5000),
+    cod_rules: z.string().trim().max(2000)
+  }).safeParse({
+    delivery_coverage: text(formData, "delivery_coverage"),
+    delivery_charges: text(formData, "delivery_charges"),
+    delivery_estimate: text(formData, "delivery_estimate"),
+    shipping_policy: text(formData, "shipping_policy"),
+    cancellation_policy: text(formData, "cancellation_policy"),
+    exchange_return_policy: text(formData, "exchange_return_policy"),
+    cod_rules: text(formData, "cod_rules")
+  });
+  if (!parsed.success) redirect("/admin/store-settings?error=policies");
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.rpc("admin_upsert_private_store_setting", {
+    p_actor_id: user.id,
+    p_key: "delivery_policies",
+    p_value: parsed.data
+  });
+  if (error) redirect("/admin/store-settings?error=private");
+  revalidatePath("/admin/store-settings");
+  redirect("/admin/store-settings?updated=policies");
+}
+
+export async function savePrivatePaymentInstructions(formData: FormData) {
+  const { user } = await requireAdminPermission("store_settings.manage");
+  const parsed = z.object({
+    cod_enabled: z.boolean(),
+    bank_account_title: z.string().trim().max(120),
+    bank_name: z.string().trim().max(120),
+    bank_account_reference: z.string().trim().max(120),
+    easypaisa_account_title: z.string().trim().max(120),
+    easypaisa_number: z.string().trim().max(40),
+    payment_instructions: z.string().trim().max(3000)
+  }).safeParse({
+    cod_enabled: checkbox(formData, "cod_enabled"),
+    bank_account_title: text(formData, "bank_account_title"),
+    bank_name: text(formData, "bank_name"),
+    bank_account_reference: text(formData, "bank_account_reference"),
+    easypaisa_account_title: text(formData, "easypaisa_account_title"),
+    easypaisa_number: text(formData, "easypaisa_number"),
+    payment_instructions: text(formData, "payment_instructions")
+  });
+  if (!parsed.success) redirect("/admin/store-settings?error=payments");
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.rpc("admin_upsert_private_store_setting", {
+    p_actor_id: user.id,
+    p_key: "payment_instructions",
+    p_value: parsed.data
+  });
+  if (error) redirect("/admin/store-settings?error=private");
+  revalidatePath("/admin/store-settings");
+  redirect("/admin/store-settings?updated=payments");
+}
