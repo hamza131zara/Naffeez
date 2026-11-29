@@ -357,7 +357,7 @@ button, input, select, textarea { font-family: inherit; }
 
 .section-heading h2, .page-title, .hero__copy h1, .product-details h1,
 .page-intro h1, .empty-state h1, .empty-state h2 {
-  font-family: "Jost", "Avenir Next", Avenir, system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", "DM Sans", sans-serif;
 }
 .button, .input, .select { font-family: inherit; font-size: 13px; }
 .page-intro p, .hero__copy p:not(.eyebrow), .empty-state p:not(.eyebrow) { font-size: 15px; }
@@ -934,3 +934,188 @@ html, body { overflow-x: clip; }
 
 /* Keep the same label treatment in the expanded mobile navigation. */
 .mobile-nav a { font-family: "DM Sans", sans-serif; font-size: 14px; font-weight: 700; letter-spacing: .075em; text-transform: uppercase; }
+
+
+/* Final brand scale: follow the approved responsive fashion-store type scale. */
+.desktop-nav { font-size: 14px; font-weight: 700; letter-spacing: .075em; text-transform: uppercase; }
+.mobile-nav a { font-size: 16px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.hero__copy h1 { font-size: clamp(48px, 4.2vw, 56px); line-height: 1.08; }
+.section-heading h2, .page-title { font-size: clamp(28px, 2.6vw, 32px); }
+.page-intro h1 { font-size: clamp(34px, 4vw, 48px); }
+main p:not(.eyebrow) { font-size: 16px; line-height: 1.6; }
+.button { font-size: 14px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+.product-card__title { font-size: 16px; font-weight: 600; }
+.product-card__price, .product-details__price { font-size: 15px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.variant-option { font-size: 13px; font-weight: 600; }
+.category-chip { font-size: 13px; font-weight: 600; }
+
+/* Monochrome day/night toggle: neutral daylight, charcoal night, white thumb and ink icons. */
+.theme-toggle__track {
+  --theme-shift: 38px;
+  border-color: #c7c7c7;
+  background: linear-gradient(110deg, #ededed, #dcdcdc);
+}
+.theme-toggle__track::before {
+  background: rgba(35, 35, 35, .22);
+  box-shadow: -12px 10px 0 -3px rgba(35,35,35,.18), -22px 2px 0 -4px rgba(35,35,35,.16);
+}
+.theme-toggle__track::after { background: #fff; }
+.theme-toggle__thumb { background: #fff; color: #151515; transform: translateX(0); }
+.theme-toggle__input:checked + .theme-toggle__track {
+  border-color: #515151;
+  background: linear-gradient(110deg, #252525, #3a3a3a);
+}
+.theme-toggle__input:checked + .theme-toggle__track::before {
+  background: rgba(255,255,255,.88);
+  box-shadow: -12px 10px 0 -3px rgba(255,255,255,.7), -22px 2px 0 -4px rgba(255,255,255,.65);
+}
+.theme-toggle__input:checked + .theme-toggle__track .theme-toggle__thumb {
+  transform: translateX(var(--theme-shift));
+  background: #f5f5f5;
+  color: #111;
+}
+:root[data-theme="dark"] .theme-toggle__track {
+  border-color: #515151;
+  background: linear-gradient(110deg, #252525, #3a3a3a);
+}
+:root[data-theme="dark"] .theme-toggle__track::before {
+  opacity: 1;
+  background: rgba(255,255,255,.88);
+  box-shadow: -12px 10px 0 -3px rgba(255,255,255,.7), -22px 2px 0 -4px rgba(255,255,255,.65);
+  transform: none;
+}
+:root[data-theme="dark"] .theme-toggle__track::after { opacity: .9; }
+:root[data-theme="dark"] .theme-toggle__track .theme-toggle__thumb {
+  transform: translateX(var(--theme-shift));
+  background: #f5f5f5;
+  color: #111;
+}
+:root[data-theme="dark"] .theme-toggle__track .theme-toggle__sun { opacity: 0; transform: rotate(45deg) scale(.6); }
+:root[data-theme="dark"] .theme-toggle__track .theme-toggle__moon { opacity: 1; transform: rotate(0) scale(1); }
+:root[data-theme="dark"] .theme-toggle__track .theme-toggle__crater { opacity: 1; }
+.theme-toggle:not([data-ready="true"]) *,
+.theme-toggle:not([data-ready="true"]) *::before,
+.theme-toggle:not([data-ready="true"]) *::after { transition: none !important; }
+
+/* The track narrows at phone widths, so keep the sun/moon thumb fully inside it. */
+@media (max-width: 767px) {
+  .theme-toggle__track { --theme-shift: 32px; }
+  .hero__copy h1 { font-size: clamp(32px, 7.8vw, 36px); line-height: 1.12; }
+  .section-heading h2, .page-title { font-size: 24px; }
+  .page-intro h1 { font-size: clamp(30px, 7vw, 38px); }
+  main p:not(.eyebrow) { font-size: 15px; line-height: 1.6; }
+  .product-card__title { font-size: 15px; white-space: normal; }
+  .product-card__price, .product-details__price { font-size: 14px; }
+  .button { font-size: 14px; }
+}
+@media (max-width: 420px) {
+  .theme-toggle__track { --theme-shift: 26px; }
+}
+@media (max-width: 340px) {
+  .theme-toggle__track { --theme-shift: 20px; }
+}
+
+/* On touch devices the action group itself must be visible and interactive, not only its icons. */
+@media (hover: none), (pointer: coarse) {
+  .product-card__hover-actions {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .product-card__hover-actions .icon-action {
+    opacity: 1;
+    transform: none;
+  }
+  .product-card__select {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Footer support keeps high-contrast ink in both themes:
+   Light = dark button / light icon; Dark = light button / dark icon. */
+.footer-support-link {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--canvas);
+}
+.footer-support-link__icon,
+.footer-support-link__label,
+.footer-support-link__arrow { color: var(--canvas); }
+.footer-support-link:hover,
+.footer-support-link:focus-visible { background: var(--text); color: var(--canvas); }
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-toggle__track, .theme-toggle__thumb, .theme-toggle__sun,
+  .theme-toggle__moon, .theme-toggle__crater { transition: none !important; }
+  .product-card__hover-actions .icon-action,
+  .footer-support-link, .footer-support-link__icon svg,
+  .footer-socials__link, .footer-socials__link svg { transition: none !important; }
+}
+
+
+/* Responsive acceptance fixes for every remaining multi-column page, not only Home/Shop. */
+@media (max-width: 900px) {
+  .collections-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .contact-layout, .cart-layout { grid-template-columns: minmax(0, 1fr); }
+  .cart-summary { position: static; }
+  .studio-feature { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 767px) {
+  .collections-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .collection-card { min-height: 170px; padding: 18px; }
+  .contact-layout { gap: 16px; }
+  .contact-form__row { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .contact-panel, .contact-form { min-width: 0; padding: 20px; }
+  .catalog-toolbar { align-items: stretch; }
+  .catalog-toolbar__controls { width: 100%; }
+  .catalog-search { width: 100%; }
+  .catalog-search .input { flex: 1 1 auto; min-width: 0; width: 100%; }
+  .catalog-search__button { flex: 0 0 auto; }
+  .cart-line { grid-template-columns: 76px minmax(0, 1fr); gap: 10px; }
+  .cart-line__image { width: 76px; }
+  .cart-line__total { grid-column: 2; }
+  .product-gallery, .product-details { min-width: 0; width: 100%; }
+  .quick-view__details { padding: 24px; }
+  .support-chat-launcher { right: 14px; bottom: 14px; min-height: 48px; padding-inline: 15px; }
+  .support-chat-panel { right: 12px; bottom: 72px; width: min(390px, calc(100vw - 24px)); height: min(590px, calc(100dvh - 92px)); }
+}
+@media (max-width: 520px) {
+  .collections-grid { grid-template-columns: minmax(0, 1fr); }
+  .collection-card { min-height: 150px; }
+  .contact-form__row { grid-template-columns: minmax(0, 1fr); }
+  .empty-state, .loading-panel { padding: 24px 18px; }
+  .quick-view__image { min-height: 260px; }
+  .hero__actions { width: 100%; }
+}
+
+
+/* Keep the daylight surface quiet; show a soft star pattern when Night mode is active. */
+.theme-toggle__track::before { opacity: .2; }
+.theme-toggle__input:checked + .theme-toggle__track::before { opacity: .88; transform: none; }
+.category-tile strong { font-family: "Plus Jakarta Sans", "DM Sans", sans-serif; }
+
+
+/* Readable secondary commerce UI; keep only eyebrow/metadata labels intentionally compact. */
+.breadcrumbs { font-size: 12px; }
+.gallery-hint, .zoom-dialog p { font-size: 12px; }
+.detail-label { font-size: 11px; }
+.stock-message { font-size: 12px; line-height: 1.45; }
+.whatsapp-link { font-size: 13px; }
+.cart-line__details > a { font-size: 15px; font-weight: 600; }
+.cart-line__details > span { font-size: 13px; line-height: 1.5; }
+.cart-line__details > strong, .cart-line__total { font-size: 14px; font-variant-numeric: tabular-nums; }
+.quantity-control span { font-size: 14px; }
+.text-button { font-size: 13px; }
+.cart-summary > div { font-size: 14px; line-height: 1.5; }
+.cart-summary__total { font-size: 16px; }
+.cart-line__total { font-weight: 600; }
+@media (max-width: 767px) {
+  .cart-line__details > a { font-size: 14px; }
+  .cart-line__details > span { font-size: 12px; }
+  .cart-line__details > strong, .cart-line__total { font-size: 13px; }
+  .cart-summary > div { font-size: 13px; }
+}
+
+/* The loader spells the preserved brand wordmark, so it uses the wordmark face. */
+.loading-brand-loader__wordmark { font-family: "Space Grotesk", "DM Sans", sans-serif; }

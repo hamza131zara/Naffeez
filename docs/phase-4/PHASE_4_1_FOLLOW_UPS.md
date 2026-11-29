@@ -90,3 +90,16 @@ The initial support API throttles use process-local in-memory counters. This is 
 ## Visual-cascade correction (2026-11-29)
 
 The first staging correction commit did not actually replace the original global stylesheet rules: its later CSS blob was rebuilt from the pre-correction file, which left the Light-mode layout tokens in the Dark-only block and retained the boxed hero and hero starfield. The follow-up correction explicitly replaces those original declarations, removes the hero starfield block, sets the shared typography/spacing rules at the end of the stylesheet, and adds regression tests in `tests/storefront-layout.test.mjs`. Do not treat the earlier green CI run as proof of visual correctness; review the latest Render Staging commit and test both themes at desktop, tablet and mobile widths.
+
+
+### Additional verified facts supported by the AI support assistant
+
+The chat endpoint can also use these optional **server-only** Render environment variables when the owner has confirmed the exact business details:
+
+- `NAFFEEZ_STORE_ADDRESS`
+- `NAFFEEZ_STORE_MAPS_URL`
+- `NAFFEEZ_STORE_HOURS`
+- `NAFFEEZ_DELIVERY_POLICY`
+- `NAFFEEZ_RETURNS_POLICY`
+
+Until these values are supplied, the assistant must say it does not have verified location/hours/policy information and direct customers to official support. The assistant also receives published active size/colour variants and their published availability, but it must not infer a personal fit recommendation from a size label alone.

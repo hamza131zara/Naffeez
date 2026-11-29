@@ -7,7 +7,11 @@ import { normalizeThemePreference } from "@/lib/theme-preference.mjs";
 function applyTheme(preference: "light" | "dark") {
   document.documentElement.dataset.theme = preference;
   document.documentElement.dataset.themePreference = preference;
-  window.localStorage.setItem("naffeez-theme", preference);
+  try {
+    window.localStorage.setItem("naffeez-theme", preference);
+  } catch {
+    // The visual theme still works when storage is unavailable; it just won't persist.
+  }
 }
 
 export function ThemeToggle() {
@@ -17,9 +21,15 @@ export function ThemeToggle() {
   useEffect(() => {
     // The head bootstrap applies the saved theme before first paint.
     // Read that resolved root state so Dark mode never flashes a Light switch.
+    let savedPreference: string | null = null;
+    try {
+      savedPreference = window.localStorage.getItem("naffeez-theme");
+    } catch {
+      // The pre-paint bootstrap already falls back to Light if storage is unavailable.
+    }
     const preference = document.documentElement.dataset.theme === "dark"
       ? "dark"
-      : normalizeThemePreference(window.localStorage.getItem("naffeez-theme"));
+      : normalizeThemePreference(savedPreference);
     if (inputRef.current) inputRef.current.checked = preference === "dark";
     document.documentElement.dataset.theme = preference;
     document.documentElement.dataset.themePreference = preference;
