@@ -51,6 +51,7 @@ export async function getPublishedJournalArticle(slug: string): Promise<JournalA
     .from("journal_articles")
     .select("id,title,slug,excerpt,body_markdown,category,cover_storage_path,cover_alt_text,author_name,is_featured,published_at")
     .eq("slug", slug)
+    .eq("deployment_environment", environment)
     .eq("status", "published")
     .not("published_at", "is", null)
     .maybeSingle();
