@@ -1,8 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export function AdminBootstrapPanel({ ownerEmail, configured }: { ownerEmail: string; configured: boolean }) {
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -16,7 +18,8 @@ export function AdminBootstrapPanel({ ownerEmail, configured }: { ownerEmail: st
       });
       const payload = await response.json() as { error?: string };
       if (!response.ok) throw new Error(payload.error || "The Super Admin setup could not be completed.");
-      window.location.assign("/admin");
+      router.replace("/admin");
+      router.refresh();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The bootstrap request failed.");
     } finally { setBusy(false); }
