@@ -173,8 +173,10 @@ export async function savePrivateStoreProfile(formData: FormData) {
   });
   if (!parsed.success) redirect("/admin/store-settings?error=profile");
   const admin = createSupabaseAdminClient();
-  const { error } = await admin.rpc("admin_upsert_private_store_setting", {
+  const environment = await getDeploymentEnvironment();
+  const { error } = await admin.rpc("admin_upsert_private_store_setting_for_environment", {
     p_actor_id: user.id,
+    p_environment: environment,
     p_key: "store_profile",
     p_value: parsed.data
   });
@@ -204,8 +206,10 @@ export async function savePrivateDeliveryPolicies(formData: FormData) {
   });
   if (!parsed.success) redirect("/admin/store-settings?error=policies");
   const admin = createSupabaseAdminClient();
-  const { error } = await admin.rpc("admin_upsert_private_store_setting", {
+  const environment = await getDeploymentEnvironment();
+  const { error } = await admin.rpc("admin_upsert_private_store_setting_for_environment", {
     p_actor_id: user.id,
+    p_environment: environment,
     p_key: "delivery_policies",
     p_value: parsed.data
   });
@@ -235,8 +239,10 @@ export async function savePrivatePaymentInstructions(formData: FormData) {
   });
   if (!parsed.success) redirect("/admin/store-settings?error=payments");
   const admin = createSupabaseAdminClient();
-  const { error } = await admin.rpc("admin_upsert_private_store_setting", {
+  const environment = await getDeploymentEnvironment();
+  const { error } = await admin.rpc("admin_upsert_private_store_setting_for_environment", {
     p_actor_id: user.id,
+    p_environment: environment,
     p_key: "payment_instructions",
     p_value: parsed.data
   });
