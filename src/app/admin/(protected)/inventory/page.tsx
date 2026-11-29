@@ -1,0 +1,90 @@
+import Link from "next/link";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { setInventoryLevel } from "./actions";
+
+export const metadata = { title: "Inventory" };
+
+export default async function AdminInventoryPage({ searchParams }: {
+  searchParams: Promise<{ error?: string; updated?: string; filter?: string }>;
+}) {
+  await requireAdminPermission("inventory.view");
+  const params = await searchParams;
+  const admin = createSupabaseAdminClient();
+  const { data: variants, error } = await admin.from("product_variants")
+    .select("id,sku,size_label,color_name,is_active,products!inner(id,title,slug,status),inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock,updated_at)")
+    .order("created_at", { ascending: false })
+    .limit(250);
+
+  const rows = (variants || []).map((variant) => {
+    const product = Array.isArray(variant.products) ? variant.products[0] : variant.products;
+    const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
+    const onHand = stock?.quantity_on_hand ?? 0;
+    const reserved = stock?.quantity_reserved ?? 0;
+    const threshold = stock?.low_stock_threshold ?? 0;
+    const available = onHand - reserved;
+    return { variant, product, stock, onHand, reserved, threshold, available };
+  }).filter((row) => row.product);
+  const lowStock = rows.filter((row) => row.available <= row.threshold && row.variant.is_active);
+  const noStock = rows.filter((row) => row.available <= 0 && row.variant.is_active);
+  const visibleRows = params.filter === "low"
+    ? rows.filter((row) => row.available <= row.threshold)
+    : params.filter === "out"
+      ? rows.filter((row) => row.available <= 0)
+      : rows;
+
+  return <div className="admin-content">
+    <header className="admin-page-heading">
+      <div><p className="eyebrow">WEBSITE CONTROL CENTER</p><h1>Inventory</h1>
+        <p>Adjust SKU-level stock and thresholds. Every adjustment is locked, recorded and audited.</p></div>
+      <span className="admin-role-pill">{rows.length} variants</span>
+    </header>
+
+    {params.error && <p className="auth-message auth-message--error" role="alert">
+      {params.error === "reserved"
+        ? "On-hand quantity cannot be lower than reserved units."
+        : "The inventory adjustment could not be completed. Check the quantity and reason."}
+    </p>}
+    {params.updated && <p className="auth-message auth-message--success" role="status">Inventory updated and movement recorded.</p>}
+    {error && <p className="auth-message auth-message--error" role="alert">Inventory could not be loaded. Check the database connection and try again.</p>}
+
+    <div className="admin-metric-grid">
+      <div><span>Active variants</span><strong>{rows.filter((row) => row.variant.is_active).length}</strong></div>
+      <div><span>Low stock</span><strong>{lowStock.length}</strong></div>
+      <div><span>Out of stock</span><strong>{noStock.length}</strong></div>
+    </div>
+
+    <nav className="admin-filter-tabs" aria-label="Inventory filters">
+      <Link className={!params.filter ? "is-active" : ""} href="/admin/inventory">All variants</Link>
+      <Link className={params.filter === "low" ? "is-active" : ""} href="/admin/inventory?filter=low">Low stock</Link>
+      <Link className={params.filter === "out" ? "is-active" : ""} href="/admin/inventory?filter=out">Out of stock</Link>
+    </nav>
+
+    <section className="admin-settings-panel">
+      <div className="admin-panel-heading"><div><p className="eyebrow">STOCK LEVELS</p><h2>{visibleRows.length} variant records</h2>
+        <p>Set the new total on-hand quantity, not a delta. The system calculates the movement.</p></div></div>
+      {visibleRows.length ? <div className="admin-inventory-list">
+        {visibleRows.map(({ variant, product, stock, onHand, reserved, threshold, available }) => <article className="admin-inventory-card" key={variant.id}>
+          <div className="admin-inventory-heading">
+            <div><Link href={"/admin/products/" + product.id}><strong>{product.title}</strong></Link>
+              <small>{variant.sku || "No SKU"} · {variant.size_label || "No size"} · {variant.color_name || "No colour"}</small></div>
+            <span className={"admin-status-pill " + (available > threshold ? "is-published" : "")}>{available <= 0 ? "Out of stock" : available <= threshold ? "Low stock" : "In stock"}</span>
+          </div>
+          <div className="admin-stock-metrics">
+            <span>On hand <strong>{onHand}</strong></span>
+            <span>Reserved <strong>{reserved}</strong></span>
+            <span>Available <strong>{available}</strong></span>
+            <span>Threshold <strong>{threshold}</strong></span>
+          </div>
+          <form action={setInventoryLevel} className="admin-form-grid admin-stock-form">
+            <input type="hidden" name="variantId" value={variant.id} />
+            <label className="admin-field"><span>New on-hand quantity</span><input name="quantityOnHand" type="number" min={reserved} max="1000000" step="1" required defaultValue={onHand} /></label>
+            <label className="admin-field"><span>Low-stock threshold</span><input name="lowStockThreshold" type="number" min="0" max="1000000" step="1" required defaultValue={threshold} /></label>
+            <label className="admin-field admin-field--wide"><span>Reason for adjustment</span><input name="reason" required minLength={3} maxLength={300} placeholder="e.g. New stock received, damaged item, count correction" /></label>
+            <button className="button button--secondary" type="submit">Save stock adjustment</button>
+          </form>
+        </article>)}
+      </div> : <div className="empty-state"><h2>No product variants found.</h2><p>Create a product and add its size/colour variants before adjusting inventory.</p><Link className="button button--secondary" href="/admin/products">Manage products</Link></div>}
+    </section>
+  </div>;
+}
