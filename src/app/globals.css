@@ -2005,40 +2005,186 @@ body:has(.auth-admin-context) .site-footer { display: none; }
 }
 
 
-/* Three-slide, poster-first homepage hero carousel */
+
+/* Homepage campaigns: one synchronized text + media slide, independent of legacy .hero styles. */
 .admin-campaign-manager > .admin-panel-heading { margin-bottom: 18px; }
 .admin-campaign-form { display: grid; gap: 18px; }
 .admin-campaign-slide { margin: 0; }
 .admin-campaign-slide > .admin-panel-heading h3 { margin: 0; font-family: "Plus Jakarta Sans", sans-serif; font-size: 19px; letter-spacing: -.03em; }
 .admin-campaign-publish { margin: 0; }
 .admin-campaign-publish .button { margin-top: 8px; }
-.hero__carousel-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-top: 30px; }
-.hero__carousel-arrow,
-.hero__carousel-play { min-width: 38px; min-height: 38px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 999px; background: transparent; color: var(--text); cursor: pointer; font-size: 12px; }
-.hero__carousel-arrow { font-size: 18px; line-height: 1; }
-.hero__carousel-play { min-width: 58px; font-size: 10px; font-weight: 650; }
-.hero__carousel-count { color: var(--text-muted); font-size: 10px; font-variant-numeric: tabular-nums; letter-spacing: .12em; }
-.hero__carousel-dots { display: flex; align-items: center; gap: 6px; margin-left: 4px; }
-.hero__carousel-dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: var(--border-strong); cursor: pointer; transition: width .2s ease, background .2s ease; }
-.hero__carousel-dot.is-active { width: 25px; background: var(--text); }
-.hero-carousel .hero__copy { animation: hero-campaign-enter .32s ease both; }
-.hero-carousel .hero__media { animation: hero-campaign-enter .42s ease both; }
-.hero__carousel-arrow:focus-visible,
-.hero__carousel-play:focus-visible,
-.hero__carousel-dot:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-@keyframes hero-campaign-enter {
+
+.campaign-carousel {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+.campaign-carousel__slide {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: clamp(560px, calc(100svh - 126px), 780px);
+  grid-template-columns: minmax(0, .42fr) minmax(0, .58fr);
+  align-items: stretch;
+  gap: 0;
+  animation: campaign-slide-enter .4s ease both;
+}
+.campaign-carousel__copy {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(30px, 5.8vw, 92px);
+}
+.campaign-carousel__copy h1 {
+  max-width: 720px;
+  margin: 0;
+  color: var(--text);
+  font-family: "Plus Jakarta Sans", "DM Sans", sans-serif;
+  font-size: clamp(42px, 5vw, 70px);
+  line-height: 1.04;
+  letter-spacing: -.055em;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.campaign-carousel__description {
+  max-width: 540px;
+  margin: 22px 0 28px;
+  color: var(--text-secondary);
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.7;
+}
+.campaign-carousel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.campaign-carousel__media {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface-soft);
+}
+.campaign-carousel__asset {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+.campaign-carousel__media-note {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  z-index: 2;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .14em;
+  text-shadow: 0 1px 8px rgba(0,0,0,.45);
+}
+.campaign-carousel__placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 9px;
+  padding: 28px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+.campaign-carousel__placeholder strong { color: var(--text); font-size: 13px; letter-spacing: .12em; }
+.campaign-carousel__placeholder span { max-width: 320px; font-size: 14px; line-height: 1.6; }
+.campaign-carousel__controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 30px;
+}
+.campaign-carousel__arrow,
+.campaign-carousel__play {
+  display: inline-flex;
+  min-width: 40px;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 12px;
+}
+.campaign-carousel__arrow { font-size: 18px; line-height: 1; }
+.campaign-carousel__play { min-width: 62px; font-size: 10px; font-weight: 700; }
+.campaign-carousel__count {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .12em;
+}
+.campaign-carousel__dots { display: flex; align-items: center; gap: 7px; margin-left: 4px; }
+.campaign-carousel__dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--border-strong);
+  cursor: pointer;
+  transition: width .2s ease, background .2s ease;
+}
+.campaign-carousel__dot.is-active { width: 25px; background: var(--text); }
+.campaign-carousel__arrow:focus-visible,
+.campaign-carousel__play:focus-visible,
+.campaign-carousel__dot:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+@keyframes campaign-slide-enter {
   from { opacity: .72; }
   to { opacity: 1; }
 }
+
+@media (max-width: 1100px) {
+  .campaign-carousel__copy { padding: 34px; }
+  .campaign-carousel__copy h1 { font-size: clamp(38px, 4.6vw, 58px); }
+}
 @media (max-width: 900px) {
-  .hero__carousel-controls { margin-top: 24px; }
+  .campaign-carousel__slide {
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .campaign-carousel__copy { padding: clamp(32px, 6vw, 64px) var(--page-gutter); }
+  .campaign-carousel__media {
+    width: 100%;
+    min-height: 0;
+    aspect-ratio: 16 / 10;
+  }
+  .campaign-carousel__controls { margin-top: 24px; }
 }
 @media (max-width: 680px) {
-  .hero__carousel-controls { gap: 7px; }
-  .hero__carousel-dots { margin-left: 2px; }
-  .hero__carousel-arrow, .hero__carousel-play { min-height: 36px; }
+  .campaign-carousel__copy { padding: 30px var(--page-gutter) 26px; }
+  .campaign-carousel__copy h1 { font-size: clamp(35px, 8.7vw, 52px); line-height: 1.08; }
+  .campaign-carousel__description { margin: 17px 0 22px; font-size: 15px; line-height: 1.6; }
+  .campaign-carousel__actions { width: 100%; flex-direction: column; gap: 9px; }
+  .campaign-carousel__actions .button { width: 100%; }
+  .campaign-carousel__media { aspect-ratio: 4 / 3; }
+  .campaign-carousel__controls { gap: 7px; margin-top: 23px; }
+  .campaign-carousel__arrow, .campaign-carousel__play { min-height: 38px; }
+  .campaign-carousel__dots { margin-left: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hero-carousel .hero__copy, .hero-carousel .hero__media { animation: none; }
-  .hero__carousel-dot { transition: none; }
+  .campaign-carousel__slide { animation: none; }
+  .campaign-carousel__dot { transition: none; }
 }
