@@ -326,7 +326,8 @@ export async function setProductVariantActive(formData: FormData) {
   const active = field(formData, "active") === "true";
   if (!uuidSchema.safeParse(variantId).success || !uuidSchema.safeParse(productId).success) redirect("/admin/products");
   const admin = createSupabaseAdminClient();
-  const { data: before } = await admin.from("product_variants").select("*").eq("id", variantId).eq("product_id", productId).maybeSingle();
+  const environment = await getDeploymentEnvironment();
+  const { data: before } = await admin.from("product_variants").select("*").eq("id", variantId).eq("product_id", productId).eq("deployment_environment", environment).maybeSingle();
   const { data, error } = await admin.from("product_variants").update({ is_active: active, updated_at: new Date().toISOString() })
     .eq("id", variantId).eq("product_id", productId).eq("deployment_environment", environment).select("id,is_active").single();
   if (error || !data) redirect("/admin/products/" + productId + "?error=variant-save");
