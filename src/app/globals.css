@@ -1962,3 +1962,44 @@ body:has(.auth-admin-context) .site-footer { display: none; }
   .journal-article-page__cover { aspect-ratio: 4 / 3; }
   .journal-article-page__body { font-size: 15px; }
 }
+
+
+/* Environment-aware Store Pages CMS */
+.admin-pages-table { margin-top: 18px; }
+.admin-settings-environment {
+  width: fit-content;
+  margin-top: 8px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text-secondary);
+  background: var(--surface-soft);
+  font-size: 11px;
+}
+.store-page { padding-bottom: 80px; }
+.store-page__body {
+  width: min(100%, 820px);
+  margin: 0 auto;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.store-page__body h2,
+.store-page__body h3 {
+  margin: 30px 0 11px;
+  color: var(--text);
+  font-family: "Plus Jakarta Sans", sans-serif;
+  line-height: 1.25;
+  letter-spacing: -.025em;
+}
+.store-page__body h2 { font-size: clamp(21px, 3vw, 28px); }
+.store-page__body h3 { font-size: 18px; }
+.store-page__body p { margin: 0 0 18px; }
+.store-page__body li { margin: 7px 0; padding-left: 3px; }
+.store-page__body ul,
+.store-page__body ol { margin: 0 0 20px; padding-left: 23px; }
+@media (max-width: 680px) {
+  .store-page__body { font-size: 14px; }
+  .store-page__body h2 { margin-top: 25px; }
+}
