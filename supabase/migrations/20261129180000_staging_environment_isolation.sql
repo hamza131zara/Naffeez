@@ -110,7 +110,7 @@ declare
   v_previous_quantity integer := 0;
   v_delta integer := 0;
 begin
-  if p_environment not in ('production', 'staging') then
+  if p_environment is null or p_environment not in ('production', 'staging') then
     raise exception 'Invalid deployment environment';
   end if;
 
