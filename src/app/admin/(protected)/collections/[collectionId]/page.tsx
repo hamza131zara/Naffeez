@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { addProductToCollection, removeProductFromCollection, updateCollection } from "../actions";
 
 export const metadata = { title: "Edit Collection" };
@@ -14,11 +15,12 @@ export default async function AdminCollectionDetailPage({ params, searchParams }
   const { collectionId } = await params;
   const messages = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(collectionId)) notFound();
+  const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const [{ data: collection }, { data: assigned }, { data: products }] = await Promise.all([
-    admin.from("collections").select("*").eq("id", collectionId).maybeSingle(),
-    admin.from("collection_products").select("product_id,sort_order,products(id,title,slug,status)").eq("collection_id", collectionId).order("sort_order", { ascending: true }),
-    admin.from("products").select("id,title,slug,status").order("title", { ascending: true }).limit(300)
+    admin.from("collections").select("*").eq("id", collectionId).eq("deployment_environment", environment).maybeSingle(),
+    admin.from("collection_products").select("product_id,sort_order,products(id,title,slug,status)").eq("collection_id", collectionId).eq("deployment_environment", environment).order("sort_order", { ascending: true }),
+    admin.from("products").select("id,title,slug,status").eq("deployment_environment", environment).order("title", { ascending: true }).limit(300)
   ]);
   if (!collection) notFound();
   const assignedIds = new Set((assigned || []).map((row) => row.product_id));
