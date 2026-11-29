@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 
 export type JournalArticle = {
   id: string;
@@ -25,11 +26,12 @@ function withCoverUrl(client: NonNullable<Awaited<ReturnType<typeof createSupaba
 }
 
 export async function getPublishedJournalArticles(limit = 24): Promise<JournalArticle[]> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return [];
   const { data, error } = await client
     .from("journal_articles")
     .select("id,title,slug,excerpt,body_markdown,category,cover_storage_path,cover_alt_text,author_name,is_featured,published_at")
+    .eq("deployment_environment", environment)
     .eq("status", "published")
     .not("published_at", "is", null)
     .order("is_featured", { ascending: false })
@@ -43,7 +45,7 @@ export async function getPublishedJournalArticles(limit = 24): Promise<JournalAr
 }
 
 export async function getPublishedJournalArticle(slug: string): Promise<JournalArticle | null> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return null;
   const { data, error } = await client
     .from("journal_articles")
