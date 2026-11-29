@@ -49,6 +49,7 @@ Create an Admin > Store Settings area backed by the private `store_settings` tab
 
 Owner-editable fields (blank/unpublished until saved):
 - Store display name and support email/phone/WhatsApp.
+- Initial support WhatsApp supplied by the owner: `03716499220` (international link target: `https://wa.me/923716499220`); prefill it in Store Settings and use it on the public Contact page.
 - Physical address, map/directions URL and opening hours.
 - Delivery coverage areas, fee rules, estimated delivery text and free-delivery threshold (only when the owner supplies values).
 - Shipping, cancellation, exchange and returns policy text.
