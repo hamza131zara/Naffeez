@@ -1,0 +1,57 @@
+# Naffeez — Phase 4.1 follow-up requirements
+
+**Status:** Staging implementation slice; commerce/invoice workflows remain gated by database and owner decisions.
+
+## Implemented in this branch
+
+- Shared storefront icons are inline SVGs; the existing NAFFEEZ wordmark markup is preserved.
+- Light mode is the first-visit default. Customers can still select Dark or System.
+- Header typography and spacing use a Jost-led sans-serif system inspired by the clean menswear typography in the Blackenwhite reference. The exact configured font on that site is not reliably exposed in its public page, so this is a visual direction rather than a claim that the same font file was copied.
+- Shop, Collections and New Arrivals have separate route experiences.
+- The search link focuses and selects the shop search field on arrival.
+- The contact page has a validated support form delivered through the server-side Resend API adapter when its credentials are configured.
+- A Groq-powered support chat uses a server-side key and published catalog context only. It must not invent fabric composition, pricing, stock, delivery, directions, or policies.
+
+## Required deployment configuration
+
+- GROQ_API_KEY: server-side Groq API key.
+- GROQ_MODEL: optional model override; default is openai/gpt-oss-20b.
+- RESEND_API_KEY: server-side Resend API key.
+- RESEND_FROM_EMAIL: sender address from a domain verified in Resend.
+- SUPPORT_INBOX_EMAIL: support destination; defaults to naffeezofficial@gmail.com.
+
+Never expose these secrets through NEXT_PUBLIC_* variables. Groq has model-specific account rate limits and paid tiers; do not assume that the API is unlimited or free for production usage. Verify available free-tier access and current limits in your Groq console. The contact form remains visible but returns a setup message until Resend credentials and a verified sender are configured.
+
+## Invoice printing and QR receipt submission — not implemented yet
+
+The current repository has no orders or payments tables, no customer/order authorization flow, and no invoice route or invoice generator. The checkout page explicitly remains a setup placeholder. The existing catalog migration intentionally creates catalog tables only. Therefore this branch does not pretend that invoice printing or QR receipt submission is already functional.
+
+Implement these in a separate, security-reviewed commerce/database phase after orders, payments and customer/admin authorization are approved.
+
+### Invoice requirements
+
+1. Build an immutable invoice snapshot from the committed order snapshot; do not recalculate an old invoice from current product prices.
+2. Provide customer-authorized invoice access and role-checked admin access.
+3. Provide print presets for A4 and 80 mm receipt paper, plus an on-screen scale/layout control.
+4. Use print CSS (@page and @media print) for the selected preset and hide site navigation/actions while printing.
+5. Let customer/admin adjust scaling and use the browser print dialog's available paper-size settings. Browser and printer capabilities vary, so the app cannot guarantee arbitrary physical dimensions.
+
+### QR receipt submission requirements
+
+1. Create payment records and a private payment-proof storage bucket.
+2. Verify customer ownership or a secure guest-order capability before accepting a receipt.
+3. Validate file type, size and order/payment state on the server; never trust filename or client-supplied order totals.
+4. Store the receipt privately and preserve the customer message with a timestamp.
+5. Send an idempotent admin notification email containing the order reference, customer message and secure short-lived receipt link (or a policy-approved attachment).
+6. Notify the authorized admin queue in-app when that system exists.
+7. Uploading proof must set payment state to verification-pending, never paid. Only an authorized admin can verify actual receipt and mark it paid.
+8. Keep a review/audit trail for accepted, rejected and replaced proofs.
+
+### Dependencies and owner decisions
+
+- Customer identity / guest-order lookup and admin role provisioning.
+- Order/payment schema, order confirmation, idempotency and stock reservation.
+- Approved QR payment instructions and proof-submission policy.
+- Resend sender-domain verification and final support inbox.
+- Invoice seller/legal/tax fields and approved invoice numbering policy.
+- Receipt file limits, allowed types, retention period and admin review rules.

@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { StoreIcon } from "./store-icon";
 
 type ThemePreference = "light" | "dark" | "system";
-
-const ORDER: ThemePreference[] = ["system", "light", "dark"];
+const ORDER: ThemePreference[] = ["light", "dark", "system"];
 
 function getPreference(): ThemePreference {
   const value = window.localStorage.getItem("naffeez-theme");
-  return value === "light" || value === "dark" ? value : "system";
+  return value === "dark" || value === "system" ? value : "light";
 }
 
 function applyTheme(preference: ThemePreference) {
@@ -20,7 +20,7 @@ function applyTheme(preference: ThemePreference) {
 }
 
 export function ThemeToggle() {
-  const [preference, setPreference] = useState<ThemePreference>("system");
+  const [preference, setPreference] = useState<ThemePreference>("light");
 
   useEffect(() => {
     let active = true;
@@ -29,15 +29,12 @@ export function ThemeToggle() {
       if (getPreference() === "system") applyTheme("system");
     };
 
-    async function hydratePreference() {
-      await Promise.resolve();
-      if (!active) return;
-      const initial = getPreference();
+    const initial = getPreference();
+    if (active) {
       setPreference(initial);
       applyTheme(initial);
     }
 
-    void hydratePreference();
     media.addEventListener("change", onSystemChange);
     return () => {
       active = false;
@@ -52,6 +49,8 @@ export function ThemeToggle() {
     applyTheme(next);
   }
 
+  const icon = preference === "dark" ? "moon" : preference === "light" ? "sun" : "monitor";
+
   return (
     <button
       className="theme-toggle"
@@ -60,8 +59,8 @@ export function ThemeToggle() {
       aria-label={"Theme preference: " + preference + ". Activate to change theme."}
       title={"Theme: " + preference}
     >
-      <span aria-hidden="true">{preference === "dark" ? "◐" : preference === "light" ? "☼" : "◑"}</span>
-      <span className="theme-toggle__label">{preference}</span>
+      <StoreIcon name={icon} size={16} />
+      <span className="theme-toggle__label">{preference === "system" ? "System" : preference === "dark" ? "Dark" : "Light"}</span>
     </button>
   );
 }
