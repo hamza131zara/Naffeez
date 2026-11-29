@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StoreIcon } from "@/components/store-icon";
 
 export type HeroCampaignSlide = {
@@ -29,6 +29,8 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [motionOverride, setMotionOverride] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [pageHidden, setPageHidden] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const activeSlide = slides[activeIndex] ?? slides[0];
   const isPaused = manualPaused || hoverPaused || focusPaused || (prefersReducedMotion && !motionOverride);
@@ -52,6 +54,23 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
   }, [activeIndex]);
 
   useEffect(() => {
+    const updateVisibility = () => setPageHidden(document.visibilityState === "hidden");
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => document.removeEventListener("visibilitychange", updateVisibility);
+  }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (isPaused || pageHidden || prefersReducedMotion) {
+      video.pause();
+      return;
+    }
+    void video.play().catch(() => undefined);
+  }, [activeIndex, isPaused, pageHidden, prefersReducedMotion, videoFailed]);
+
+  useEffect(() => {
     if (slides.length < 2 || isPaused) return;
     const interval = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % slides.length);
@@ -66,14 +85,11 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
   }
 
   function togglePlayback() {
-    if (isPaused) {
-      setManualPaused(false);
-      if (prefersReducedMotion) setMotionOverride(true);
-    } else {
-      setManualPaused(true);
-      setMotionOverride(false);
-    }
+    setManualPaused((paused) => !paused);
+    if (prefersReducedMotion) setMotionOverride((override) => !override);
   }
+
+  const manualPlaybackPaused = manualPaused || (prefersReducedMotion && !motionOverride);
 
   if (!activeSlide) return null;
 
@@ -116,11 +132,11 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
             <button
               type="button"
               className="hero__carousel-play"
-              aria-label={isPaused ? "Play automatic campaign rotation" : "Pause automatic campaign rotation"}
-              aria-pressed={!isPaused}
+              aria-label={manualPlaybackPaused ? "Play automatic campaign rotation" : "Pause automatic campaign rotation"}
+              aria-pressed={!manualPlaybackPaused}
               onClick={togglePlayback}
             >
-              {isPaused ? "Play" : "Pause"}
+              {manualPlaybackPaused ? "Play" : "Pause"}
             </button>
             <div className="hero__carousel-dots" aria-label="Choose campaign">
               {slides.map((slide, index) => (
@@ -141,6 +157,7 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
       <div className="hero__media" key={activeSlide.id}>
         {activeSlide.videoUrl && !videoFailed ? (
           <video
+            ref={videoRef}
             className="hero__media-asset"
             autoPlay
             muted

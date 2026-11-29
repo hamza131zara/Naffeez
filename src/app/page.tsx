@@ -13,6 +13,7 @@ export default async function HomePage() {
   const [catalog, campaign, sections, journalArticles] = await Promise.all([
     getPublishedProducts({ limit: 8 }),
     getPublishedStorefrontContent("homepage_campaign", {
+      slides: [] as unknown[],
       eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
       headline: "Modern layers.\nTimeless style.",
       subheading: "A considered edit of everyday menswear — from casual layers to tailored essentials.",
