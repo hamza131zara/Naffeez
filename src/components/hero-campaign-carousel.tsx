@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FocusEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StoreIcon } from "@/components/store-icon";
 
 export type HeroCampaignSlide = {
@@ -25,115 +25,50 @@ const IMAGE_SLIDE_DURATION_MS = 9000;
 
 export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }) {
   const [activeIndex, setActiveIndex] = useState(0);
-  const [manualPaused, setManualPaused] = useState(false);
-  const [hoverPaused, setHoverPaused] = useState(false);
-  const [focusPaused, setFocusPaused] = useState(false);
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-  const [motionOverride, setMotionOverride] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [failedVideoId, setFailedVideoId] = useState<string | null>(null);
-  const [pageHidden, setPageHidden] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const pendingVideoAdvance = useRef(false);
 
   const activeSlide = slides[activeIndex] ?? slides[0];
-  const reducedMotionPause = prefersReducedMotion && !motionOverride;
-  const rotationPaused = manualPaused || hoverPaused || focusPaused || reducedMotionPause;
-  const videoPaused = manualPaused || pageHidden || reducedMotionPause;
   const videoFailed = activeSlide ? failedVideoId === activeSlide.id : false;
   const poster = activeSlide ? activeSlide.posterUrl || activeSlide.imageUrl : null;
-  const manualPlaybackPaused = manualPaused || reducedMotionPause;
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const updatePreference = () => {
-      setPrefersReducedMotion(mediaQuery.matches);
-      if (mediaQuery.matches) {
-        setMotionOverride(false);
-        setManualPaused(true);
-      }
-    };
-    updatePreference();
-    mediaQuery.addEventListener?.("change", updatePreference);
-    return () => mediaQuery.removeEventListener?.("change", updatePreference);
-  }, []);
-
-  useEffect(() => {
-    const updateVisibility = () => setPageHidden(document.visibilityState === "hidden");
-    updateVisibility();
-    document.addEventListener("visibilitychange", updateVisibility);
-    return () => document.removeEventListener("visibilitychange", updateVisibility);
-  }, []);
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !activeSlide?.videoUrl || videoFailed) return;
-    if (videoPaused) {
+
+    if (paused) {
       video.pause();
       return;
     }
+
+    // Muted, inline video autoplays on supported browsers. If playback is rejected,
+    // use the poster/image fallback instead of leaving the campaign stuck.
     void video.play().catch(() => setFailedVideoId(activeSlide.id));
-  }, [activeSlide?.id, activeSlide?.videoUrl, videoFailed, videoPaused]);
+  }, [activeSlide?.id, activeSlide?.videoUrl, paused, videoFailed]);
 
   useEffect(() => {
-    if (!activeSlide || slides.length < 2 || rotationPaused) return;
+    if (!activeSlide || slides.length < 2 || paused) return;
     if (activeSlide.videoUrl && !videoFailed) return;
 
     const timeout = window.setTimeout(() => {
-      pendingVideoAdvance.current = false;
       setActiveIndex((current) => (current + 1) % slides.length);
     }, IMAGE_SLIDE_DURATION_MS);
 
     return () => window.clearTimeout(timeout);
-  }, [activeIndex, activeSlide?.id, activeSlide?.videoUrl, rotationPaused, slides.length, videoFailed]);
+  }, [activeIndex, activeSlide?.id, activeSlide?.videoUrl, paused, slides.length, videoFailed]);
 
   function advanceToNext() {
-    pendingVideoAdvance.current = false;
     setActiveIndex((current) => (current + 1) % slides.length);
   }
 
-  function handleVideoEnded() {
-    if (rotationPaused) {
-      pendingVideoAdvance.current = true;
-      return;
-    }
-    advanceToNext();
-  }
-
-  function handleMouseLeave() {
-    setHoverPaused(false);
-    if (pendingVideoAdvance.current && !focusPaused && !manualPaused && !reducedMotionPause) {
-      advanceToNext();
-    }
-  }
-
-  function handleBlur(event: FocusEvent<HTMLElement>) {
-    const nextTarget = event.relatedTarget as Node | null;
-    if (nextTarget && event.currentTarget.contains(nextTarget)) return;
-
-    setFocusPaused(false);
-    if (pendingVideoAdvance.current && !hoverPaused && !manualPaused && !reducedMotionPause) {
-      advanceToNext();
-    }
-  }
-
   function moveTo(index: number) {
-    pendingVideoAdvance.current = false;
+    // Manual navigation changes the slide but does not stop autoplay.
     setActiveIndex((index + slides.length) % slides.length);
-    setManualPaused(true);
-    setMotionOverride(false);
   }
 
   function togglePlayback() {
-    if (manualPlaybackPaused) {
-      setManualPaused(false);
-      if (prefersReducedMotion) setMotionOverride(true);
-      setHoverPaused(false);
-      setFocusPaused(false);
-      if (pendingVideoAdvance.current) advanceToNext();
-      return;
-    }
-    setManualPaused(true);
-    setMotionOverride(false);
+    setPaused((current) => !current);
   }
 
   if (!activeSlide) return null;
@@ -143,10 +78,6 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
       className="campaign-carousel"
       aria-label="Naffeez campaign carousel"
       aria-roledescription="carousel"
-      onMouseEnter={() => setHoverPaused(true)}
-      onMouseLeave={handleMouseLeave}
-      onFocusCapture={() => setFocusPaused(true)}
-      onBlurCapture={handleBlur}
     >
       <div className="campaign-carousel__slide" key={activeSlide.id}>
         <div className="campaign-carousel__copy">
@@ -177,11 +108,11 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
               <button
                 type="button"
                 className="campaign-carousel__play"
-                aria-label={manualPlaybackPaused ? "Play automatic campaign rotation" : "Pause automatic campaign rotation"}
-                aria-pressed={!manualPlaybackPaused}
+                aria-label={paused ? "Play campaign carousel" : "Pause campaign carousel"}
+                aria-pressed={!paused}
                 onClick={togglePlayback}
               >
-                {manualPlaybackPaused ? "Play" : "Pause"}
+                {paused ? "Play" : "Pause"}
               </button>
               <div className="campaign-carousel__dots" aria-label="Choose campaign">
                 {slides.map((slide, index) => (
@@ -207,10 +138,10 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
               autoPlay
               muted
               playsInline
-              preload="metadata"
+              preload="auto"
               poster={poster || undefined}
               aria-label={activeSlide.mediaAlt}
-              onEnded={handleVideoEnded}
+              onEnded={advanceToNext}
               onError={() => setFailedVideoId(activeSlide.id)}
             >
               <source src={activeSlide.videoUrl} />
@@ -228,7 +159,7 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
           ) : (
             <div className="campaign-carousel__placeholder">
               <strong>YOUR CAMPAIGN MEDIA</strong>
-              <span>Add an image, or a muted video with a poster, in Admin → Store Settings.</span>
+              <span>Add an image, or a direct MP4/WebM video file, in Admin → Store Settings.</span>
             </div>
           )}
           {activeSlide.mediaNote && <span className="campaign-carousel__media-note">{activeSlide.mediaNote}</span>}

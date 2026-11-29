@@ -38,3 +38,16 @@ export function safePublicHttpsUrl(value: unknown): string | null {
     return null;
   }
 }
+
+
+export function safePublicVideoUrl(value: unknown): string | null {
+  const url = safePublicHttpsUrl(value);
+  if (!url) return null;
+
+  try {
+    const path = new URL(url).pathname.toLowerCase();
+    return path.endsWith(".mp4") || path.endsWith(".webm") ? url : null;
+  } catch {
+    return null;
+  }
+}

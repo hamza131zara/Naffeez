@@ -2029,7 +2029,7 @@ body:has(.auth-admin-context) .site-footer { display: none; }
   grid-template-columns: minmax(0, .42fr) minmax(0, .58fr);
   align-items: stretch;
   gap: 0;
-  animation: campaign-slide-enter .4s ease both;
+  animation: campaign-slide-enter .55s cubic-bezier(.22,.61,.36,1) both;
 }
 .campaign-carousel__copy {
   display: flex;
@@ -2152,8 +2152,8 @@ body:has(.auth-admin-context) .site-footer { display: none; }
   outline-offset: 3px;
 }
 @keyframes campaign-slide-enter {
-  from { opacity: .72; }
-  to { opacity: 1; }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @media (max-width: 1100px) {

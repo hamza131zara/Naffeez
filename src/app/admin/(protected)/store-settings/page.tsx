@@ -164,7 +164,7 @@ function HeroCampaignEditor({ campaign, index }: { campaign: HeroCampaignDraft; 
         <TextField label="Primary internal link" name={prefix + "primary_cta_href"} defaultValue={campaign.primary_cta_href} help="Use a Naffeez path such as /shop or /collections." />
         <TextField label="Secondary button label" name={prefix + "secondary_cta_label"} defaultValue={campaign.secondary_cta_label} />
         <TextField label="Secondary internal link" name={prefix + "secondary_cta_href"} defaultValue={campaign.secondary_cta_href} />
-        <TextField label="Hero video URL (direct MP4/WebM file)" name={prefix + "hero_video_url"} type="url" defaultValue={campaign.hero_video_url} help="Use a direct .mp4 or .webm file URL, not a Pexels/Pixabay webpage." />
+        <TextField label="Hero video URL (direct MP4/WebM file)" name={prefix + "hero_video_url"} type="url" defaultValue={campaign.hero_video_url} help="Required format: direct HTTPS file URL ending in .mp4 or .webm. Pexels/Pixabay preview pages are not playable video files; download the MP4 and host the file." />
         <TextField label="Hero image URL" name={prefix + "hero_image_url"} type="url" defaultValue={campaign.hero_image_url} help="Used as the still-image campaign or as a video fallback." />
         <TextField label="Video poster URL" name={prefix + "hero_poster_url"} type="url" defaultValue={campaign.hero_poster_url} help="Required when a video is used and no hero image is provided." />
         <TextField label="Media alt text" name={prefix + "hero_media_alt"} defaultValue={campaign.hero_media_alt} />
@@ -238,7 +238,7 @@ export default async function StoreSettingsPage({ searchParams }: {
     </header>
 
     {params.updated && <p className="auth-message auth-message--success" role="status">Settings saved successfully ({params.updated}).</p>}
-    {params.error && <p className="auth-message auth-message--error" role="alert">{params.error === "campaign-media" ? "Every enabled campaign needs a hero image or video URL." : params.error === "campaign-poster" ? "Every video campaign needs a poster image or a hero image fallback." : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}</p>}
+    {params.error && <p className="auth-message auth-message--error" role="alert">{params.error === "campaign-media" ? "Every enabled campaign needs a hero image or video URL." : params.error === "campaign-poster" ? "Every video campaign needs a poster image or a hero image fallback." : params.error === "campaign-video-url" ? "Hero video URL must be a direct MP4 or WebM file URL. Pexels/Pixabay webpage links will not play; download the video file and host the MP4 first." : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}</p>}
 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading">

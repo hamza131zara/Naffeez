@@ -12,6 +12,16 @@ const optionalHttpsUrl = z.string().trim().max(2048).refine((value) => {
   if (!value) return true;
   try { return new URL(value).protocol === "https:"; } catch { return false; }
 }, "Use a valid HTTPS URL or leave this field empty.");
+
+const optionalDirectVideoUrl = optionalHttpsUrl.refine((value) => {
+  if (!value) return true;
+  try {
+    const path = new URL(value).pathname.toLowerCase();
+    return path.endsWith(".mp4") || path.endsWith(".webm");
+  } catch {
+    return false;
+  }
+}, "Use a direct HTTPS video file ending in .mp4 or .webm. A Pexels/Pixabay webpage URL cannot play in the hero.");
 const internalPath = z.string().trim().max(160).refine((value) => value.startsWith("/") && !value.startsWith("//"), "Use a path within the Naffeez website.");
 
 function text(formData: FormData, key: string) {
@@ -80,7 +90,7 @@ const campaignSlideSchema = z.object({
   primary_cta_href: internalPath,
   secondary_cta_label: z.string().trim().max(40),
   secondary_cta_href: internalPath,
-  hero_video_url: optionalHttpsUrl,
+  hero_video_url: optionalDirectVideoUrl,
   hero_image_url: optionalHttpsUrl,
   hero_poster_url: optionalHttpsUrl,
   hero_media_alt: z.string().trim().max(240),
@@ -110,7 +120,10 @@ export async function saveHomepageCampaign(formData: FormData) {
   });
 
   const parsed = z.array(campaignSlideSchema).length(3).safeParse(slides);
-  if (!parsed.success) redirect("/admin/store-settings?error=campaign");
+  if (!parsed.success) {
+    const invalidVideoUrl = parsed.error.issues.some((issue) => issue.path[issue.path.length - 1] === "hero_video_url");
+    redirect(invalidVideoUrl ? "/admin/store-settings?error=campaign-video-url" : "/admin/store-settings?error=campaign");
+  }
 
   const enabledSlides = parsed.data.filter((slide) => slide.enabled);
   if (enabledSlides.length === 0 || enabledSlides.some((slide) => !slide.hero_video_url && !slide.hero_image_url && !slide.hero_poster_url)) {

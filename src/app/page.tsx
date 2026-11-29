@@ -5,7 +5,7 @@ import { ProductGrid } from "@/components/product-grid";
 import { getPublishedProducts } from "@/lib/catalog/queries";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { StoreIcon } from "@/components/store-icon";
-import { getPublishedStorefrontContent, safePublicHttpsUrl } from "@/lib/storefront/content";
+import { getPublishedStorefrontContent, safePublicHttpsUrl, safePublicVideoUrl } from "@/lib/storefront/content";
 import { getPublishedJournalArticles } from "@/lib/journal/queries";
 import { HeroCampaignCarousel, type HeroCampaignSlide } from "@/components/hero-campaign-carousel";
 
@@ -47,7 +47,7 @@ export default async function HomePage() {
     // Repair the single-line value stored by the previous input control.
     if (index === 0 && headline === "Modern layers.Timeless style.") headline = "Modern layers.\nTimeless style.";
     const lines = headline.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).slice(0, 2);
-    const videoUrl = safePublicHttpsUrl(slide.hero_video_url);
+    const videoUrl = safePublicVideoUrl(slide.hero_video_url);
     const imageUrl = safePublicHttpsUrl(slide.hero_image_url);
     const posterUrl = safePublicHttpsUrl(slide.hero_poster_url);
     if (!videoUrl && !imageUrl && !posterUrl) return [];
@@ -81,7 +81,7 @@ export default async function HomePage() {
     primaryHref: "/shop",
     secondaryLabel: "Discover Naffeez",
     secondaryHref: "/about",
-    videoUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_VIDEO_URL),
+    videoUrl: safePublicVideoUrl(process.env.NEXT_PUBLIC_HERO_VIDEO_URL),
     imageUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_IMAGE_URL),
     posterUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_POSTER_URL),
     mediaAlt: "Naffeez seasonal menswear campaign",
