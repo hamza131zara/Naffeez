@@ -235,6 +235,7 @@ Invoices and dispatch are functions under Orders/Payments, not additional top-le
 - Initial roles: `super_admin`, `admin`, `fulfillment`, `content_manager`.
 - Only Super Admin can manage roles, invite/revoke staff and change critical store/payment settings. No staff role may demote, remove or replace the Super Admin.
 - The owner's email is a deployment-time value. Code and schema can be built before the email is supplied, but activation of the first Super Admin requires it.
+- Owner-confirmed bootstrap email: `naffeezofficial@gmail.com`. Configure it as the Render server environment variable `NAFFEEZ_SUPER_ADMIN_EMAIL`; do not hardcode it or expose the Supabase secret key.
 
 ## 3. Customer accounts: mandatory before checkout
 
