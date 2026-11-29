@@ -15,9 +15,7 @@ export default async function sizeGuidePage() {
   const page = await getPublishedStorePage("size-guide");
   if (page) return <StorePageRenderer page={page} eyebrow="SIZE GUIDE" />;
   return (
-    import Link from "next/link";
-
-<div className="container page-section--compact">
+    <div className="container page-section--compact">
   <div className="empty-state">
     <p className="eyebrow">SIZE GUIDE</p>
     <h1>Find your fit.</h1>
