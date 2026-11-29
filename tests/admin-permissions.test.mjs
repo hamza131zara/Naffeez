@@ -7,18 +7,18 @@ const permissions = readFileSync(new URL("../src/lib/supabase/permissions.ts", i
 test("staff permission policy gives Super Admin critical settings and staff controls", () => {
   assert.match(permissions, /super_admin: \[[\s\S]*?"payments\.settings"[\s\S]*?"staff\.manage"/);
   assert.match(permissions, /admin: \[[\s\S]*?"payments\.review"/);
-  assert.doesNotMatch(permissions.slice(permissions.indexOf("admin: ["), permissions.indexOf("fulfillment: [")), /"payments\.settings"|"staff\.manage"/);
+  assert.doesNotMatch(permissions.slice(permissions.indexOf("\n  admin: ["), permissions.indexOf("\n  fulfillment: [")), /"payments\.settings"|"staff\.manage"/);
 });
 
 test("fulfillment staff can dispatch orders without payment settings or staff management", () => {
-  const fulfillment = permissions.slice(permissions.indexOf("fulfillment: ["), permissions.indexOf("content_manager: ["));
+  const fulfillment = permissions.slice(permissions.indexOf("\n  fulfillment: ["), permissions.indexOf("\n  content_manager: ["));
   assert.match(fulfillment, /"orders\.fulfill"/);
   assert.match(fulfillment, /"dispatch\.manage"/);
   assert.doesNotMatch(fulfillment, /"payments\.settings"|"payments\.review"|"staff\.manage"/);
 });
 
 test("content managers do not receive payment, customer or staff-management permissions", () => {
-  const content = permissions.slice(permissions.indexOf("content_manager: ["));
+  const content = permissions.slice(permissions.indexOf("\n  content_manager: ["));
   assert.match(content, /"journal\.manage"/);
   assert.match(content, /"collections\.manage"/);
   assert.doesNotMatch(content, /"payments\.settings"|"payments\.review"|"staff\.manage"|"customers\.manage"/);
