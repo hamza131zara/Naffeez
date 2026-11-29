@@ -264,7 +264,7 @@ export default async function StoreSettingsPage({ searchParams }: {
         {heroCampaigns.map((slide, index) => <HeroCampaignEditor key={index} campaign={slide} index={index} />)}
         <div className="admin-settings-panel admin-campaign-publish">
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_campaign?.is_published ?? true} /> Publish the enabled campaign slides</label>
-          <p className="form-note">The homepage rotates through enabled slides. Only the active slide's video is loaded; every video is muted and loops without sound.</p>
+          <p className="form-note">The homepage rotates through enabled slides. Only the active slide video is loaded; every video is muted and loops without sound.</p>
           <button className="button button--primary" type="submit">Save homepage campaigns</button>
         </div>
       </form>
