@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 
 const optionalHttpsUrl = z.string().trim().max(2048).refine((value) => {
   if (!value) return true;
@@ -27,18 +28,21 @@ async function savePublicContent(
   published: boolean
 ) {
   const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("storefront_content")
     .select("value_json,is_published")
     .eq("key", key)
+    .eq("deployment_environment", environment)
     .maybeSingle();
 
   const { error } = await admin.from("storefront_content").upsert({
     key,
+    deployment_environment: environment,
     value_json: value,
     is_published: published,
     updated_by: actorId,
     updated_at: new Date().toISOString()
-  }, { onConflict: "key" });
+  }, { onConflict: "key,deployment_environment" });
   if (error) throw new Error("The storefront setting could not be saved.");
 
   await recordAdminAudit({
