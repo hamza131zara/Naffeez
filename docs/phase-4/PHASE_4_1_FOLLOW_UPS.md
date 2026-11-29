@@ -85,3 +85,8 @@ The initial support API throttles use process-local in-memory counters. This is 
 - Light-theme width tokens are defined on the root element and shared by both themes. The day/night toggle restores its checked state before paint and suppresses a false state transition during hydration/page remounts.
 - Blank catalogue searches are prevented by native required-field validation; they do not navigate to an empty `?q=` route.
 - Footer navigation underlines are positioned at the bottom edge of each actual link, and the support button foreground uses the appropriate theme contrast.
+
+
+## Visual-cascade correction (2026-11-29)
+
+The first staging correction commit did not actually replace the original global stylesheet rules: its later CSS blob was rebuilt from the pre-correction file, which left the Light-mode layout tokens in the Dark-only block and retained the boxed hero and hero starfield. The follow-up correction explicitly replaces those original declarations, removes the hero starfield block, sets the shared typography/spacing rules at the end of the stylesheet, and adds regression tests in `tests/storefront-layout.test.mjs`. Do not treat the earlier green CI run as proof of visual correctness; review the latest Render Staging commit and test both themes at desktop, tablet and mobile widths.

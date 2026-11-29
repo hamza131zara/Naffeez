@@ -15,9 +15,14 @@ export function ThemeToggle() {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const preference = normalizeThemePreference(window.localStorage.getItem("naffeez-theme"));
+    // The head bootstrap applies the saved theme before first paint.
+    // Read that resolved root state so Dark mode never flashes a Light switch.
+    const preference = document.documentElement.dataset.theme === "dark"
+      ? "dark"
+      : normalizeThemePreference(window.localStorage.getItem("naffeez-theme"));
     if (inputRef.current) inputRef.current.checked = preference === "dark";
-    applyTheme(preference);
+    document.documentElement.dataset.theme = preference;
+    document.documentElement.dataset.themePreference = preference;
     wrapperRef.current?.setAttribute("data-ready", "true");
   }, []);
 
@@ -34,7 +39,7 @@ export function ThemeToggle() {
         type="checkbox"
         defaultChecked={false}
         onChange={onThemeChange}
-        aria-label="Enable dark mode"
+        aria-label="Toggle day and night mode"
       />
       <label className="theme-toggle__track" htmlFor="naffeez-theme-toggle">
         <span className="theme-toggle__thumb" aria-hidden="true">
