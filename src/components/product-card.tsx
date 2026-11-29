@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { Product } from "@/lib/catalog/types";
 import { formatPKR } from "@/lib/format";
+import { StoreIcon } from "@/components/store-icon";
 
 type Props = { product: Product };
 
@@ -76,13 +77,13 @@ export function ProductCard({ product }: Props) {
               <span className="image-empty"><span>NAFFEEZ</span><small>Product photography will appear here</small></span>
             )}
           </Link>
-          <button className={"icon-action product-card__wishlist " + (saved ? "is-active" : "")} type="button" onClick={() => toggleList("naffeez-wishlist", saved, setSaved)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}>♡</button>
+          <button className={"icon-action product-card__wishlist " + (saved ? "is-active" : "")} type="button" onClick={() => toggleList("naffeez-wishlist", saved, setSaved)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}><StoreIcon name="heart" size={18} /></button>
           <div className="product-card__hover-actions">
-            <button type="button" className="icon-action" onClick={() => toggleList("naffeez-wishlist", saved, setSaved)} aria-label="Toggle wishlist" aria-pressed={saved}>♡</button>
-            <button type="button" className="icon-action" onClick={() => toggleList("naffeez-compare", compared, setCompared, 4)} aria-label="Toggle compare" aria-pressed={compared}>⇄</button>
-            <button type="button" className="icon-action" onClick={() => setQuickView(true)} aria-label={"Quick view " + product.title}>⌕</button>
+            <button type="button" className="icon-action" onClick={() => toggleList("naffeez-wishlist", saved, setSaved)} aria-label="Toggle wishlist" aria-pressed={saved}><StoreIcon name="heart" size={17} /></button>
+            <button type="button" className="icon-action" onClick={() => toggleList("naffeez-compare", compared, setCompared, 4)} aria-label="Toggle compare" aria-pressed={compared}><StoreIcon name="arrow-left-right" size={17} /></button>
+            <button type="button" className="icon-action" onClick={() => setQuickView(true)} aria-label={"Quick view " + product.title}><StoreIcon name="eye" size={17} /></button>
           </div>
-          <Link className="product-card__select" href={"/products/" + product.slug}>Select options <span aria-hidden="true">→</span></Link>
+          <Link className="product-card__select" href={"/products/" + product.slug}>Select options <StoreIcon name="arrow-right" size={15} /></Link>
           {product.variants.length > 0 && product.variants.every((variant) => !variant.isActive || variant.isInStock === false) && (
             <span className="stock-badge">Sold out</span>
           )}
@@ -96,7 +97,7 @@ export function ProductCard({ product }: Props) {
       {quickView && (
         <div className="dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickView(false); }}>
           <section className="quick-view dialog-panel" role="dialog" aria-modal="true" aria-labelledby={"quick-view-" + product.id}>
-            <button className="dialog-close" type="button" onClick={() => setQuickView(false)} aria-label="Close quick view">×</button>
+            <button className="dialog-close" type="button" onClick={() => setQuickView(false)} aria-label="Close quick view"><StoreIcon name="close" size={18} /></button>
             <div className="quick-view__image">
               {primary ? <Image src={primary.src} alt={primary.alt} fill sizes="(max-width: 720px) 90vw, 40vw" unoptimized /> : <span className="image-empty">NAFFEEZ</span>}
             </div>

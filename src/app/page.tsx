@@ -3,6 +3,7 @@ import { SectionHeading } from "@/components/section-heading";
 import { ProductGrid } from "@/components/product-grid";
 import { getPublishedProducts } from "@/lib/catalog/queries";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
+import { StoreIcon } from "@/components/store-icon";
 
 export default async function HomePage() {
   const catalog = await getPublishedProducts({ limit: 8 });
@@ -15,7 +16,7 @@ export default async function HomePage() {
           <h1>Modern layers.<br />Timeless style.</h1>
           <p>A considered edit of everyday menswear — from casual layers to tailored essentials.</p>
           <div className="hero__actions">
-            <Link className="button button--primary" href="/shop">Explore the collection <span aria-hidden="true">→</span></Link>
+            <Link className="button button--primary" href="/shop">Explore the collection <StoreIcon name="arrow-right" size={16} /></Link>
             <Link className="button button--secondary" href="/shop">Discover Naffeez</Link>
           </div>
         </div>
@@ -29,10 +30,10 @@ export default async function HomePage() {
       </section>
 
       <section className="container benefit-strip" aria-label="Store information">
-        <div><strong>Considered essentials</strong><span>Everyday menswear edit</span></div>
-        <div><strong>Product details</strong><span>Gallery and variant information</span></div>
-        <div><strong>Flexible payment</strong><span>COD and configured QR methods</span></div>
-        <div><strong>Customer support</strong><span>WhatsApp assistance</span></div>
+        <div className="benefit-strip__item"><strong>Considered essentials</strong><span>Everyday menswear edit</span></div>
+        <div className="benefit-strip__item"><strong>Product details</strong><span>Gallery and variant information</span></div>
+        <div className="benefit-strip__item"><strong>Flexible payment</strong><span>COD and approved options at launch</span></div>
+        <div className="benefit-strip__item"><strong>Customer support</strong><span>WhatsApp and online assistance</span></div>
       </section>
 
       <section className="container page-section">
@@ -71,7 +72,7 @@ export default async function HomePage() {
           <p className="eyebrow">NAFFEEZ PRODUCT STUDIO</p>
           <h2>Look closer.<br />Know every detail.</h2>
           <p>Explore available product angles, inspect fabric and stitching where high-resolution images are supplied, and choose the right variant.</p>
-          <Link className="button button--primary" href="/shop">Explore the collection <span aria-hidden="true">→</span></Link>
+          <Link className="button button--primary" href="/shop">Explore the collection <StoreIcon name="arrow-right" size={16} /></Link>
         </div>
         <div className="studio-feature__media circle-reveal">
           <span>PRODUCT STUDIO</span>

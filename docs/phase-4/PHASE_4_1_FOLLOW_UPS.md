@@ -60,3 +60,17 @@ Implement these in a separate, security-reviewed commerce/database phase after o
 ## Operational security note
 
 The initial support API throttles use process-local in-memory counters. This is a lightweight abuse guard for staging, not a distributed rate-limit guarantee: ephemeral/serverless instances can restart or scale independently. Before production, move throttling to a shared store or an edge/WAF rule, add monitoring/retention controls, and review spam protections and privacy handling.
+
+
+## Phase 4.1 visual motion system
+
+- Exactly two theme modes: Light (default) and Dark. Legacy "system" preference values normalize to Light.
+- The day/night control uses a keyboard-operable checkbox with animated sun/moon artwork.
+- Header links use theme-aware underline motion; CTAs use a subtle diagonal shine and sliding arrow.
+- Category chips sweep the current theme text color from right to left and reverse text contrast smoothly.
+- Benefit-strip text and cards lift subtly on hover; the homepage campaign media uses a scoped, low-contrast starfield.
+- Product-card actions use vector icons with staggered fade/slide/scale transitions.
+- A branded Naffeez loading treatment reveals the existing wordmark letters without modifying the wordmark itself.
+- Footer customer support expands from a circular headset affordance to a labelled pill.
+- Social icon links are rendered only when the corresponding NEXT_PUBLIC_FACEBOOK_URL, NEXT_PUBLIC_INSTAGRAM_URL or NEXT_PUBLIC_TIKTOK_URL variable is set. Do not use placeholder or invented profile URLs.
+- All motion has prefers-reduced-motion fallbacks; touch devices keep key product actions visible.

@@ -16,15 +16,14 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#080808"
+  themeColor: "#f5f5f5"
 };
 
 const themeBootstrap = `(() => {
   try {
     const saved = localStorage.getItem("naffeez-theme");
-    const preference = saved === "dark" || saved === "system" ? saved : "light";
-    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    document.documentElement.dataset.theme = preference === "system" ? (dark ? "dark" : "light") : preference;
+    const preference = saved === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = preference;
     document.documentElement.dataset.themePreference = preference;
   } catch {
     document.documentElement.dataset.theme = "light";
