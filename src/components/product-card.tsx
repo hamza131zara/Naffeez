@@ -24,14 +24,11 @@ export function ProductCard({ product }: Props) {
   const [compared, setCompared] = useState(false);
   const [quickView, setQuickView] = useState(false);
   const [quickViewIndex, setQuickViewIndex] = useState(0);
-  const [mounted, setMounted] = useState(false);
   const isStagingSample = product.slug.startsWith("sample-");
   const primary = product.images[0];
   const secondary = product.images.find((image) => image.id !== primary?.id && image.mediaRole !== "zoom");
   const quickViewImage = product.images[quickViewIndex] ?? primary;
   const compareAtPrice = product.compareAtPriceMinor && product.compareAtPriceMinor > product.basePriceMinor ? product.compareAtPriceMinor : null;
-
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!quickView) return;
@@ -115,7 +112,7 @@ export function ProductCard({ product }: Props) {
         </div>
       </article>
 
-      {mounted && quickView ? createPortal(
+      {quickView && typeof document !== "undefined" ? createPortal(
         <div className="dialog-backdrop quick-view-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setQuickView(false); }}>
           <section className="quick-view dialog-panel" role="dialog" aria-modal="true" aria-labelledby={"quick-view-" + product.id}>
             <button className="dialog-close" type="button" onClick={() => setQuickView(false)} aria-label="Close quick view"><StoreIcon name="close" size={18} /></button>
