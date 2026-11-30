@@ -99,7 +99,7 @@ begin
       and order_row.reservation_expires_at is not null
       and order_row.reservation_expires_at<=pg_catalog.now()
       and order_row.status='new'
-      and payment.payment_status in ('awaiting_proof','cod_due')
+      and payment.payment_status in ('awaiting_proof','proof_submitted','cod_due')
     order by order_row.reservation_expires_at,order_row.id
     for update of order_row skip locked
   loop
@@ -110,7 +110,10 @@ begin
     where id=v_order.id;
     update public.order_payments
     set payment_status='expired',updated_at=pg_catalog.now()
-    where order_id=v_order.id and payment_status in ('awaiting_proof','cod_due');
+    where order_id=v_order.id and payment_status in ('awaiting_proof','proof_submitted','cod_due');
+    update public.payment_proofs
+    set proof_status='expired'
+    where order_id=v_order.id and proof_status='submitted';
     insert into public.order_events(order_id,event_type,from_status,to_status,note)
     values(v_order.id,'status_changed','new','cancelled','Checkout reservation expired before payment or order confirmation.'),
           (v_order.id,'reservation_expired',null,null,'Reserved stock was released after the payment/order hold expired.');
@@ -174,7 +177,10 @@ begin
     end if;
     if p_target_status='cancelled' then
       update public.order_payments set payment_status='expired',updated_at=pg_catalog.now()
-      where order_id=p_order_id and payment_status in ('awaiting_proof','cod_due');
+      where order_id=p_order_id and payment_status in ('awaiting_proof','proof_submitted','cod_due');
+      update public.payment_proofs
+      set proof_status='expired'
+      where order_id=p_order_id and proof_status='submitted';
     end if;
   elsif p_target_status='dispatched' and v_order.stock_allocation_status='reserved' then
     for v_reservation in
