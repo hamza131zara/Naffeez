@@ -184,6 +184,7 @@ test("admin media upload size is configured and CMS screens are responsive", () 
 test("homepage hero supports expandable campaigns, visibility controls and full-screen centered media", () => {
   const carousel = read("src/components/hero-campaign-carousel.tsx");
   const manager = read("src/components/admin-hero-campaign-manager.tsx");
+  const productCard = read("src/components/product-card.tsx");
   assert.ok(storeSettingsPage.includes("Expandable hero campaign manager"));
   assert.ok(storeSettingsPage.includes("AdminHeroCampaignManager"));
   assert.ok(storeSettingsActions.includes("z.array(campaignSlideSchema).min(1).max(12)"));
@@ -228,4 +229,4 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(storeSettingsActions.includes("category_size_guides"));
   assert.ok(read("src/components/category-size-guide-drawer.tsx").includes("size-guide-drawer"));
   assert.ok(read("src/components/product-recommendations.tsx").includes("naffeez-wishlist"));
-});;
+});
