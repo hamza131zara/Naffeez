@@ -17,7 +17,8 @@ export type ProductVariant = {
   colorCode: string | null;
   priceOverrideMinor: number | null;
   isActive: boolean;
-  isInStock: boolean | null;
+  availableQuantity: number;
+  isInStock: boolean;
 };
 
 export type Product = {

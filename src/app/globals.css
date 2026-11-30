@@ -3266,3 +3266,44 @@ body:has(.auth-admin-context) .site-footer { display: none; }
   .admin-order-totals { width:100%; }
   .admin-order-timeline { padding-left:10px; }
 }
+
+
+/* Customer-facing stock counts in Product Studio */
+.product-size-options .variant-option {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 74px;
+  min-height: 56px;
+  padding: 6px 8px;
+  border-radius: 7px;
+}
+.product-size-options .variant-option__stock {
+  color: var(--text-muted);
+  font-size: 8px;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: 0;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.product-size-options .variant-option[aria-pressed="true"] .variant-option__stock {
+  color: color-mix(in srgb, var(--canvas) 82%, transparent);
+}
+.product-size-options .variant-option:disabled .variant-option__stock {
+  text-decoration: none;
+}
+.product-color-swatch { position: relative; }
+.product-color-swatch.is-sold-out { opacity: .48; }
+.product-color-swatch.is-sold-out::after {
+  position: absolute;
+  top: 50%;
+  left: -3px;
+  right: -3px;
+  height: 1px;
+  background: var(--text);
+  content: "";
+  transform: rotate(-45deg);
+  pointer-events: none;
+}

@@ -272,6 +272,7 @@ export type Database = {
         Row: {
           is_in_stock: boolean
           low_stock_threshold: number
+          quantity_available: number
           quantity_on_hand: number
           quantity_reserved: number
           updated_at: string
@@ -280,6 +281,7 @@ export type Database = {
         Insert: {
           is_in_stock?: boolean
           low_stock_threshold?: number
+          quantity_available?: number
           quantity_on_hand?: number
           quantity_reserved?: number
           updated_at?: string
@@ -288,6 +290,7 @@ export type Database = {
         Update: {
           is_in_stock?: boolean
           low_stock_threshold?: number
+          quantity_available?: number
           quantity_on_hand?: number
           quantity_reserved?: number
           updated_at?: string

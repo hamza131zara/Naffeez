@@ -11,3 +11,20 @@ export function getAvailableQuantity(onHand, reserved) {
 export function isVariantSoldOut(availableQuantity) {
   return availableQuantity === 0;
 }
+
+export function getStockAvailabilityLabel(availableQuantity) {
+  if (!Number.isInteger(availableQuantity) || availableQuantity < 0) {
+    throw new RangeError("Available quantity must be a non-negative integer.");
+  }
+  if (availableQuantity === 0) return "Out of stock";
+  return availableQuantity === 1
+    ? "1 left in stock"
+    : `${availableQuantity} left in stock`;
+}
+
+export function getVariantOptionStockLabel(availableQuantity) {
+  if (!Number.isInteger(availableQuantity) || availableQuantity < 0) {
+    throw new RangeError("Available quantity must be a non-negative integer.");
+  }
+  return availableQuantity === 0 ? "Out of stock" : `${availableQuantity} left`;
+}
