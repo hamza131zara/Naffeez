@@ -77,13 +77,13 @@ The Supabase `pg_cron` extension could not be enabled because the managed projec
 - The repository's corresponding source-file versions are `20261201000500`, `20261201001000` and `20261201002000`. Supabase compares migration timestamps, so the generated ledger entries and source filenames must be reconciled before a future `db push`. After linking the local repository to this project, run:
 
 ```bash
-supabase migration repair 20261130231552 20261130231555 20261130231557 --status reverted
-supabase migration repair 20261201000500 20261201001000 20261201002000 --status applied
+supabase migration repair 20261130231552 20261130231555 20261130231557 20261130235631 --status reverted
+supabase migration repair 20261201000500 20261201001000 20261201002000 20261201050000 --status applied
 supabase migration list
 ```
 
-- Confirm the three source versions appear as applied and the three generated versions no longer appear before running `supabase db push`. This repair changes migration history only; it does not alter the SQL already applied.
-- Current runtime safety state is unchanged: Staging and Production checkout remain disabled; COD, Easypaisa and bank transfer remain inactive in both environments; there are no delivery zones or payment account/QR details. No production checkout test was run.
+- Confirm all four source versions appear as applied and all four generated versions no longer appear before running `supabase db push`. This repair changes migration history only; it does not alter the SQL already applied.
+- Current runtime safety state: Staging and Production checkout remain disabled; COD, Easypaisa and bank transfer remain inactive in both environments. Staging now has an active Lahore free-delivery zone and an active countrywide fallback; the Easypaisa wallet details are saved but its private QR image is still missing. Production delivery/payment configuration has not been changed. No production checkout test was run.
 - Browser-level Staging acceptance remains open. The public `/checkout` page intentionally displays “Checkout is being prepared” until owner configuration is completed. Render build logs prove startup, but do not substitute for a signed-in browser test.
 
 ## 8. Required acceptance tests
@@ -101,4 +101,15 @@ supabase migration list
 - CI: dependencies, TypeScript, ESLint, unit tests and production build.
 - Staging browser review of checkout, account order details, payment upload, admin review, promotion setup and checkout settings.
 
-Do not enable Staging or Production checkout until the owner enters the actual delivery zones/fees and payment account/QR details and approves the proposed reservation windows.
+Do not enable Staging checkout until the national below-threshold delivery fee is set by an authorized admin, the owner supplies the Easypaisa QR image, and the reservation windows are approved. Production remains disabled and untouched.
+
+
+## 9. Owner-configured Staging delivery coverage — 2026-12-01
+
+- Added `is_countrywide` delivery-zone matching. Exact city rules take precedence over the countrywide fallback; the Staging matcher was checked using Lahore, Karachi and Islamabad sample addresses.
+- Seeded **Staging only**: Lahore delivery fee PKR 0; All Pakistan fallback free delivery for merchandise subtotal strictly above PKR 5,000 (PKR 5,000.01 threshold in minor units).
+- The nationwide fee for orders at or below PKR 5,000 remains NULL/unset. Checkout quote rejects such a non-qualifying order until an authorized admin enters the actual fee in Checkout Settings. No shipping fee was invented.
+- Both delivery zones allow COD/prepaid coverage, but the payment methods themselves remain inactive. Easypaisa account details are saved in Staging; no QR asset has been uploaded yet.
+- Staging and Production checkout remain disabled. Production zone/payment rows were not changed.
+- The new migration source is `20261201050000_countrywide_delivery_rules.sql`; Supabase recorded it as remote version `20261130235631`. Include these in the migration-ledger repair commands above before any future `db push`.
+- CI run #438 passed TypeScript, ESLint, unit tests and production build. Staging deployment of the updated branch is in progress; signed-in browser acceptance and receipt upload/review are still pending the owner QR asset and a test customer checkout.
