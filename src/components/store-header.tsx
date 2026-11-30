@@ -12,12 +12,12 @@ const NAV_ITEMS = [
   { label: "Journal", href: "/journal" }
 ];
 
-export function StoreHeader() {
+export function StoreHeader({ announcementText }: { announcementText: string }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <>
-      <div className="announcement-bar"><span className="announcement-bar__content">THE NAFFEEZ EDIT · MODERN MENSWEAR</span></div>
+      {announcementText && <div className="announcement-bar"><span className="announcement-bar__content">{announcementText}</span></div>}
       <header className="site-header">
         <div className="site-header__inner container">
           <Link className="wordmark" href="/" aria-label="Naffeez home">NAFFEEZ</Link>

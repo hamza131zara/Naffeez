@@ -26,6 +26,7 @@ export type Product = {
   title: string;
   description: string | null;
   basePriceMinor: number;
+  compareAtPriceMinor: number | null;
   categoryId: string | null;
   material: string | null;
   fit: string | null;

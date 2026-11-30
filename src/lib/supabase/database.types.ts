@@ -101,6 +101,7 @@ export type Database = {
       categories: {
         Row: {
           created_at: string
+          deployment_environment: string
           description: string | null
           id: string
           is_active: boolean
@@ -112,6 +113,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          deployment_environment?: string
           description?: string | null
           id?: string
           is_active?: boolean
@@ -123,6 +125,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          deployment_environment?: string
           description?: string | null
           id?: string
           is_active?: boolean
@@ -146,18 +149,21 @@ export type Database = {
         Row: {
           collection_id: string
           created_at: string
+          deployment_environment: string
           product_id: string
           sort_order: number
         }
         Insert: {
           collection_id: string
           created_at?: string
+          deployment_environment?: string
           product_id: string
           sort_order?: number
         }
         Update: {
           collection_id?: string
           created_at?: string
+          deployment_environment?: string
           product_id?: string
           sort_order?: number
         }
@@ -181,6 +187,7 @@ export type Database = {
       collections: {
         Row: {
           created_at: string
+          deployment_environment: string
           description: string | null
           ends_at: string | null
           id: string
@@ -192,6 +199,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          deployment_environment?: string
           description?: string | null
           ends_at?: string | null
           id?: string
@@ -203,6 +211,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          deployment_environment?: string
           description?: string | null
           ends_at?: string | null
           id?: string
@@ -352,6 +361,7 @@ export type Database = {
           color_code: string | null
           color_name: string | null
           created_at: string
+          deployment_environment: string
           id: string
           is_active: boolean
           price_override_minor: number | null
@@ -364,6 +374,7 @@ export type Database = {
           color_code?: string | null
           color_name?: string | null
           created_at?: string
+          deployment_environment?: string
           id?: string
           is_active?: boolean
           price_override_minor?: number | null
@@ -376,6 +387,7 @@ export type Database = {
           color_code?: string | null
           color_name?: string | null
           created_at?: string
+          deployment_environment?: string
           id?: string
           is_active?: boolean
           price_override_minor?: number | null
@@ -394,11 +406,40 @@ export type Database = {
           },
         ]
       }
+      storefront_content: {
+        Row: { key: string; deployment_environment: string; value_json: Json; is_published: boolean; updated_by: string | null; updated_at: string }
+        Insert: { key: string; deployment_environment?: string; value_json?: Json; is_published?: boolean; updated_by?: string | null; updated_at?: string }
+        Update: { key?: string; deployment_environment?: string; value_json?: Json; is_published?: boolean; updated_by?: string | null; updated_at?: string }
+        Relationships: []
+      }
+      journal_articles: {
+        Row: {
+          id: string; deployment_environment: string; title: string; slug: string; excerpt: string | null; body_markdown: string;
+          category: string; cover_storage_path: string | null; cover_alt_text: string | null;
+          author_name: string; is_featured: boolean; status: string; published_at: string | null;
+          created_by: string | null; updated_by: string | null; created_at: string; updated_at: string
+        }
+        Insert: {
+          id?: string; deployment_environment?: string; title: string; slug: string; excerpt?: string | null; body_markdown?: string;
+          category?: string; cover_storage_path?: string | null; cover_alt_text?: string | null;
+          author_name?: string; is_featured?: boolean; status?: string; published_at?: string | null;
+          created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string
+        }
+        Update: {
+          id?: string; deployment_environment?: string; title?: string; slug?: string; excerpt?: string | null; body_markdown?: string;
+          category?: string; cover_storage_path?: string | null; cover_alt_text?: string | null;
+          author_name?: string; is_featured?: boolean; status?: string; published_at?: string | null;
+          created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string
+        }
+        Relationships: []
+      }
       products: {
         Row: {
           base_price_minor: number
+          compare_at_price_minor: number | null
           category_id: string | null
           created_at: string
+          deployment_environment: string
           description: string | null
           fit: string | null
           id: string
@@ -412,8 +453,10 @@ export type Database = {
         }
         Insert: {
           base_price_minor: number
+          compare_at_price_minor?: number | null
           category_id?: string | null
           created_at?: string
+          deployment_environment?: string
           description?: string | null
           fit?: string | null
           id?: string
@@ -427,8 +470,10 @@ export type Database = {
         }
         Update: {
           base_price_minor?: number
+          compare_at_price_minor?: number | null
           category_id?: string | null
           created_at?: string
+          deployment_environment?: string
           description?: string | null
           fit?: string | null
           id?: string
@@ -450,6 +495,51 @@ export type Database = {
           },
         ]
       }
+      store_pages: {
+        Row: {
+          id: string
+          deployment_environment: string
+          slug: string
+          title: string
+          meta_description: string | null
+          body_markdown: string
+          status: string
+          published_at: string | null
+          created_by: string | null
+          updated_by: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          deployment_environment?: string
+          slug: string
+          title: string
+          meta_description?: string | null
+          body_markdown?: string
+          status?: string
+          published_at?: string | null
+          created_by?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          deployment_environment?: string
+          slug?: string
+          title?: string
+          meta_description?: string | null
+          body_markdown?: string
+          status?: string
+          published_at?: string | null
+          created_by?: string | null
+          updated_by?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       current_admin_membership: {
@@ -461,6 +551,18 @@ export type Database = {
       bootstrap_first_super_admin: {
         Args: { target_user_id: string }
         Returns: undefined
+      }
+      admin_set_variant_inventory_for_environment: {
+        Args: { p_actor_id: string; p_variant_id: string; p_environment: string; p_quantity_on_hand: number; p_low_stock_threshold: number; p_reason: string }
+        Returns: Json
+      }
+      admin_get_private_store_settings_for_environment: {
+        Args: { p_actor_id: string; p_environment: string }
+        Returns: { setting_key: string; value_json: Json; updated_at: string }[]
+      }
+      admin_upsert_private_store_setting_for_environment: {
+        Args: { p_actor_id: string; p_environment: string; p_key: string; p_value: Json }
+        Returns: string
       }
     }
     Enums: {

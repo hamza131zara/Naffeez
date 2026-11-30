@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import type { Category, Collection, Product, ProductImage, ProductVariant } from "./types";
 
 type RawImage = {
@@ -31,6 +32,7 @@ type RawProduct = {
   title: string;
   description: string | null;
   base_price_minor: number;
+  compare_at_price_minor: number | null;
   category_id: string | null;
   material: string | null;
   fit: string | null;
@@ -47,31 +49,42 @@ async function mapProduct(
     .slice()
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 
+  function safeSampleImageUrl(value: string | null): string | null {
+    if (!value) return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" && url.hostname === "images.unsplash.com" ? url.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+
   const signedImages = await Promise.all(
     media.map(async (image): Promise<ProductImage | null> => {
       const storage = client.storage.from("product-media");
-      const { data: imageData, error: imageError } = await storage.createSignedUrl(
-        image.storage_path,
-        60 * 60
-      );
-
-      if (imageError || !imageData?.signedUrl) {
-        console.error("[catalog] Product media signing failed");
-        return null;
+      const externalSource = safeSampleImageUrl(image.storage_path);
+      let imageSrc = externalSource;
+      if (!imageSrc) {
+        const { data: imageData, error: imageError } = await storage.createSignedUrl(image.storage_path, 60 * 60);
+        if (imageError || !imageData?.signedUrl) {
+          console.error("[catalog] Product media signing failed");
+          return null;
+        }
+        imageSrc = imageData.signedUrl;
       }
 
       let zoomSrc: string | null = null;
       if (image.zoom_storage_path) {
-        const { data: zoomData, error: zoomError } = await storage.createSignedUrl(
-          image.zoom_storage_path,
-          60 * 60
-        );
-        if (!zoomError && zoomData?.signedUrl) zoomSrc = zoomData.signedUrl;
+        zoomSrc = safeSampleImageUrl(image.zoom_storage_path);
+        if (!zoomSrc) {
+          const { data: zoomData, error: zoomError } = await storage.createSignedUrl(image.zoom_storage_path, 60 * 60);
+          if (!zoomError && zoomData?.signedUrl) zoomSrc = zoomData.signedUrl;
+        }
       }
 
       return {
         id: image.id,
-        src: imageData.signedUrl,
+        src: imageSrc,
         alt: image.alt_text || row.title,
         sortOrder: image.sort_order ?? 0,
         mediaRole: image.media_role,
@@ -104,6 +117,7 @@ async function mapProduct(
     title: row.title,
     description: row.description,
     basePriceMinor: row.base_price_minor,
+    compareAtPriceMinor: row.compare_at_price_minor,
     categoryId: row.category_id,
     material: row.material,
     fit: row.fit,
@@ -114,7 +128,7 @@ async function mapProduct(
 }
 
 const PRODUCT_SELECT = `
-  id, slug, title, description, base_price_minor, category_id, material, fit, season,
+  id, slug, title, description, base_price_minor, compare_at_price_minor, category_id, material, fit, season,
   product_media(id, storage_path, alt_text, sort_order, media_role, variant_id, zoom_storage_path, detail_label),
   product_variants(
     id, sku, size_label, color_name, color_code, price_override_minor, is_active,
@@ -128,13 +142,14 @@ export async function getPublishedProducts(options?: {
   limit?: number;
   sort?: "newest" | "price-low" | "price-high";
 }): Promise<{ products: Product[]; configured: boolean; unavailable: boolean }> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return { products: [], configured: false, unavailable: false };
 
   let query = client
     .from("products")
     .select(PRODUCT_SELECT)
     .eq("status", "published")
+    .eq("deployment_environment", environment)
     .limit(options?.limit ?? 24);
 
   const sort = options?.sort ?? "newest";
@@ -148,6 +163,7 @@ export async function getPublishedProducts(options?: {
       .select("id")
       .eq("slug", options.categorySlug)
       .eq("is_active", true)
+      .eq("deployment_environment", environment)
       .maybeSingle();
 
     if (!category?.id) return { products: [], configured: true, unavailable: false };
@@ -179,13 +195,14 @@ export async function getPublishedCollections(): Promise<{
   configured: boolean;
   unavailable: boolean;
 }> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return { collections: [], configured: false, unavailable: false };
 
   const { data, error } = await client
     .from("collections")
     .select("id, name, slug, description")
     .eq("status", "published")
+    .eq("deployment_environment", environment)
     .order("name", { ascending: true });
 
   if (error || !data) {
@@ -202,13 +219,14 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
   configured: boolean;
   unavailable: boolean;
 }> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return { collection: null, products: [], configured: false, unavailable: false };
 
   const { data: collection, error: collectionError } = await client
     .from("collections")
     .select("id, name, slug, description")
     .eq("slug", slug)
+    .eq("deployment_environment", environment)
     .eq("status", "published")
     .maybeSingle();
 
@@ -222,6 +240,7 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
     .from("collection_products")
     .select("sort_order, products!inner(" + PRODUCT_SELECT + ")")
     .eq("collection_id", collection.id)
+    .eq("deployment_environment", environment)
     .order("sort_order", { ascending: true })
     .limit(48);
 
@@ -245,7 +264,7 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
 }
 
 export async function getPublishedProductBySlug(slug: string): Promise<Product | null> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return null;
 
   const { data, error } = await client
@@ -253,6 +272,7 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
     .select(PRODUCT_SELECT)
     .eq("slug", slug)
     .eq("status", "published")
+    .eq("deployment_environment", environment)
     .maybeSingle();
 
   if (error) {
@@ -264,13 +284,14 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
 }
 
 export async function getActiveCategories(): Promise<Category[]> {
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return [];
 
   const { data, error } = await client
     .from("categories")
     .select("id, name, slug, description, sort_order")
     .eq("is_active", true)
+    .eq("deployment_environment", environment)
     .order("sort_order", { ascending: true });
 
   if (error || !data) {
@@ -291,13 +312,14 @@ export async function getPublishedProductsByIds(ids: string[]): Promise<Product[
   const safeIds = [...new Set(ids.filter((id) => /^[0-9a-f-]{36}$/i.test(id)))].slice(0, 50);
   if (!safeIds.length) return [];
 
-  const client = await createSupabaseServerClient();
+  const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return [];
 
   const { data, error } = await client
     .from("products")
     .select(PRODUCT_SELECT)
     .eq("status", "published")
+    .eq("deployment_environment", environment)
     .in("id", safeIds);
 
   if (error || !data) {
