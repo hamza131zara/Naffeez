@@ -6,6 +6,7 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 
 const migration = read("supabase/migrations/20261129173756_website_control_center.sql");
 const isolationMigration = read("supabase/migrations/20261129180237_staging_environment_isolation.sql");
+const experienceMigration = read("supabase/migrations/20261130025210_product_compare_price_homepage_experience.sql");
 const contentQuery = read("src/lib/storefront/content.ts");
 const pageQuery = read("src/lib/storefront/pages.ts");
 const deployment = read("src/lib/deployment/environment.ts");
@@ -235,7 +236,9 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(!productCard.includes('aria-label="Toggle wishlist"'));
   assert.ok(homepage.includes("category-tile__image"));
   assert.ok(homepage.includes("ProductCarousel"));
-  assert.ok(homepage.includes("homepage-experience"));
+  assert.ok(homepage.includes("homepage_experience"));
+  assert.match(experienceMigration, /compare_at_price_minor bigint/);
+  assert.match(experienceMigration, /homepage_experience/);
   assert.ok(homepage.includes("homepage-community"));
   assert.ok(homepage.includes("homepage-perks"));
   assert.ok(homepage.includes("homepage-spotlight"));
