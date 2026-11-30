@@ -12,26 +12,21 @@ export type CategorySizeGuide = {
   measurementGuide?: string;
 };
 
-export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, selectedSize = "" }: {
+export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, selectedSize = "", onSelectSize }: {
   open: boolean;
   onClose: () => void;
   guide: CategorySizeGuide | null;
   categoryLabel: string;
   selectedSize?: string;
+  onSelectSize: (size: string) => void;
 }) {
   const table = useMemo(() => {
     const lines = (guide?.chart ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
     return lines.map((line) => line.split("|").map((cell) => cell.trim()));
   }, [guide?.chart]);
   const sizes = table.slice(1).map((row) => row[0]).filter(Boolean);
-  const [activeSize, setActiveSize] = useState(selectedSize);
+  const activeSize = selectedSize && sizes.includes(selectedSize) ? selectedSize : (sizes[0] ?? "");
   const [unit, setUnit] = useState<"cm" | "inch">("cm");
-
-  useEffect(() => {
-    if (!open) return;
-    setActiveSize(selectedSize && sizes.includes(selectedSize) ? selectedSize : (sizes[0] ?? ""));
-    setUnit("cm");
-  }, [open, selectedSize, guide?.chart]);
 
   useEffect(() => {
     if (!open) return;
@@ -85,7 +80,7 @@ export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, s
             <section className="size-guide-size-select" aria-label="Select size">
               <strong>Select size</strong>
               <div>
-                {sizes.map((size) => <button key={size} type="button" aria-pressed={activeSize === size} onClick={() => setActiveSize(size)}>{size}</button>)}
+                {sizes.map((size) => <button key={size} type="button" aria-pressed={activeSize === size} onClick={() => onSelectSize(size)}>{size}</button>)}
               </div>
             </section>
           )}

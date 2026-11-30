@@ -143,7 +143,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: {
         {isStagingSample && <p className="size-guide-note">All prices and stock on this sample listing are placeholders for Staging review only.</p>}
         <a className="whatsapp-link" href="/contact">Ask Naffeez about this product ↗</a>
       </section>
-      <CategorySizeGuideDrawer open={sizeGuideOpen} onClose={closeSizeGuide} guide={sizeGuide} categoryLabel={categoryLabel} selectedSize={size} />
+      <CategorySizeGuideDrawer open={sizeGuideOpen} onClose={closeSizeGuide} guide={sizeGuide} categoryLabel={categoryLabel} selectedSize={size} onSelectSize={setSize} />
     </div>
   );
 }
