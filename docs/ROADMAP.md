@@ -5,7 +5,7 @@
 **Technical baseline:** Phase 2 documentation approved and merged  
 **Repository:** https://github.com/hamza131zara/Naffeez  
 **Production domain:** https://naffeez.com  
-**Current phase:** Phase 4 — MVP Development
+**Current phase:** Phase 4 — MVP Development (4.2A and 4.2B complete; 4.2C in progress)
 
 ## Project delivery principles
 
@@ -29,7 +29,7 @@
 | 1 | Product definition and UI/UX baseline | Accepted | Product scope and initial user experience |
 | 2 | Technical documentation and architecture | Approved and merged into main | PRD, logical architecture, data/API/security/workflow/notification contracts |
 | 3 | Visual design, website templates and detailed frontend architecture | In progress; design pack prepared for review | Final screen designs, theme, components, flows and frontend handoff |
-| 4 | MVP development | Planned | Working storefront, admin, commerce and notifications |
+| 4 | MVP development | In progress — 4.2A/4.2B complete; 4.2C in progress | Working storefront, admin, commerce and notifications |
 | 5 | QA, security, accessibility and performance | Planned | Verified release candidate with evidence |
 | 6 | Deployment, operations and maintenance | Planned | Live naffeez.com and operational runbooks |
 | Later | AI Style Studio, virtual try-on and advanced 3D | Deferred | Optional modules after provider/privacy/commercial review |
@@ -378,3 +378,23 @@ Initial development slice:
 
 Not yet configured: a dedicated Naffeez Supabase project, executable schema migrations, auth choice, production catalog/media, approved delivery/returns/QR/legal invoice details and staff role assignments. No other inactive Supabase project has been re-used.
 See `docs/phase-4/PHASE_4_IMPLEMENTATION_LOG.md`.
+
+
+## Phase 4.2B closure — 2026-12-01
+
+- Phase 4.2B PR #7 was squash-merged into `main` as `69271f6dbc657dc9451d3fea907e1c9beb641450`.
+- Final pre-merge head: `d3031723e96c19c3ac731d726ae82ef787e01b9f`.
+- Push CI #412 and PR CI #413 passed dependency installation, TypeScript, ESLint, unit tests and production build.
+- Naffeez Staging deployment `dep-dc6spnavcj2c73f7qij0` is Live on that head. No Naffeez Production Render service is configured; no Production deploy was performed.
+- Supabase project `tglnolhzjapcbkzdwybe` has the 11 repository migrations through `20261130025210`; all 13 public tables returned during the audit report RLS enabled.
+- Outstanding owner content (narrated About video, real customer reviews and customer photos with consent) remains content input, not a blocker to the Website Control Center code exit. Checkout voucher/gift redemption remains later commerce work.
+- Supabase follow-up warnings before production: enable leaked-password protection and consolidate the duplicate permissive SELECT policies on `private.admin_memberships`.
+- 4.2C begins on `phase-4-2c-operational-order-management`, based on the Phase 4.2B merge commit.
+
+## Phase 4.2C — Operational Order Management — 2026-12-01
+
+**Status:** In progress.  
+**Scope:** Manual/existing order entry, customer records, search/history, fulfilment queue and audited order-state timeline.  
+**Explicit exclusions:** signed-in customer checkout and payment-proof review (4.2D); invoices, courier tracking integration and notifications (4.2E).  
+**Plan:** `docs/phase-4/PHASE_4_2C_OPERATIONAL_ORDER_MANAGEMENT.md`.  
+**Open owner decision:** stock reservation point and expiry/release policy. Automatic inventory reservation is disabled until approved.

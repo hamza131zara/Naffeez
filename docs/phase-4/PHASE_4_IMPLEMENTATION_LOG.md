@@ -81,3 +81,14 @@
 ## Verification status
 
 Latest GitHub Actions validation run #106, on commit `6531996e57c125935e5f66fceb549609cc06910e`, completed successfully: dependency installation, TypeScript check, ESLint, unit tests and production build all passed. The previous run exposed lint issues; they were corrected before this passing run. Local Docker-backed migration replay and browser QA remain unverified. A `package-lock.json` is still not committed, so deterministic dependency installation remains an outstanding task.
+
+
+## Phase 4.2B closure and Phase 4.2C start — 2026-12-01
+
+- Phase 4.2B Website Control Center is complete and merged into `main` by PR #7, squash merge `69271f6dbc657dc9451d3fea907e1c9beb641450`.
+- Final validated 4.2B head: `d3031723e96c19c3ac731d726ae82ef787e01b9f`; both push #412 and PR #413 passed dependencies, TypeScript, ESLint, unit tests and production build.
+- Render Naffeez Staging deployment `dep-dc6spnavcj2c73f7qij0` is Live. No Naffeez Production Render service was found or deployed.
+- Supabase migrations recorded through `20261130025210`; all 13 public tables returned by the current table inspection report RLS enabled.
+- Supabase warning follow-ups: leaked-password protection is disabled; the private admin-membership SELECT policies trigger one duplicate permissive-policy performance warning.
+- Phase 4.2C work begins on `phase-4-2c-operational-order-management`. See `PHASE_4_2C_OPERATIONAL_ORDER_MANAGEMENT.md`.
+- The reservation timing/expiry/release rule remains owner-open. No automatic stock reservation is to be applied to manual orders until approved.

@@ -13,7 +13,7 @@ export default async function AdminOverviewPage() {
     <section className="admin-welcome-panel">
       <p className="eyebrow">PHASE 4.2A · ACCESS FOUNDATION</p>
       <h2>Admin access is protected.</h2>
-      <p>Only active staff accounts can enter this workspace. Each operational module will appear here after its own implementation and security tests are complete.</p>
+      <p>Only active staff accounts can enter this workspace. Website Control Center is complete; manual order operations are the current Staging workstream. Checkout, payments, invoices and dispatch notifications remain separate gated phases.</p>
       <ul>
         <li>Customer sign-up, sign-in, email verification and password recovery connect to Supabase Auth.</li>
         <li>Profiles and saved addresses are scoped to the signed-in customer by row-level security.</li>
@@ -23,9 +23,9 @@ export default async function AdminOverviewPage() {
     </section>
     <section className="admin-next-steps">
       <h2>Implementation sequence</h2>
-      <div><strong>4.2B</strong><span>Website Control Center</span><small>Next</small></div>
-      <div><strong>4.2C</strong><span>Operational Order Management</span><small>Planned</small></div>
-      <div><strong>4.2D</strong><span>Checkout and Payments</span><small>Planned</small></div>
+      <div><strong>4.2B</strong><span>Website Control Center</span><small>Complete</small></div>
+      <div><strong>4.2C</strong><span>Operational Order Management</span><small>In progress</small></div>
+      <div><strong>4.2D</strong><span>Checkout and Payments</span><small>Next</small></div>
       <div><strong>4.2E</strong><span>Invoices, Dispatch and Notifications</span><small>Planned</small></div>
     </section>
   </div>;
