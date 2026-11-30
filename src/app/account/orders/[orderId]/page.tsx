@@ -54,6 +54,12 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
     qrUrl
   } : null;
 
+  let proofUrl: string | null = null;
+  if (proof?.storage_path) {
+    const signedProof = await admin.storage.from("payment-proofs").createSignedUrl(proof.storage_path, 60 * 5);
+    proofUrl = signedProof.data?.signedUrl || null;
+  }
+
   return <div className="container page-section account-page">
     {messages.created && <CheckoutOrderCreatedCleanup />}
     <header className="account-heading">
