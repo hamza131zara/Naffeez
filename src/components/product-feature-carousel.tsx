@@ -9,14 +9,12 @@ export function ProductFeatureCarousel({ products }: { products: Product[] }) {
   const [activeIndex, setActiveIndex] = useState(Math.min(2, Math.max(0, products.length - 1)));
   const [paused, setPaused] = useState(false);
 
-  useEffect(() => {
-    setActiveIndex(Math.min(2, Math.max(0, products.length - 1)));
-  }, [products.length]);
+  const currentIndex = products.length ? activeIndex % products.length : 0;
 
   useEffect(() => {
     if (paused || products.length < 2) return;
     const timer = window.setInterval(() => {
-      setActiveIndex((current) => (current + 1) % products.length);
+      setActiveIndex((current) => (currentIndex + 1) % products.length);
     }, 3000);
     return () => window.clearInterval(timer);
   }, [paused, products.length]);
@@ -36,13 +34,13 @@ export function ProductFeatureCarousel({ products }: { products: Product[] }) {
       <button
         className="product-feature-carousel__control"
         type="button"
-        onClick={() => setActiveIndex((current) => (current - 1 + products.length) % products.length)}
+        onClick={() => setActiveIndex((current) => (currentIndex - 1 + products.length) % products.length)}
         aria-label="Previous recommended product"
       >‹</button>
       <div className="product-feature-carousel__track" role="list" aria-label="Recommended products">
         {products.map((product, index) => {
           const image = product.images[0];
-          const active = index === activeIndex;
+          const active = index === currentIndex;
           return (
             <Link
               className={"product-feature-carousel__item" + (active ? " is-center" : "")}
