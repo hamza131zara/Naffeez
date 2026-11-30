@@ -61,6 +61,90 @@ export type Database = {
           },
         ]
       }
+      checkout_payment_methods: {
+        Row: {
+          account_reference: string | null
+          account_title: string | null
+          bank_name: string | null
+          created_at: string
+          created_by: string | null
+          deployment_environment: string
+          display_name: string
+          id: string
+          instructions: string | null
+          is_active: boolean
+          method_code: string
+          provider_name: string | null
+          qr_storage_path: string | null
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          account_reference?: string | null
+          account_title?: string | null
+          bank_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          deployment_environment: string
+          display_name: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean
+          method_code: string
+          provider_name?: string | null
+          qr_storage_path?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_reference?: string | null
+          account_title?: string | null
+          bank_name?: string | null
+          created_at?: string
+          created_by?: string | null
+          deployment_environment?: string
+          display_name?: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean
+          method_code?: string
+          provider_name?: string | null
+          qr_storage_path?: string | null
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      checkout_settings: {
+        Row: {
+          checkout_enabled: boolean
+          cod_reservation_hours: number
+          deployment_environment: string
+          qr_reservation_minutes: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          checkout_enabled?: boolean
+          cod_reservation_hours?: number
+          deployment_environment: string
+          qr_reservation_minutes?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          checkout_enabled?: boolean
+          cod_reservation_hours?: number
+          deployment_environment?: string
+          qr_reservation_minutes?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       collection_products: {
         Row: {
           collection_id: string
@@ -268,6 +352,171 @@ export type Database = {
         }
         Relationships: []
       }
+      delivery_zones: {
+        Row: {
+          city_name: string
+          cod_enabled: boolean
+          created_at: string
+          created_by: string | null
+          deployment_environment: string
+          free_shipping_min_minor: number | null
+          id: string
+          is_active: boolean
+          postal_prefix: string | null
+          prepaid_enabled: boolean
+          priority: number
+          province_name: string | null
+          shipping_fee_minor: number
+          updated_at: string
+          updated_by: string | null
+          zone_name: string
+        }
+        Insert: {
+          city_name: string
+          cod_enabled?: boolean
+          created_at?: string
+          created_by?: string | null
+          deployment_environment: string
+          free_shipping_min_minor?: number | null
+          id?: string
+          is_active?: boolean
+          postal_prefix?: string | null
+          prepaid_enabled?: boolean
+          priority?: number
+          province_name?: string | null
+          shipping_fee_minor?: number
+          updated_at?: string
+          updated_by?: string | null
+          zone_name: string
+        }
+        Update: {
+          city_name?: string
+          cod_enabled?: boolean
+          created_at?: string
+          created_by?: string | null
+          deployment_environment?: string
+          free_shipping_min_minor?: number | null
+          id?: string
+          is_active?: boolean
+          postal_prefix?: string | null
+          prepaid_enabled?: boolean
+          priority?: number
+          province_name?: string | null
+          shipping_fee_minor?: number
+          updated_at?: string
+          updated_by?: string | null
+          zone_name?: string
+        }
+        Relationships: []
+      }
+      gift_card_transactions: {
+        Row: {
+          actor_id: string | null
+          amount_delta_minor: number
+          balance_after_minor: number
+          created_at: string
+          deployment_environment: string
+          gift_card_id: string
+          id: string
+          order_id: string | null
+          reason: string | null
+          transaction_type: string
+        }
+        Insert: {
+          actor_id?: string | null
+          amount_delta_minor: number
+          balance_after_minor: number
+          created_at?: string
+          deployment_environment: string
+          gift_card_id: string
+          id?: string
+          order_id?: string | null
+          reason?: string | null
+          transaction_type: string
+        }
+        Update: {
+          actor_id?: string | null
+          amount_delta_minor?: number
+          balance_after_minor?: number
+          created_at?: string
+          deployment_environment?: string
+          gift_card_id?: string
+          id?: string
+          order_id?: string | null
+          reason?: string | null
+          transaction_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "gift_card_transactions_gift_card_id_fkey"
+            columns: ["gift_card_id"]
+            isOneToOne: false
+            referencedRelation: "gift_cards"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "gift_card_transactions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      gift_cards: {
+        Row: {
+          assigned_user_id: string | null
+          balance_minor: number
+          code_hash: string
+          code_suffix: string
+          created_at: string
+          created_by: string | null
+          deployment_environment: string
+          expires_at: string | null
+          id: string
+          initial_balance_minor: number
+          recipient_email: string | null
+          starts_at: string
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          assigned_user_id?: string | null
+          balance_minor: number
+          code_hash: string
+          code_suffix: string
+          created_at?: string
+          created_by?: string | null
+          deployment_environment: string
+          expires_at?: string | null
+          id?: string
+          initial_balance_minor: number
+          recipient_email?: string | null
+          starts_at?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          assigned_user_id?: string | null
+          balance_minor?: number
+          code_hash?: string
+          code_suffix?: string
+          created_at?: string
+          created_by?: string | null
+          deployment_environment?: string
+          expires_at?: string | null
+          id?: string
+          initial_balance_minor?: number
+          recipient_email?: string | null
+          starts_at?: string
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       inventory_levels: {
         Row: {
           is_in_stock: boolean
@@ -343,6 +592,60 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "inventory_movements_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inventory_reservations: {
+        Row: {
+          created_at: string
+          deducted_at: string | null
+          deployment_environment: string
+          expires_at: string | null
+          id: string
+          order_id: string
+          quantity: number
+          released_at: string | null
+          reservation_status: string
+          variant_id: string
+        }
+        Insert: {
+          created_at?: string
+          deducted_at?: string | null
+          deployment_environment: string
+          expires_at?: string | null
+          id?: string
+          order_id: string
+          quantity: number
+          released_at?: string | null
+          reservation_status?: string
+          variant_id: string
+        }
+        Update: {
+          created_at?: string
+          deducted_at?: string | null
+          deployment_environment?: string
+          expires_at?: string | null
+          id?: string
+          order_id?: string
+          quantity?: number
+          released_at?: string | null
+          reservation_status?: string
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_reservations_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_reservations_variant_id_fkey"
             columns: ["variant_id"]
             isOneToOne: false
             referencedRelation: "product_variants"
@@ -521,6 +824,65 @@ export type Database = {
           },
         ]
       }
+      order_payments: {
+        Row: {
+          amount_due_minor: number
+          amount_paid_minor: number
+          created_at: string
+          customer_reference: string | null
+          deployment_environment: string
+          id: string
+          method_code: string
+          order_id: string
+          payment_status: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          amount_due_minor: number
+          amount_paid_minor?: number
+          created_at?: string
+          customer_reference?: string | null
+          deployment_environment: string
+          id?: string
+          method_code: string
+          order_id: string
+          payment_status: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          amount_due_minor?: number
+          amount_paid_minor?: number
+          created_at?: string
+          customer_reference?: string | null
+          deployment_environment?: string
+          id?: string
+          method_code?: string
+          order_id?: string
+          payment_status?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_payments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       orders: {
         Row: {
           address_line1_snapshot: string
@@ -536,21 +898,27 @@ export type Database = {
           customer_phone_snapshot: string
           delivery_instructions_snapshot: string | null
           deployment_environment: string
+          discount_minor: number
+          gift_card_minor: number
           id: string
           idempotency_key: string
           internal_note: string | null
           order_number: string
           postal_code_snapshot: string | null
           province_snapshot: string | null
+          reservation_expires_at: string | null
           shipping_minor: number
           source: string
           status: string
           status_updated_at: string
           stock_allocation_status: string
+          stock_reserved_at: string | null
           subtotal_minor: number
           total_minor: number
           updated_at: string
           updated_by: string | null
+          user_id: string | null
+          voucher_code_snapshot: string | null
         }
         Insert: {
           address_line1_snapshot: string
@@ -566,21 +934,27 @@ export type Database = {
           customer_phone_snapshot: string
           delivery_instructions_snapshot?: string | null
           deployment_environment: string
+          discount_minor?: number
+          gift_card_minor?: number
           id?: string
           idempotency_key: string
           internal_note?: string | null
           order_number: string
           postal_code_snapshot?: string | null
           province_snapshot?: string | null
+          reservation_expires_at?: string | null
           shipping_minor?: number
           source: string
           status?: string
           status_updated_at?: string
           stock_allocation_status?: string
+          stock_reserved_at?: string | null
           subtotal_minor?: number
           total_minor?: number
           updated_at?: string
           updated_by?: string | null
+          user_id?: string | null
+          voucher_code_snapshot?: string | null
         }
         Update: {
           address_line1_snapshot?: string
@@ -596,21 +970,27 @@ export type Database = {
           customer_phone_snapshot?: string
           delivery_instructions_snapshot?: string | null
           deployment_environment?: string
+          discount_minor?: number
+          gift_card_minor?: number
           id?: string
           idempotency_key?: string
           internal_note?: string | null
           order_number?: string
           postal_code_snapshot?: string | null
           province_snapshot?: string | null
+          reservation_expires_at?: string | null
           shipping_minor?: number
           source?: string
           status?: string
           status_updated_at?: string
           stock_allocation_status?: string
+          stock_reserved_at?: string | null
           subtotal_minor?: number
           total_minor?: number
           updated_at?: string
           updated_by?: string | null
+          user_id?: string | null
+          voucher_code_snapshot?: string | null
         }
         Relationships: [
           {
@@ -618,6 +998,72 @@ export type Database = {
             columns: ["customer_id"]
             isOneToOne: false
             referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_proofs: {
+        Row: {
+          created_at: string
+          customer_reference: string | null
+          deployment_environment: string
+          file_size_bytes: number
+          id: string
+          mime_type: string
+          order_id: string
+          order_payment_id: string
+          proof_status: string
+          rejection_reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          storage_path: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          customer_reference?: string | null
+          deployment_environment: string
+          file_size_bytes: number
+          id?: string
+          mime_type: string
+          order_id: string
+          order_payment_id: string
+          proof_status?: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          customer_reference?: string | null
+          deployment_environment?: string
+          file_size_bytes?: number
+          id?: string
+          mime_type?: string
+          order_id?: string
+          order_payment_id?: string
+          proof_status?: string
+          rejection_reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_proofs_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_proofs_order_payment_id_fkey"
+            columns: ["order_payment_id"]
+            isOneToOne: false
+            referencedRelation: "order_payments"
             referencedColumns: ["id"]
           },
         ]
@@ -788,6 +1234,93 @@ export type Database = {
           },
         ]
       }
+      promotion_vouchers: {
+        Row: {
+          allowed_category_ids: string[]
+          allowed_product_ids: string[]
+          code: string
+          created_at: string
+          created_by: string | null
+          deployment_environment: string
+          description: string | null
+          ends_at: string | null
+          event_name: string | null
+          excluded_category_ids: string[]
+          excluded_product_ids: string[]
+          first_order_only: boolean
+          fixed_amount_minor: number | null
+          id: string
+          is_active: boolean
+          max_discount_minor: number | null
+          min_subtotal_minor: number
+          per_customer_redemption_limit: number
+          percent_off: number | null
+          reward_type: string
+          starts_at: string
+          title: string
+          total_redemption_limit: number | null
+          updated_at: string
+          updated_by: string | null
+          voucher_category: string
+        }
+        Insert: {
+          allowed_category_ids?: string[]
+          allowed_product_ids?: string[]
+          code: string
+          created_at?: string
+          created_by?: string | null
+          deployment_environment: string
+          description?: string | null
+          ends_at?: string | null
+          event_name?: string | null
+          excluded_category_ids?: string[]
+          excluded_product_ids?: string[]
+          first_order_only?: boolean
+          fixed_amount_minor?: number | null
+          id?: string
+          is_active?: boolean
+          max_discount_minor?: number | null
+          min_subtotal_minor?: number
+          per_customer_redemption_limit?: number
+          percent_off?: number | null
+          reward_type: string
+          starts_at?: string
+          title: string
+          total_redemption_limit?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          voucher_category?: string
+        }
+        Update: {
+          allowed_category_ids?: string[]
+          allowed_product_ids?: string[]
+          code?: string
+          created_at?: string
+          created_by?: string | null
+          deployment_environment?: string
+          description?: string | null
+          ends_at?: string | null
+          event_name?: string | null
+          excluded_category_ids?: string[]
+          excluded_product_ids?: string[]
+          first_order_only?: boolean
+          fixed_amount_minor?: number | null
+          id?: string
+          is_active?: boolean
+          max_discount_minor?: number | null
+          min_subtotal_minor?: number
+          per_customer_redemption_limit?: number
+          percent_off?: number | null
+          reward_type?: string
+          starts_at?: string
+          title?: string
+          total_redemption_limit?: number | null
+          updated_at?: string
+          updated_by?: string | null
+          voucher_category?: string
+        }
+        Relationships: []
+      }
       store_pages: {
         Row: {
           body_markdown: string
@@ -860,6 +1393,51 @@ export type Database = {
         }
         Relationships: []
       }
+      voucher_redemptions: {
+        Row: {
+          created_at: string
+          deployment_environment: string
+          discount_minor: number
+          id: string
+          order_id: string
+          user_id: string
+          voucher_id: string
+        }
+        Insert: {
+          created_at?: string
+          deployment_environment: string
+          discount_minor: number
+          id?: string
+          order_id: string
+          user_id: string
+          voucher_id: string
+        }
+        Update: {
+          created_at?: string
+          deployment_environment?: string
+          discount_minor?: number
+          id?: string
+          order_id?: string
+          user_id?: string
+          voucher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voucher_redemptions_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "voucher_redemptions_voucher_id_fkey"
+            columns: ["voucher_id"]
+            isOneToOne: false
+            referencedRelation: "promotion_vouchers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       current_admin_membership: {
@@ -915,6 +1493,18 @@ export type Database = {
           value_json: Json
         }[]
       }
+      admin_issue_gift_card: {
+        Args: {
+          p_actor_id: string
+          p_balance_minor: number
+          p_code_hash: string
+          p_code_suffix: string
+          p_environment: string
+          p_expires_at: string
+          p_recipient_email: string
+        }
+        Returns: Json
+      }
       admin_record_audit_event: {
         Args: {
           p_action: string
@@ -925,6 +1515,16 @@ export type Database = {
           p_entity_type: string
         }
         Returns: string
+      }
+      admin_review_checkout_payment: {
+        Args: {
+          p_actor_id: string
+          p_decision: string
+          p_environment: string
+          p_payment_id: string
+          p_reason?: string
+        }
+        Returns: Json
       }
       admin_set_variant_inventory: {
         Args: {
@@ -994,6 +1594,47 @@ export type Database = {
       bootstrap_first_super_admin: {
         Args: { target_user_id: string }
         Returns: undefined
+      }
+      checkout_create_order: {
+        Args: {
+          p_address_id: string
+          p_environment: string
+          p_gift_card_hash?: string
+          p_idempotency_key: string
+          p_items: Json
+          p_payment_method_code: string
+          p_user_id: string
+          p_voucher_code?: string
+        }
+        Returns: Json
+      }
+      checkout_preview_quote: {
+        Args: {
+          p_address_id: string
+          p_environment: string
+          p_gift_card_hash?: string
+          p_items: Json
+          p_payment_method_code: string
+          p_user_id: string
+          p_voucher_code?: string
+        }
+        Returns: Json
+      }
+      checkout_submit_payment_proof: {
+        Args: {
+          p_customer_reference?: string
+          p_environment: string
+          p_file_size_bytes: number
+          p_mime_type: string
+          p_order_id: string
+          p_storage_path: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      release_expired_checkout_reservations: {
+        Args: { p_environment: string }
+        Returns: number
       }
     }
     Enums: {
