@@ -229,6 +229,24 @@ function fontSizeValue(value: unknown, fallback: number) {
 function colorValue(value: unknown, fallback: string) {
   return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
 }
+function hexLuminance(hex: string) {
+  const value = hex.slice(1);
+  const channels = [0, 2, 4].map((index) => {
+    const channel = Number.parseInt(value.slice(index, index + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
+}
+function contrastRatio(first: string, second: string) {
+  const values = [hexLuminance(first), hexLuminance(second)].sort((a, b) => b - a);
+  return (values[0] + 0.05) / (values[1] + 0.05);
+}
+function readableColor(candidate: string, background: string, minimum = 4.5) {
+  if (contrastRatio(candidate, background) >= minimum) return candidate;
+  const light = "#f5f5f5";
+  const dark = "#111111";
+  return contrastRatio(light, background) >= contrastRatio(dark, background) ? light : dark;
+}
 function alignValue(value: unknown, fallback: HomepageBlock["textAlign"]): HomepageBlock["textAlign"] {
   return value === "left" || value === "center" || value === "right" ? value : fallback;
 }
@@ -297,6 +315,23 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
   for (const id of HOMEPAGE_BLOCK_IDS) {
     const base = HOMEPAGE_BLOCK_DEFAULTS[id];
     const merged = { ...base, ...(legacy[id] ?? {}), ...asRecord(saved[id]) } as Record<string, unknown>;
+    const backgroundEnabled = booleanValue(merged.backgroundEnabled, base.backgroundEnabled);
+    const backgroundScope = scopeValue(merged.backgroundScope, base.backgroundScope);
+    const backgroundColor = colorValue(merged.backgroundColor, base.backgroundColor);
+    const lightBackground = backgroundEnabled ? backgroundColor : "#f5f5f5";
+    const darkBackground = backgroundEnabled ? backgroundColor : "#080808";
+    const textColorLight = readableColor(
+      colorValue(merged.textColorLight, colorValue(merged.textColor, "#111111")),
+      lightBackground
+    );
+    const textColorDark = readableColor(
+      colorValue(merged.textColorDark, "#f5f5f5"),
+      darkBackground
+    );
+    const buttonBgLight = colorValue(merged.buttonBgLight, "#111111");
+    const buttonBgDark = colorValue(merged.buttonBgDark, "#f5f5f5");
+    const buttonTextLight = readableColor(colorValue(merged.buttonTextLight, "#ffffff"), buttonBgLight);
+    const buttonTextDark = readableColor(colorValue(merged.buttonTextDark, "#111111"), buttonBgDark);
     const rawItems = Array.isArray(merged.items) ? merged.items : base.items;
     const items = rawItems.slice(0, 4).map((raw, index) => {
       const row = asRecord(raw);
@@ -330,16 +365,16 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       finePrint: textValue(merged.finePrint, base.finePrint),
       showFinePrint: booleanValue(merged.showFinePrint, base.showFinePrint),
       textAlign: alignValue(merged.textAlign, base.textAlign),
-      backgroundEnabled: booleanValue(merged.backgroundEnabled, base.backgroundEnabled),
-      backgroundScope: scopeValue(merged.backgroundScope, base.backgroundScope),
-      backgroundColor: colorValue(merged.backgroundColor, base.backgroundColor),
+      backgroundEnabled,
+      backgroundScope,
+      backgroundColor,
       textColor: colorValue(merged.textColor, base.textColor),
-      textColorLight: colorValue(merged.textColorLight, colorValue(merged.textColor, "#111111")),
-      textColorDark: colorValue(merged.textColorDark, "#f5f5f5"),
-      buttonBgLight: colorValue(merged.buttonBgLight, "#111111"),
-      buttonTextLight: colorValue(merged.buttonTextLight, "#ffffff"),
-      buttonBgDark: colorValue(merged.buttonBgDark, "#f5f5f5"),
-      buttonTextDark: colorValue(merged.buttonTextDark, "#111111"),
+      textColorLight,
+      textColorDark,
+      buttonBgLight,
+      buttonTextLight,
+      buttonBgDark,
+      buttonTextDark,
       eyebrowFontSize: fontSizeValue(merged.eyebrowFontSize, 10),
       titleFontSize: fontSizeValue(merged.titleFontSize, 36),
       bodyFontSize: fontSizeValue(merged.bodyFontSize, 15),
@@ -358,7 +393,7 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
           meta: textValue(row.meta, "")
         };
       }),
-      tickerItems: (Array.isArray(merged.tickerItems) ? merged.tickerItems : []).slice(0, 12).map((raw) => {
+      tickerItems: (Array.isArray(merged.tickerItems) && merged.tickerItems.length > 0 ? merged.tickerItems : base.tickerItems).slice(0, 12).map((raw) => {
         const row = asRecord(raw);
         return {
           enabled: booleanValue(row.enabled, true),

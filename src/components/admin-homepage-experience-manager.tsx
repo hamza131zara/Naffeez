@@ -112,7 +112,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
     <>
       <input type="hidden" name="homepage_blocks_json" value={JSON.stringify(blocks)} />
       <div className="homepage-editor-intro">
-        <p>Every block below has its own visibility switch, editable copy, text alignment, background controls and spacing. Unchecking an individual text visibility option hides only that element; disabling a block hides the entire section.</p>
+        <p>Every block below has its own visibility switch, editable copy, text alignment, background controls, responsive typography and spacing. Light and Dark text/button palettes are checked for readable contrast. Staging shows clearly labelled layout previews until genuine customer reviews and customer photos are supplied.</p>
       </div>
       <div className="homepage-editor-grid">
         {HOMEPAGE_BLOCK_IDS.map((id) => {

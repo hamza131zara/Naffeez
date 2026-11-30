@@ -9,9 +9,11 @@ import { getPublishedJournalArticles } from "@/lib/journal/queries";
 import { HeroCampaignCarousel, type HeroCampaignSlide } from "@/components/hero-campaign-carousel";
 import { normalizeHomepageBlocks, type HomepageBlock } from "@/lib/storefront/homepage-experience";
 import type { CSSProperties } from "react";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 
 export default async function HomePage() {
-  const [catalog, campaign, sections, journalArticles, activeCategories, experienceContent] = await Promise.all([
+  const [deploymentEnvironment, catalog, campaign, sections, journalArticles, activeCategories, experienceContent] = await Promise.all([
+    getDeploymentEnvironment(),
     getPublishedProducts({ limit: 24 }),
     getPublishedStorefrontContent("homepage_campaign", {
       slides: [] as unknown[],
@@ -53,6 +55,7 @@ export default async function HomePage() {
   const studioProduct = catalog.products.find((product) => product.images[0]);
   const experience = experienceContent as Record<string, unknown>;
   const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
+  const isStaging = deploymentEnvironment === "staging";
   const blockHref = (value: string, fallback: string) => value.startsWith("/") && !value.startsWith("//") ? value : fallback;
   const blockThemeStyle = (block: HomepageBlock) => ({
     "--homepage-text-light": block.textColorLight,
@@ -110,10 +113,54 @@ export default async function HomePage() {
   const giftImageUrl = safePublicHttpsUrl(homeBlocks.giftFeature.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
   const editorialLeftImageUrl = safePublicHttpsUrl(homeBlocks.editorialLeft.mediaUrl) ?? editorialLeftProduct?.images[0]?.src ?? null;
   const editorialRightImageUrl = safePublicHttpsUrl(homeBlocks.editorialRight.mediaUrl) ?? editorialRightProduct?.images[0]?.src ?? null;
-  const reviewCards = homeBlocks.reviews.cards.filter((card) => card.enabled && card.title.trim() && card.body.trim()).slice(0, 10);
-  const customerPhotoCards = homeBlocks.customerGallery.cards
+  const configuredReviewCards = homeBlocks.reviews.cards.filter((card) => card.enabled && card.title.trim() && card.body.trim()).slice(0, 10);
+  const isReviewPreview = configuredReviewCards.length === 0 && isStaging;
+  const reviewCards = configuredReviewCards.length > 0
+    ? configuredReviewCards
+    : isStaging
+      ? [1, 2, 3].map((slot) => ({
+          enabled: true,
+          title: "CUSTOMER REVIEW SLOT 0" + slot,
+          body: "Add an approved customer comment here. Keep the feedback genuine and permission-cleared before publishing.",
+          imageUrl: "",
+          imageAlt: "",
+          href: "",
+          meta: "STAGING PREVIEW · NOT A REAL REVIEW"
+        }))
+      : [];
+  const configuredCustomerPhotoCards = homeBlocks.customerGallery.cards
     .filter((card) => card.enabled && safePublicHttpsUrl(card.imageUrl))
     .slice(0, 10);
+  const isCustomerPhotoPreview = configuredCustomerPhotoCards.length === 0 && isStaging;
+  const customerPhotoCards = configuredCustomerPhotoCards.length > 0
+    ? configuredCustomerPhotoCards
+    : isStaging
+      ? (() => {
+          const collectionPhotoCards = catalog.products.flatMap((product) => {
+            const imageUrl = safePublicHttpsUrl(product.images[0]?.src);
+            return imageUrl ? [{
+              enabled: true,
+              title: product.title,
+              body: "",
+              imageUrl,
+              imageAlt: product.images[0]?.alt || product.title,
+              href: "/products/" + product.slug,
+              meta: "STAGING PREVIEW · REPLACE WITH A CUSTOMER PHOTO"
+            }] : [];
+          }).slice(0, 8);
+          return collectionPhotoCards.length > 0
+            ? collectionPhotoCards
+            : [1, 2, 3, 4].map((slot) => ({
+                enabled: true,
+                title: "CUSTOMER PHOTO SLOT 0" + slot,
+                body: "",
+                imageUrl: "",
+                imageAlt: "Add a customer outfit photo",
+                href: "",
+                meta: "STAGING PREVIEW · ADD A PERMISSION-CLEARED PHOTO"
+              }));
+        })()
+      : [];
   const tickerItems = homeBlocks.ticker.tickerItems.filter((item) => item.enabled && item.text.trim() && blockHref(item.href, "/shop")).slice(0, 12);
 
   const rawCampaignSlides = Array.isArray(campaign.slides) ? campaign.slides : [campaign];
@@ -378,11 +425,12 @@ export default async function HomePage() {
 
       {homeBlocks.reviews.enabled && reviewCards.length > 0 && <section className="container page-section homepage-managed-section homepage-reviews" style={blockSectionStyle(homeBlocks.reviews)}>
         {renderBlockHeading(homeBlocks.reviews)}
+        {isReviewPreview && <p className="homepage-preview-note">Staging layout preview · This is not a real customer review. Add verified customer feedback in Admin → Store Settings.</p>}
         <div className="homepage-marquee homepage-marquee--reviews" aria-label="Customer reviews carousel">
           <div className="homepage-marquee__track">
             {[0, 1].map((copy) => <div className="homepage-marquee__group" aria-hidden={copy === 1} key={copy}>
               {reviewCards.map((card, index) => (
-                <article className="homepage-review-card" key={index}>
+                <article className={"homepage-review-card" + (isReviewPreview ? " homepage-review-card--preview" : "")} key={index}>
                   <span className="homepage-review-card__quote" aria-hidden="true">“</span>
                   <p>{card.body}</p>
                   <div className="homepage-review-card__byline">
@@ -397,14 +445,18 @@ export default async function HomePage() {
       </section>}
 
       {homeBlocks.customerGallery.enabled && customerPhotoCards.length > 0 && <section className="container page-section homepage-managed-section homepage-customer-gallery" style={blockSectionStyle(homeBlocks.customerGallery)}>
-        {renderBlockHeading(homeBlocks.customerGallery)}
+        {renderBlockHeading(isCustomerPhotoPreview ? {
+          ...homeBlocks.customerGallery,
+          body: "Staging layout preview. Replace these collection photos with customer outfit photographs shared with permission."
+        } : homeBlocks.customerGallery)}
+        {isCustomerPhotoPreview && <p className="homepage-preview-note">Staging product-photo preview · These are not customer-submitted photographs.</p>}
         <div className="homepage-marquee homepage-marquee--photos" aria-label="Customer style photographs carousel">
           <div className="homepage-marquee__track">
             {[0, 1].map((copy) => <div className="homepage-marquee__group" aria-hidden={copy === 1} key={copy}>
               {customerPhotoCards.map((card, index) => {
                 const imageUrl = safePublicHttpsUrl(card.imageUrl);
                 const photo = (
-                  <article className="homepage-customer-photo" key={index}>
+                  <article className={"homepage-customer-photo" + (isCustomerPhotoPreview ? " homepage-customer-photo--preview" : "")} key={index}>
                     {imageUrl && <Image src={imageUrl} alt={card.imageAlt || card.title || "Naffeez customer style"} fill sizes="(max-width: 620px) 70vw, 24vw" unoptimized />}
                     {(card.title || card.meta) && <div className="homepage-customer-photo__caption">
                       {card.title && <strong>{card.title}</strong>}
