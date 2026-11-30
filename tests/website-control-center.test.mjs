@@ -299,7 +299,7 @@ test("product-detail recommendations use a five-position center-feature carousel
   assert.ok(featureCarousel.includes("onPointerEnter"));
   assert.ok(featureCarousel.includes("product-feature-carousel__item"));
   assert.ok(css.includes("grid-template-columns: repeat(5, minmax(0,1fr))"));
-  assert.ok(css.includes("transform: scale(1.12)"));
+  assert.ok(css.includes("transform: scale(1.08)"));
   assert.ok(css.includes("margin-bottom: 20px"));
   assert.ok(css.includes(".site-footer { margin-top: 20px; }"));
 });

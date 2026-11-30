@@ -2672,14 +2672,14 @@ body:has(.auth-admin-context) .site-footer { display: none; }
   z-index: 2;
   filter: none;
   box-shadow: none;
-  transform: scale(1.12);
+  transform: scale(1.08);
 }
 .product-feature-carousel__item:not(.is-center):hover,
 .product-feature-carousel__item:not(.is-center):focus-visible {
   z-index: 3;
   filter: none;
   box-shadow: none;
-  transform: scale(1.12);
+  transform: scale(1.08);
 }
 .product-feature-carousel__image { position: absolute; inset: 0; display: block; overflow: hidden; }
 .product-feature-carousel__image > img { object-fit: cover; transition: transform .7s cubic-bezier(.16,1,.3,1); }
