@@ -5,14 +5,18 @@ import type { Product } from "@/lib/catalog/types";
 import { ProductGallery } from "@/components/product-gallery";
 import { AddToBagButton } from "@/components/add-to-bag-button";
 import { formatPKR } from "@/lib/format";
+import { useCallback } from "react";
+import { CategorySizeGuideDrawer, type CategorySizeGuide } from "@/components/category-size-guide-drawer";
 
-export function ProductStudio({ product }: { product: Product }) {
+export function ProductStudio({ product, sizeGuide, categoryLabel }: { product: Product; sizeGuide: CategorySizeGuide | null; categoryLabel: string }) {
   const isStagingSample = product.slug.startsWith("sample-");
   const activeVariants = product.variants.filter((variant) => variant.isActive);
   const colors = [...new Set(activeVariants.map((variant) => variant.colorName).filter((value): value is string => Boolean(value)))];
   const sizes = [...new Set(activeVariants.map((variant) => variant.sizeLabel).filter((value): value is string => Boolean(value)))];
   const [color, setColor] = useState(colors[0] ?? "");
   const [size, setSize] = useState("");
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const closeSizeGuide = useCallback(() => setSizeGuideOpen(false), []);
 
   const colorVariants = useMemo(
     () => activeVariants.filter((variant) => !colors.length || variant.colorName === color),
@@ -70,6 +74,10 @@ export function ProductStudio({ product }: { product: Product }) {
           </div>
         )}
 
+        <div className="product-size-guide-row">
+          <span>Need help choosing the right fit?</span>
+          <button type="button" className="product-size-guide-button" onClick={() => setSizeGuideOpen(true)}>SIZE GUIDE <span aria-hidden="true">↗</span></button>
+        </div>
         {sizes.length > 0 && (
           <div className="variant-group">
             <span className="variant-group__title">Select size</span>
@@ -109,6 +117,7 @@ export function ProductStudio({ product }: { product: Product }) {
         <p className="size-guide-note">Size guide: approved Naffeez measurements will appear when supplied.</p>
         <a className="whatsapp-link" href="/contact">Ask Naffeez about this product ↗</a>
       </section>
+      <CategorySizeGuideDrawer open={sizeGuideOpen} onClose={closeSizeGuide} guide={sizeGuide} categoryLabel={categoryLabel} />
     </div>
   );
 }

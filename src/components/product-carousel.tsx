@@ -6,14 +6,14 @@ import { ProductCard } from "@/components/product-card";
 
 const INTERVAL_MS = 3000;
 
-export function ProductCarousel({ products }: { products: Product[] }) {
+export function ProductCarousel({ products, forceCarousel = false }: { products: Product[]; forceCarousel?: boolean }) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [step, setStep] = useState(0);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [animated, setAnimated] = useState(false);
-  const shouldLoop = products.length > 4;
+  const shouldLoop = products.length > 1 && (products.length > 4 || forceCarousel);
   const loopedProducts = shouldLoop ? [...products, ...products, ...products] : products;
 
   useEffect(() => {

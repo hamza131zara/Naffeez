@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductStudio } from "@/components/product-studio";
-import { getPublishedProductBySlug } from "@/lib/catalog/queries";
+import { ProductRecommendations } from "@/components/product-recommendations";
+import { getPublishedProductBySlug, getPublishedProducts, getActiveCategories } from "@/lib/catalog/queries";
+import { getPublishedStorefrontContent } from "@/lib/storefront/content";
 
 type Params = Promise<{ slug: string }>;
 
@@ -14,15 +16,36 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function ProductStudioPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const product = await getPublishedProductBySlug(slug);
+  const [product, catalogue, categories, sizeGuideContent] = await Promise.all([
+    getPublishedProductBySlug(slug),
+    getPublishedProducts({ limit: 24 }),
+    getActiveCategories(),
+    getPublishedStorefrontContent("category_size_guides", { guides: {} as Record<string, unknown> })
+  ]);
   if (!product) notFound();
 
+  const category = categories.find((item) => item.id === product.categoryId);
+  const guides = sizeGuideContent.guides && typeof sizeGuideContent.guides === "object" && !Array.isArray(sizeGuideContent.guides)
+    ? sizeGuideContent.guides as Record<string, unknown>
+    : {};
+  const rawGuide = category ? guides[category.slug] : null;
+  const guideRecord = rawGuide && typeof rawGuide === "object" && !Array.isArray(rawGuide)
+    ? rawGuide as Record<string, unknown>
+    : null;
+  const sizeGuide = guideRecord && guideRecord.enabled !== false ? {
+    title: typeof guideRecord.title === "string" ? guideRecord.title : (category?.name ?? "Product") + " Size Guide",
+    note: typeof guideRecord.note === "string" ? guideRecord.note : "",
+    chart: typeof guideRecord.chart === "string" ? guideRecord.chart : "",
+    isSample: guideRecord.is_sample === true
+  } : null;
+
   return (
-    <div className="container page-section--compact">
+    <div className="container page-section--compact product-detail-page">
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <Link href="/">Home</Link> &nbsp;/&nbsp; <Link href="/shop">Shop</Link> &nbsp;/&nbsp; {product.title}
       </nav>
-      <ProductStudio product={product} />
+      <ProductStudio product={product} sizeGuide={sizeGuide} categoryLabel={category?.name ?? "Products"} />
+      <ProductRecommendations currentProduct={product} products={catalogue.products} />
     </div>
   );
 }
