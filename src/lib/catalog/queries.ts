@@ -2,6 +2,7 @@ import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { isVariantSoldOut } from "./availability.mjs";
 import type { Category, Collection, Product, ProductImage, ProductVariant } from "./types";
 
 type RawImage = {
@@ -23,7 +24,7 @@ type RawVariant = {
   color_code: string | null;
   price_override_minor: number | null;
   is_active: boolean;
-  inventory_levels?: { is_in_stock: boolean }[] | null;
+  inventory_levels?: { is_in_stock: boolean; quantity_available: number }[] | null;
 };
 
 type RawProduct = {
@@ -99,6 +100,7 @@ async function mapProduct(
 
   const variants: ProductVariant[] = (row.product_variants ?? []).map((variant) => {
     const level = variant.inventory_levels?.[0];
+    const availableQuantity = level?.quantity_available ?? 0;
     return {
       id: variant.id,
       sku: variant.sku,
@@ -107,7 +109,8 @@ async function mapProduct(
       colorCode: variant.color_code,
       priceOverrideMinor: variant.price_override_minor,
       isActive: variant.is_active,
-      isInStock: level ? level.is_in_stock : null
+      availableQuantity,
+      isInStock: !isVariantSoldOut(availableQuantity)
     };
   });
 
@@ -132,7 +135,7 @@ const PRODUCT_SELECT = `
   product_media(id, storage_path, alt_text, sort_order, media_role, variant_id, zoom_storage_path, detail_label),
   product_variants(
     id, sku, size_label, color_name, color_code, price_override_minor, is_active,
-    inventory_levels(is_in_stock)
+    inventory_levels(is_in_stock,quantity_available)
   )
 `;
 

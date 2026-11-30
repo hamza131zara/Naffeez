@@ -305,3 +305,10 @@ Later, the owner can edit, enable/disable and reorder social URLs in Admin > Sto
 Prioritize a usable owner dashboard and manual orders early, so the owner can enter and dispatch existing orders while customer checkout is being finished. Every sub-phase gets its own PR, CI and Render Staging review. Do not merge/deploy Production before the owner accepts its staging preview.
 
 The MVP is not complete until admin capabilities, customer account rules, transactional/marketing notifications, order/dispatch workflows and voucher/referral rules are backed by tested server operations and RLS/authorization checks.
+
+
+## Phase 4.2C completion record — 2026-12-01
+
+The Phase 4.2C delivery-order item (manual/existing orders, customer records and fulfilment) is implemented, validated on CI run #417 and deployed to Render Staging commit `9e600e119975e3ab6ddb1f4d13f32431fa51ac14`. See `PHASE_4_2C_OPERATIONAL_ORDER_MANAGEMENT.md` for database, stock-availability and rollback-only acceptance evidence.
+
+The next delivery item is **4.2D — Customer Checkout, Payments and Proof Review**. The signed-in checkout requirement in the final owner decisions supersedes the earlier guest-checkout assumption above. Do not activate checkout until delivery/payment settings are approved and the stock reservation point, expiry and release behavior are explicitly decided.

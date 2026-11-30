@@ -6,6 +6,7 @@ import type { Product } from "@/lib/catalog/types";
 import { ProductGallery } from "@/components/product-gallery";
 import { AddToBagButton } from "@/components/add-to-bag-button";
 import { formatPKR } from "@/lib/format";
+import { getStockAvailabilityLabel, getVariantOptionStockLabel } from "@/lib/catalog/availability.mjs";
 import { CategorySizeGuideDrawer, type CategorySizeGuide } from "@/components/category-size-guide-drawer";
 
 export function ProductStudio({ product, sizeGuide, categoryLabel }: {
@@ -16,7 +17,6 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: {
   const isStagingSample = product.slug.startsWith("sample-");
   const activeVariants = product.variants.filter((variant) => variant.isActive);
   const colors = [...new Set(activeVariants.map((variant) => variant.colorName).filter((value): value is string => Boolean(value)))];
-  const sizes = [...new Set(activeVariants.map((variant) => variant.sizeLabel).filter((value): value is string => Boolean(value)))];
   const [color, setColor] = useState(colors[0] ?? "");
   const [size, setSize] = useState("");
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -26,6 +26,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: {
     () => activeVariants.filter((variant) => !colors.length || variant.colorName === color),
     [activeVariants, colors.length, color]
   );
+  const sizes = [...new Set(colorVariants.map((variant) => variant.sizeLabel).filter((value): value is string => Boolean(value)))];
   const selectedVariant = size
     ? colorVariants.find((variant) => variant.sizeLabel === size) ?? null
     : sizes.length ? null : colorVariants[0] ?? null;
@@ -36,8 +37,14 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: {
     return scoped.length ? scoped : product.images;
   }, [product.images, selectedVariant, colorVariants]);
 
-  const allColorVariantsSoldOut = colorVariants.length > 0 && colorVariants.every((variant) => variant.isInStock === false);
-  const canAdd = Boolean(!isStagingSample && selectedVariant && selectedVariant.isActive && selectedVariant.isInStock !== false);
+  const colorAvailableQuantity = colorVariants.reduce((sum, variant) => sum + variant.availableQuantity, 0);
+  const allColorVariantsSoldOut = colorVariants.length > 0 && colorVariants.every((variant) => variant.availableQuantity === 0);
+  const canAdd = Boolean(
+    !isStagingSample &&
+    selectedVariant &&
+    selectedVariant.isActive &&
+    selectedVariant.availableQuantity > 0
+  );
   const price = selectedVariant?.priceOverrideMinor ?? product.basePriceMinor;
   const originalPrice = product.compareAtPriceMinor && product.compareAtPriceMinor > price ? product.compareAtPriceMinor : null;
   const discountPercent = originalPrice ? Math.round((originalPrice - price) / originalPrice * 100) : 0;
@@ -63,13 +70,16 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: {
             <div className="product-color-swatches">
               {colors.map((value) => {
                 const variant = activeVariants.find((item) => item.colorName === value);
+                const variantsForColor = activeVariants.filter((item) => item.colorName === value);
+                const colorSoldOut = variantsForColor.length > 0 &&
+                  variantsForColor.every((item) => item.availableQuantity === 0);
                 return (
                   <button
-                    className={"product-color-swatch" + (color === value ? " is-selected" : "")}
+                    className={"product-color-swatch" + (color === value ? " is-selected" : "") + (colorSoldOut ? " is-sold-out" : "")}
                     type="button"
                     key={value}
-                    title={value}
-                    aria-label={"Select colour " + value}
+                    title={value + (colorSoldOut ? " · Out of stock" : "")}
+                    aria-label={"Select colour " + value + (colorSoldOut ? ", out of stock in all sizes" : "")}
                     aria-pressed={color === value}
                     style={{ backgroundColor: variant?.colorCode || "#d8d2c7" }}
                     onClick={() => { setColor(value); setSize(""); }}
@@ -77,6 +87,11 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: {
                 );
               })}
             </div>
+            <p className={"stock-message" + (allColorVariantsSoldOut ? " stock-message--sold" : "")} role="status">
+              {allColorVariantsSoldOut
+                ? "All sizes in this colour are out of stock."
+                : getStockAvailabilityLabel(colorAvailableQuantity) + " across all sizes in this colour."}
+            </p>
           </div>
         )}
 
@@ -89,17 +104,20 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: {
             <div className="variant-options product-size-options">
               {sizes.map((value) => {
                 const variant = colorVariants.find((item) => item.sizeLabel === value);
-                const soldOut = variant?.isInStock === false;
+                const availableQuantity = variant?.availableQuantity ?? 0;
+                const soldOut = availableQuantity === 0;
                 return (
                   <button
                     className="variant-option"
                     type="button"
                     key={value}
                     disabled={soldOut}
+                    aria-label={value + ", " + getVariantOptionStockLabel(availableQuantity)}
                     aria-pressed={size === value}
                     onClick={() => setSize(value)}
                   >
-                    {value}
+                    <span>{value}</span>
+                    <small className="variant-option__stock">{getVariantOptionStockLabel(availableQuantity)}</small>
                   </button>
                 );
               })}
@@ -107,14 +125,14 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: {
           </div>
         )}
 
-        {isStagingSample ? (
-          <p className="stock-message stock-message--sold" role="status">Sample item — purchase disabled in Staging.</p>
-        ) : selectedVariant?.isInStock === false || allColorVariantsSoldOut ? (
-          <p className="stock-message stock-message--sold" role="status">This option is currently sold out.</p>
-        ) : selectedVariant?.isInStock !== null && selectedVariant?.isInStock !== undefined ? (
-          <p className="stock-message" role="status">{selectedVariant.isInStock ? "Available" : "Currently unavailable"}</p>
+        {selectedVariant ? (
+          <p className={"stock-message" + (selectedVariant.availableQuantity === 0 ? " stock-message--sold" : "")} role="status">
+            {getStockAvailabilityLabel(selectedVariant.availableQuantity)}
+          </p>
+        ) : allColorVariantsSoldOut || activeVariants.length === 0 ? (
+          <p className="stock-message stock-message--sold" role="status">Out of stock</p>
         ) : (
-          <p className="stock-message" role="status">Availability is confirmed again at checkout.</p>
+          <p className="stock-message" role="status">Select a size to see the remaining stock.</p>
         )}
         <AddToBagButton product={product} variantId={selectedVariant?.id ?? ""} disabled={!canAdd} />
 
