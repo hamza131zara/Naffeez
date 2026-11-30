@@ -22,6 +22,7 @@ export type AdminPermission =
   | "store_settings.manage"
   | "payments.review"
   | "payments.settings"
+  | "delivery.settings"
   | "invoices.manage"
   | "dispatch.manage"
   | "notifications.manage"
@@ -35,7 +36,7 @@ const PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     "dashboard.view", "orders.view", "orders.create", "orders.manage", "orders.fulfill",
     "customers.view", "customers.manage", "products.view", "products.manage",
     "inventory.view", "inventory.manage", "collections.manage", "journal.manage", "pages.manage",
-    "storefront.manage", "store_settings.manage", "payments.review", "payments.settings",
+    "storefront.manage", "store_settings.manage", "payments.review", "payments.settings", "delivery.settings",
     "invoices.manage", "dispatch.manage", "notifications.manage", "integrations.view",
     "staff.manage", "activity.view", "promotions.manage"
   ],
@@ -43,7 +44,7 @@ const PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     "dashboard.view", "orders.view", "orders.create", "orders.manage", "orders.fulfill",
     "customers.view", "customers.manage", "products.view", "products.manage",
     "inventory.view", "inventory.manage", "collections.manage", "journal.manage", "pages.manage",
-    "storefront.manage", "payments.review", "invoices.manage", "dispatch.manage",
+    "storefront.manage", "payments.review", "delivery.settings", "invoices.manage", "dispatch.manage",
     "notifications.manage", "integrations.view", "activity.view", "promotions.manage"
   ],
   fulfillment: [
