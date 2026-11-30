@@ -54,26 +54,36 @@ export default async function HomePage() {
   const experience = experienceContent as Record<string, unknown>;
   const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
   const blockHref = (value: string, fallback: string) => value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+  const blockThemeStyle = (block: HomepageBlock) => ({
+    "--homepage-text-light": block.textColorLight,
+    "--homepage-text-dark": block.textColorDark,
+    "--homepage-button-bg-light": block.buttonBgLight,
+    "--homepage-button-text-light": block.buttonTextLight,
+    "--homepage-button-bg-dark": block.buttonBgDark,
+    "--homepage-button-text-dark": block.buttonTextDark,
+    "--homepage-font-eyebrow": block.eyebrowFontSize + "px",
+    "--homepage-font-title": block.titleFontSize + "px",
+    "--homepage-font-body": block.bodyFontSize + "px",
+    "--homepage-font-cta": block.ctaFontSize + "px"
+  });
   const blockSectionStyle = (block: HomepageBlock): CSSProperties => ({
     marginTop: block.marginTopPx + "px",
     marginBottom: block.marginBottomPx + "px",
     textAlign: block.textAlign,
-    color: block.textColor,
-    ...({ "--homepage-text-color": block.textColor } as CSSProperties),
+    ...blockThemeStyle(block),
     ...(block.backgroundEnabled && block.backgroundScope === "section"
       ? { backgroundColor: block.backgroundColor }
       : {})
-  });
+  } as CSSProperties);
   const blockCopyStyle = (block: HomepageBlock): CSSProperties => ({
     textAlign: block.textAlign,
-    color: block.textColor,
-    ...({ "--homepage-text-color": block.textColor } as CSSProperties),
+    ...blockThemeStyle(block),
     alignItems: block.textAlign === "center" ? "center" : block.textAlign === "right" ? "flex-end" : "flex-start",
     justifyItems: block.textAlign === "center" ? "center" : block.textAlign === "right" ? "end" : "start",
     ...(block.backgroundEnabled && block.backgroundScope === "text"
       ? { backgroundColor: block.backgroundColor, padding: "clamp(18px, 2.2vw, 32px)", borderRadius: "12px" }
       : {})
-  });
+  } as CSSProperties);
   const renderBlockHeading = (block: HomepageBlock) => (
     <div className="section-heading motion-text-reveal" style={blockCopyStyle(block)}>
       <div>
@@ -100,6 +110,11 @@ export default async function HomePage() {
   const giftImageUrl = safePublicHttpsUrl(homeBlocks.giftFeature.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
   const editorialLeftImageUrl = safePublicHttpsUrl(homeBlocks.editorialLeft.mediaUrl) ?? editorialLeftProduct?.images[0]?.src ?? null;
   const editorialRightImageUrl = safePublicHttpsUrl(homeBlocks.editorialRight.mediaUrl) ?? editorialRightProduct?.images[0]?.src ?? null;
+  const reviewCards = homeBlocks.reviews.cards.filter((card) => card.enabled && card.title.trim() && card.body.trim()).slice(0, 10);
+  const customerPhotoCards = homeBlocks.customerGallery.cards
+    .filter((card) => card.enabled && safePublicHttpsUrl(card.imageUrl))
+    .slice(0, 10);
+  const tickerItems = homeBlocks.ticker.tickerItems.filter((item) => item.enabled && item.text.trim() && blockHref(item.href, "/shop")).slice(0, 12);
 
   const rawCampaignSlides = Array.isArray(campaign.slides) ? campaign.slides : [campaign];
   const heroSlides: HeroCampaignSlide[] = rawCampaignSlides.slice(0, 12).flatMap((entry, index) => {
@@ -140,6 +155,12 @@ export default async function HomePage() {
       mediaAlt: typeof slide.hero_media_alt === "string" ? slide.hero_media_alt : "Naffeez campaign",
       mediaNote: typeof slide.hero_media_note === "string" ? slide.hero_media_note : "",
       showMediaNote: flag("show_media_note", false),
+      fontSizes: {
+        eyebrow: typeof slide.font_size_eyebrow === "number" ? Math.max(8, Math.min(28, slide.font_size_eyebrow)) : 10,
+        headline: typeof slide.font_size_headline === "number" ? Math.max(28, Math.min(100, slide.font_size_headline)) : 64,
+        subheading: typeof slide.font_size_subheading === "number" ? Math.max(10, Math.min(32, slide.font_size_subheading)) : 16,
+        cta: typeof slide.font_size_cta === "number" ? Math.max(9, Math.min(24, slide.font_size_cta)) : 12
+      },
       letterSpacing: {
         eyebrow: typeof slide.letter_spacing_eyebrow === "number" ? slide.letter_spacing_eyebrow : 0,
         headline: typeof slide.letter_spacing_headline === "number" ? slide.letter_spacing_headline : 0,
@@ -172,8 +193,8 @@ export default async function HomePage() {
     imageUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_IMAGE_URL),
     posterUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_POSTER_URL),
     mediaAlt: "Naffeez seasonal menswear campaign",
-    mediaNote: "01 / THE SEASONAL EDIT",
-    showMediaNote: true,
+    mediaNote: "01 / THE SEASONAL EDIT",    showMediaNote: true,
+    fontSizes: { eyebrow: 10, headline: 64, subheading: 16, cta: 12 },
     letterSpacing: { eyebrow: 0, headline: 0, subheading: 0, primaryCta: 0, secondaryCta: 0, mediaNote: 0 },
     textHighlights: "",
     overlayColor: "#000000",
@@ -316,6 +337,20 @@ export default async function HomePage() {
         </Link>}
       </section>}
 
+      {homeBlocks.ticker.enabled && tickerItems.length > 0 && <section className="container homepage-ticker homepage-managed-section" aria-label="Naffeez highlights" style={blockSectionStyle(homeBlocks.ticker)}>
+        <div className="homepage-ticker__viewport">
+          <div className="homepage-ticker__track">
+            {[0, 1].map((copy) => <div className="homepage-ticker__group" aria-hidden={copy === 1} key={copy}>
+              {tickerItems.map((item, index) => (
+                <Link key={index} href={blockHref(item.href, "/shop")} tabIndex={copy === 1 ? -1 : undefined}>
+                  <span>{item.text}</span><span aria-hidden="true">✳</span>
+                </Link>
+              ))}
+            </div>)}
+          </div>
+        </div>
+      </section>}
+
       {(homeBlocks.editorialLeft.enabled || homeBlocks.editorialRight.enabled) && <section className="container homepage-editorial-strip homepage-managed-section" aria-label="Naffeez editorial highlights" style={blockSectionStyle(homeBlocks.editorialLeft)}>
         {homeBlocks.editorialLeft.enabled && <>
           <Link className="homepage-editorial-strip__image" href={editorialLeftProduct ? "/products/" + editorialLeftProduct.slug : "/shop"}>
@@ -339,6 +374,51 @@ export default async function HomePage() {
             {homeBlocks.editorialRight.showCta && homeBlocks.editorialRight.ctaLabel && <Link href={blockHref(homeBlocks.editorialRight.ctaHref, editorialRightProduct ? "/products/" + editorialRightProduct.slug : "/shop")}>{homeBlocks.editorialRight.ctaLabel} ↗</Link>}
           </article>
         </>}
+      </section>}
+
+      {homeBlocks.reviews.enabled && reviewCards.length > 0 && <section className="container page-section homepage-managed-section homepage-reviews" style={blockSectionStyle(homeBlocks.reviews)}>
+        {renderBlockHeading(homeBlocks.reviews)}
+        <div className="homepage-marquee homepage-marquee--reviews" aria-label="Customer reviews carousel">
+          <div className="homepage-marquee__track">
+            {[0, 1].map((copy) => <div className="homepage-marquee__group" aria-hidden={copy === 1} key={copy}>
+              {reviewCards.map((card, index) => (
+                <article className="homepage-review-card" key={index}>
+                  <span className="homepage-review-card__quote" aria-hidden="true">“</span>
+                  <p>{card.body}</p>
+                  <div className="homepage-review-card__byline">
+                    <strong>{card.title}</strong>
+                    {card.meta && <small>{card.meta}</small>}
+                  </div>
+                </article>
+              ))}
+            </div>)}
+          </div>
+        </div>
+      </section>}
+
+      {homeBlocks.customerGallery.enabled && customerPhotoCards.length > 0 && <section className="container page-section homepage-managed-section homepage-customer-gallery" style={blockSectionStyle(homeBlocks.customerGallery)}>
+        {renderBlockHeading(homeBlocks.customerGallery)}
+        <div className="homepage-marquee homepage-marquee--photos" aria-label="Customer style photographs carousel">
+          <div className="homepage-marquee__track">
+            {[0, 1].map((copy) => <div className="homepage-marquee__group" aria-hidden={copy === 1} key={copy}>
+              {customerPhotoCards.map((card, index) => {
+                const imageUrl = safePublicHttpsUrl(card.imageUrl);
+                const photo = (
+                  <article className="homepage-customer-photo" key={index}>
+                    {imageUrl && <Image src={imageUrl} alt={card.imageAlt || card.title || "Naffeez customer style"} fill sizes="(max-width: 620px) 70vw, 24vw" unoptimized />}
+                    {(card.title || card.meta) && <div className="homepage-customer-photo__caption">
+                      {card.title && <strong>{card.title}</strong>}
+                      {card.meta && <small>{card.meta}</small>}
+                    </div>}
+                  </article>
+                );
+                return card.href && copy === 0
+                  ? <Link href={blockHref(card.href, "/shop")} className="homepage-customer-photo-link" key={index}>{photo}</Link>
+                  : <div className="homepage-customer-photo-wrap" key={index} tabIndex={copy === 1 ? -1 : undefined}>{photo}</div>;
+              })}
+            </div>)}
+          </div>
+        </div>
       </section>}
 
       {homeBlocks.journal.enabled && <section className="container page-section journal-teaser homepage-managed-section" style={blockSectionStyle(homeBlocks.journal)}>

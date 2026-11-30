@@ -3,7 +3,7 @@ import type { SVGProps } from "react";
 export type StoreIconName =
   | "search" | "user" | "heart" | "bag" | "menu" | "close"
   | "sun" | "moon" | "chat" | "send" | "arrow-right" | "arrow-left-right"
-  | "eye" | "headset" | "facebook" | "instagram" | "tiktok" | "threads";
+  | "eye" | "headset" | "whatsapp" | "facebook" | "instagram" | "tiktok" | "threads";
 
 type Props = SVGProps<SVGSVGElement> & { name: StoreIconName; size?: number };
 
@@ -44,6 +44,11 @@ export function StoreIcon({ name, size = 20, ...props }: Props) {
       return <svg {...common}><path d="M2.5 12s3.3-6 9.5-6 9.5 6 9.5 6-3.3 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.6" /></svg>;
     case "headset":
       return <svg {...common}><path d="M3 13v-1a9 9 0 0 1 18 0v1" /><rect x="2.5" y="12" width="4.5" height="7" rx="2" /><rect x="17" y="12" width="4.5" height="7" rx="2" /><path d="M19 19a4 4 0 0 1-4 3h-2" /></svg>;
+    case "whatsapp":
+      return <svg {...common} viewBox="0 0 24 24">
+        <path d="M20.2 11.7a8.2 8.2 0 0 1-12.1 7.2L3.6 20l1.2-4.2a8.2 8.2 0 1 1 15.4-4.1Z" />
+        <path d="M9 8.4c.2-.5.5-.6.9-.6h.5c.2 0 .4.1.5.4l.7 1.7c.1.3.1.5-.1.7l-.5.6c-.2.2-.2.4 0 .7.5.9 1.3 1.6 2.2 2 .3.1.5.1.7-.1l.7-.9c.2-.2.4-.3.7-.2l1.6.8c.3.2.4.3.4.6 0 .4-.2 1.1-.7 1.5-.5.5-1.2.8-2 .8-1.1 0-2.5-.6-3.9-1.8-1.5-1.3-2.5-2.9-2.6-4.1-.1-.9.3-1.7.9-2.1Z" />
+      </svg>;
     case "facebook":
       return <svg {...common} fill="currentColor" stroke="none" viewBox="0 0 24 24"><path d="M13.5 21v-8h2.7l.4-3.1h-3.1V8c0-.9.3-1.5 1.6-1.5h1.7V3.7c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2H7.3V13h2.8v8h3.4Z" /></svg>;
     case "instagram":

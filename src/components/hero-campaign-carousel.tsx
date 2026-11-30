@@ -26,6 +26,7 @@ export type HeroCampaignSlide = {
   mediaNote: string;
   showMediaNote: boolean;
   letterSpacing: { eyebrow: number; headline: number; subheading: number; primaryCta: number; secondaryCta: number; mediaNote: number };
+  fontSizes: { eyebrow: number; headline: number; subheading: number; cta: number };
   textHighlights: string;
   overlayColor: string;
   overlayOpacity: number;
@@ -131,6 +132,12 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
       className="campaign-carousel"
       aria-label="Naffeez campaign carousel"
       aria-roledescription="carousel"
+      style={{
+        "--hero-font-eyebrow": activeSlide.fontSizes.eyebrow + "px",
+        "--hero-font-headline": activeSlide.fontSizes.headline + "px",
+        "--hero-font-subheading": activeSlide.fontSizes.subheading + "px",
+        "--hero-font-cta": activeSlide.fontSizes.cta + "px"
+      } as CSSProperties}
     >
       <div className="campaign-carousel__slide" key={activeSlide.id}>
         <div className="campaign-carousel__copy">

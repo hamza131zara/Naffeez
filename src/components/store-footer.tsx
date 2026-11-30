@@ -45,6 +45,17 @@ export async function StoreFooter() {
         <div className="footer-brand">
           <Link className="wordmark wordmark--footer" href="/">NAFFEEZ</Link>
           <p>Discover your style. Explore every detail. Shop with confidence.</p>
+          <a
+            className="footer-support-link footer-support-link--whatsapp"
+            href={safePublicHttpsUrl(process.env.NEXT_PUBLIC_WHATSAPP_URL) ?? "https://wa.me/923716499220"}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Chat with Naffeez on WhatsApp"
+          >
+            <span className="footer-support-link__icon"><StoreIcon name="whatsapp" size={19} /></span>
+            <span className="footer-support-link__label">WhatsApp</span>
+            <StoreIcon name="arrow-right" size={15} className="footer-support-link__arrow" />
+          </a>
           <Link className="footer-support-link" href="/contact" aria-label="Customer support">
             <span className="footer-support-link__icon"><StoreIcon name="headset" size={19} /></span>
             <span className="footer-support-link__label">Customer Support</span>

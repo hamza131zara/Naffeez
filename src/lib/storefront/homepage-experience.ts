@@ -8,8 +8,11 @@ export const HOMEPAGE_BLOCK_IDS = [
   "giftFeature",
   "spotlights",
   "productStudio",
+  "ticker",
   "editorialLeft",
   "editorialRight",
+  "reviews",
+  "customerGallery",
   "journal"
 ] as const;
 
@@ -18,6 +21,20 @@ export type HomepageBenefitItem = {
   enabled: boolean;
   title: string;
   body: string;
+};
+export type HomepageContentCard = {
+  enabled: boolean;
+  title: string;
+  body: string;
+  imageUrl: string;
+  imageAlt: string;
+  href: string;
+  meta: string;
+};
+export type HomepageTickerItem = {
+  enabled: boolean;
+  text: string;
+  href: string;
 };
 
 export type HomepageBlock = {
@@ -46,16 +63,28 @@ export type HomepageBlock = {
   backgroundScope: "section" | "text";
   backgroundColor: string;
   textColor: string;
+  textColorLight: string;
+  textColorDark: string;
+  buttonBgLight: string;
+  buttonTextLight: string;
+  buttonBgDark: string;
+  buttonTextDark: string;
+  eyebrowFontSize: number;
+  titleFontSize: number;
+  bodyFontSize: number;
+  ctaFontSize: number;
   marginTopPx: number;
   marginBottomPx: number;
   items: HomepageBenefitItem[];
+  cards: HomepageContentCard[];
+  tickerItems: HomepageTickerItem[];
 };
 
 export type HomepageBlockRecord = Record<HomepageBlockId, HomepageBlock>;
 
 const item = (title: string, body: string): HomepageBenefitItem => ({ enabled: true, title, body });
 
-export const HOMEPAGE_BLOCK_DEFAULTS: HomepageBlockRecord = {
+export const HOMEPAGE_BLOCK_DEFAULTS = {
   benefits: {
     enabled: true, showEyebrow: false, eyebrow: "", showTitle: false, title: "", showBody: false, body: "",
     showCta: false, ctaLabel: "", ctaHref: "/shop", showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
@@ -145,6 +174,34 @@ export const HOMEPAGE_BLOCK_DEFAULTS: HomepageBlockRecord = {
     textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4", textColor: "#111111",
     marginTopPx: 24, marginBottomPx: 24, items: []
   },
+  ticker: {
+    enabled: true, showEyebrow: false, eyebrow: "", showTitle: false, title: "", showBody: false, body: "",
+    showCta: false, ctaLabel: "", ctaHref: "/shop", showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "center",
+    backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
+    marginTopPx: 0, marginBottomPx: 0, items: [],
+    tickerItems: [
+      { enabled: true, text: "Explore the Naffeez collection", href: "/shop" },
+      { enabled: true, text: "Find your everyday edit", href: "/shop" },
+      { enabled: true, text: "Discover Naffeez Product Studio", href: "/shop" }
+    ]
+  },
+  reviews: {
+    enabled: true, showEyebrow: true, eyebrow: "REAL WORDS, REAL EXPERIENCES", showTitle: true, title: "What customers say",
+    showBody: true, body: "Customer feedback will appear here after it is supplied and approved.",
+    showCta: false, ctaLabel: "", ctaHref: "/contact", showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
+    backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
+    marginTopPx: 24, marginBottomPx: 16, items: [], cards: []
+  },
+  customerGallery: {
+    enabled: true, showEyebrow: true, eyebrow: "THE NAFFEEZ COMMUNITY", showTitle: true, title: "Worn by you",
+    showBody: true, body: "Customer style photographs shared with permission.",
+    showCta: false, ctaLabel: "", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
+    backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
+    marginTopPx: 16, marginBottomPx: 24, items: [], cards: []
+  },
   journal: {
     enabled: true, showEyebrow: true, eyebrow: "THE NAFFEEZ JOURNAL", showTitle: true, title: "Notes on modern dressing",
     showBody: true, body: "Stories on fit, fabric and everyday style.", showCta: true, ctaLabel: "Explore journal", ctaHref: "/journal",
@@ -152,7 +209,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS: HomepageBlockRecord = {
     showFinePrint: false, textAlign: "left", backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5",
     textColor: "#111111", marginTopPx: 18, marginBottomPx: 18, items: []
   }
-};
+} as unknown as HomepageBlockRecord;
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -165,6 +222,9 @@ function booleanValue(value: unknown, fallback: boolean) {
 }
 function numberValue(value: unknown, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(160, Math.round(value))) : fallback;
+}
+function fontSizeValue(value: unknown, fallback: number) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(8, Math.min(80, Math.round(value))) : fallback;
 }
 function colorValue(value: unknown, fallback: string) {
   return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
@@ -274,8 +334,38 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       backgroundScope: scopeValue(merged.backgroundScope, base.backgroundScope),
       backgroundColor: colorValue(merged.backgroundColor, base.backgroundColor),
       textColor: colorValue(merged.textColor, base.textColor),
+      textColorLight: colorValue(merged.textColorLight, colorValue(merged.textColor, "#111111")),
+      textColorDark: colorValue(merged.textColorDark, "#f5f5f5"),
+      buttonBgLight: colorValue(merged.buttonBgLight, "#111111"),
+      buttonTextLight: colorValue(merged.buttonTextLight, "#ffffff"),
+      buttonBgDark: colorValue(merged.buttonBgDark, "#f5f5f5"),
+      buttonTextDark: colorValue(merged.buttonTextDark, "#111111"),
+      eyebrowFontSize: fontSizeValue(merged.eyebrowFontSize, 10),
+      titleFontSize: fontSizeValue(merged.titleFontSize, 36),
+      bodyFontSize: fontSizeValue(merged.bodyFontSize, 15),
+      ctaFontSize: fontSizeValue(merged.ctaFontSize, 12),
       marginTopPx: numberValue(merged.marginTopPx, base.marginTopPx),
       marginBottomPx: numberValue(merged.marginBottomPx, base.marginBottomPx),
+      cards: (Array.isArray(merged.cards) ? merged.cards : []).slice(0, 10).map((raw) => {
+        const row = asRecord(raw);
+        return {
+          enabled: booleanValue(row.enabled, true),
+          title: textValue(row.title, ""),
+          body: textValue(row.body, ""),
+          imageUrl: textValue(row.imageUrl, ""),
+          imageAlt: textValue(row.imageAlt, ""),
+          href: textValue(row.href, ""),
+          meta: textValue(row.meta, "")
+        };
+      }),
+      tickerItems: (Array.isArray(merged.tickerItems) ? merged.tickerItems : []).slice(0, 12).map((raw) => {
+        const row = asRecord(raw);
+        return {
+          enabled: booleanValue(row.enabled, true),
+          text: textValue(row.text, ""),
+          href: textValue(row.href, "/shop")
+        };
+      }),
       items
     };
   }

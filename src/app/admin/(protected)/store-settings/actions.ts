@@ -98,6 +98,10 @@ const campaignSlideSchema = z.object({
   letter_spacing_primary_cta: z.number().min(-0.1).max(0.5),
   letter_spacing_secondary_cta: z.number().min(-0.1).max(0.5),
   letter_spacing_media_note: z.number().min(-0.1).max(0.5),
+  font_size_eyebrow: z.number().int().min(8).max(28),
+  font_size_headline: z.number().int().min(28).max(100),
+  font_size_subheading: z.number().int().min(10).max(32),
+  font_size_cta: z.number().int().min(9).max(24),
   text_highlights: z.string().max(2000),
   hero_overlay_color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   hero_overlay_opacity: z.number().int().min(0).max(100),
@@ -146,6 +150,10 @@ export async function saveHomepageCampaign(formData: FormData) {
       letter_spacing_primary_cta: Number(formData.get(fieldName("letter_spacing_primary_cta")) ?? 0),
       letter_spacing_secondary_cta: Number(formData.get(fieldName("letter_spacing_secondary_cta")) ?? 0),
       letter_spacing_media_note: Number(formData.get(fieldName("letter_spacing_media_note")) ?? 0),
+      font_size_eyebrow: Number(formData.get(fieldName("font_size_eyebrow")) ?? 10),
+      font_size_headline: Number(formData.get(fieldName("font_size_headline")) ?? 64),
+      font_size_subheading: Number(formData.get(fieldName("font_size_subheading")) ?? 16),
+      font_size_cta: Number(formData.get(fieldName("font_size_cta")) ?? 12),
       text_highlights: String(formData.get(fieldName("text_highlights")) ?? "").trim(),
       hero_overlay_color: text(formData, fieldName("hero_overlay_color")) || "#000000",
       hero_overlay_opacity: Number(formData.get(fieldName("hero_overlay_opacity")) ?? 16),
@@ -201,6 +209,20 @@ export async function saveHomepageExperience(formData: FormData) {
     title: z.string().trim().max(100),
     body: z.string().trim().max(180)
   });
+  const homepageCardSchema = z.object({
+    enabled: z.boolean(),
+    title: z.string().trim().max(100),
+    body: z.string().trim().max(1200),
+    imageUrl: optionalHttpsUrl,
+    imageAlt: z.string().trim().max(240),
+    href: z.string().trim().max(160).refine((value) => !value || (value.startsWith("/") && !value.startsWith("//")), "Use an internal Naffeez path."),
+    meta: z.string().trim().max(100)
+  });
+  const homepageTickerItemSchema = z.object({
+    enabled: z.boolean(),
+    text: z.string().trim().max(120),
+    href: z.string().trim().max(160).refine((value) => value.startsWith("/") && !value.startsWith("//"), "Use an internal Naffeez path.")
+  });
   const homepageBlockSchema = z.object({
     enabled: z.boolean(),
     showEyebrow: z.boolean(),
@@ -227,8 +249,20 @@ export async function saveHomepageExperience(formData: FormData) {
     backgroundScope: z.enum(["section", "text"]),
     backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     textColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    textColorLight: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    textColorDark: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    buttonBgLight: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    buttonTextLight: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    buttonBgDark: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    buttonTextDark: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    eyebrowFontSize: z.number().int().min(8).max(80),
+    titleFontSize: z.number().int().min(8).max(80),
+    bodyFontSize: z.number().int().min(8).max(80),
+    ctaFontSize: z.number().int().min(8).max(80),
     marginTopPx: z.number().int().min(0).max(160),
     marginBottomPx: z.number().int().min(0).max(160),
+    cards: z.array(homepageCardSchema).max(10),
+    tickerItems: z.array(homepageTickerItemSchema).max(12),
     items: z.array(benefitItemSchema).max(4)
   });
 

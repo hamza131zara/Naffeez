@@ -18,6 +18,10 @@ export type HeroCampaignDraft = {
   letter_spacing_primary_cta: number;
   letter_spacing_secondary_cta: number;
   letter_spacing_media_note: number;
+  font_size_eyebrow: number;
+  font_size_headline: number;
+  font_size_subheading: number;
+  font_size_cta: number;
   text_highlights: string;
   hero_overlay_color: string;
   hero_overlay_opacity: number;
@@ -92,6 +96,10 @@ function newCampaign(index: number): HeroCampaignDraft {
     letter_spacing_primary_cta: 0,
     letter_spacing_secondary_cta: 0,
     letter_spacing_media_note: 0,
+    font_size_eyebrow: 10,
+    font_size_headline: 64,
+    font_size_subheading: 16,
+    font_size_cta: 12,
     text_highlights: "",
     hero_overlay_color: "#000000",
     hero_overlay_opacity: 16,
@@ -188,6 +196,13 @@ export function AdminHeroCampaignManager({ initialSlides }: { initialSlides: Her
                   <NumberField label="Primary button letter spacing (em)" name={prefix + "letter_spacing_primary_cta"} defaultValue={campaign.letter_spacing_primary_cta} min={-0.1} max={0.5} />
                   <NumberField label="Secondary button letter spacing (em)" name={prefix + "letter_spacing_secondary_cta"} defaultValue={campaign.letter_spacing_secondary_cta} min={-0.1} max={0.5} />
                   <NumberField label="Media note letter spacing (em)" name={prefix + "letter_spacing_media_note"} defaultValue={campaign.letter_spacing_media_note} min={-0.1} max={0.5} />
+                </div>
+                <p className="admin-form-heading">Font sizes · responsive scaling (px)</p>
+                <div className="admin-campaign-visibility__grid">
+                  <NumberField label="Eyebrow font size" name={prefix + "font_size_eyebrow"} defaultValue={campaign.font_size_eyebrow} min={8} max={28} step={1} />
+                  <NumberField label="Headline font size" name={prefix + "font_size_headline"} defaultValue={campaign.font_size_headline} min={28} max={100} step={1} />
+                  <NumberField label="Subheading font size" name={prefix + "font_size_subheading"} defaultValue={campaign.font_size_subheading} min={10} max={32} step={1} />
+                  <NumberField label="CTA font size" name={prefix + "font_size_cta"} defaultValue={campaign.font_size_cta} min={9} max={24} step={1} />
                 </div>
                 <TextArea label="Word / phrase highlight rules" name={prefix + "text_highlights"} rows={3} maxLength={2000} defaultValue={campaign.text_highlights} help="Example: Every|#E11D48 (red), Modern|#2563EB (blue), layers|#16A34A (green)." />
               </div>

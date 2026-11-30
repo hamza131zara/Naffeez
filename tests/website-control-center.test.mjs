@@ -303,3 +303,80 @@ test("product-detail recommendations use a five-position center-feature carousel
   assert.ok(css.includes("margin-bottom: 20px"));
   assert.ok(css.includes(".site-footer { margin-top: 20px; }"));
 });
+
+
+test("homepage typography and CTA palettes are independently manageable and theme-aware", () => {
+  const model = read("src/lib/storefront/homepage-experience.ts");
+  const editor = read("src/components/admin-homepage-experience-manager.tsx");
+  const page = read("src/app/page.tsx");
+  const cssText = read("src/app/globals.css");
+  for (const field of ["eyebrowFontSize", "titleFontSize", "bodyFontSize", "ctaFontSize", "textColorLight", "textColorDark", "buttonBgLight", "buttonTextLight", "buttonBgDark", "buttonTextDark"]) {
+    assert.ok(model.includes(field), "homepage model missing " + field);
+    assert.ok(editor.includes(field), "homepage editor missing " + field);
+  }
+  assert.ok(page.includes("--homepage-font-title"));
+  assert.ok(page.includes("--homepage-button-bg-dark"));
+  assert.ok(cssText.includes(':root[data-theme="dark"] .homepage-managed-section'));
+  assert.ok(cssText.includes("var(--homepage-theme-button-bg)"));
+  assert.ok(cssText.includes("var(--homepage-theme-button-text)"));
+});
+
+test("hero campaign titles, paragraphs and calls to action have admin font-size controls", () => {
+  const manager = read("src/components/admin-hero-campaign-manager.tsx");
+  const action = read("src/app/admin/(protected)/store-settings/actions.ts");
+  const page = read("src/app/page.tsx");
+  const carousel = read("src/components/hero-campaign-carousel.tsx");
+  const adminSettings = read("src/app/admin/(protected)/store-settings/page.tsx");
+  for (const key of ["font_size_eyebrow", "font_size_headline", "font_size_subheading", "font_size_cta"]) {
+    assert.ok(manager.includes(key));
+    assert.ok(action.includes(key));
+    assert.ok(page.includes(key));
+    assert.ok(adminSettings.includes(key));
+  }
+  assert.ok(carousel.includes("--hero-font-headline"));
+  assert.ok(css.includes("var(--hero-font-headline"));
+});
+
+test("homepage ticker is editable, bordered and links between Studio and editorial content", () => {
+  const model = read("src/lib/storefront/homepage-experience.ts");
+  const editor = read("src/components/admin-homepage-experience-manager.tsx");
+  assert.ok(model.includes('"ticker"'));
+  assert.ok(editor.includes("tickerItems"));
+  assert.ok(homepage.includes("homepage-ticker"));
+  assert.ok(homepage.includes("tickerItems.map"));
+  assert.ok(css.includes(".homepage-ticker__track"));
+  assert.ok(css.includes("border-top: 1px solid var(--border-strong)"));
+  assert.ok(css.includes("@keyframes naffeez-ticker-left"));
+});
+
+test("customer review and customer-photo carousels use separate opposite-direction marquees", () => {
+  const model = read("src/lib/storefront/homepage-experience.ts");
+  const editor = read("src/components/admin-homepage-experience-manager.tsx");
+  const action = read("src/app/admin/(protected)/store-settings/actions.ts");
+  assert.ok(model.includes('"reviews"'));
+  assert.ok(model.includes('"customerGallery"'));
+  assert.ok(editor.includes("Customer review cards"));
+  assert.ok(editor.includes("Customer wearing images"));
+  assert.ok(editor.includes("genuine customer feedback"));
+  assert.ok(editor.includes("with the customer's permission"));
+  assert.ok(action.includes("homepageCardSchema"));
+  assert.ok(homepage.includes("homepage-marquee--reviews"));
+  assert.ok(homepage.includes("homepage-marquee--photos"));
+  assert.ok(css.includes("@keyframes naffeez-marquee-left"));
+  assert.ok(css.includes("@keyframes naffeez-marquee-right"));
+  assert.ok(css.includes("animation-duration:38s"));
+  assert.ok(css.includes("animation-duration:32s"));
+});
+
+test("WhatsApp support sits above Customer Support and social icons receive responsive motion states", () => {
+  const footer = read("src/components/store-footer.tsx");
+  const icon = read("src/components/store-icon.tsx");
+  assert.ok(footer.includes("footer-support-link--whatsapp"));
+  assert.ok(footer.indexOf("footer-support-link--whatsapp") < footer.indexOf('aria-label="Customer support"'));
+  assert.ok(footer.includes("https://wa.me/923716499220"));
+  assert.ok(icon.includes('case "whatsapp"'));
+  assert.ok(css.includes("@keyframes naffeez-social-enter"));
+  assert.ok(css.includes(".footer-social-card__link:nth-child(4)"));
+  assert.ok(css.includes("@media (max-width: 520px)"));
+  assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"));
+});
