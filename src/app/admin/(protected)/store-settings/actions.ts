@@ -34,7 +34,7 @@ function checkbox(formData: FormData, key: string) {
 
 async function savePublicContent(
   actorId: string,
-  key: "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides",
+  key: "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides" | "homepage_experience",
   value: Record<string, unknown>,
   published: boolean
 ) {
@@ -183,6 +183,90 @@ export async function saveHomepageCampaign(formData: FormData) {
     redirect("/admin/store-settings?error=save");
   }
   redirect("/admin/store-settings?updated=campaign");
+}
+
+
+export async function saveHomepageExperience(formData: FormData) {
+  const { user } = await requireAdminPermission("storefront.manage");
+  const featuredSlugs = String(formData.get("featured_product_slugs") ?? "")
+    .split(/[\\r\\n,]+/)
+    .map((slug) => slug.trim())
+    .filter(Boolean);
+  const schema = z.object({
+    community_enabled: z.boolean(),
+    community_eyebrow: z.string().trim().max(80),
+    community_title: z.string().trim().max(140),
+    community_body: z.string().trim().max(900),
+    community_video_url: optionalDirectVideoUrl,
+    community_poster_url: optionalHttpsUrl,
+    community_cta_label: z.string().trim().max(40),
+    community_cta_href: internalPath,
+    offers_enabled: z.boolean(),
+    voucher_title: z.string().trim().max(100),
+    voucher_description: z.string().trim().max(300),
+    voucher_code: z.string().trim().max(32).regex(/^[A-Za-z0-9_-]*$/),
+    voucher_cta_label: z.string().trim().max(40),
+    voucher_cta_href: internalPath,
+    gift_title: z.string().trim().max(100),
+    gift_description: z.string().trim().max(300),
+    gift_cta_label: z.string().trim().max(40),
+    gift_cta_href: internalPath,
+    spotlight_enabled: z.boolean(),
+    spotlight_eyebrow: z.string().trim().max(80),
+    spotlight_title: z.string().trim().max(100),
+    editorial_enabled: z.boolean(),
+    editorial_left_product_slug: z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    editorial_left_title: z.string().trim().max(100),
+    editorial_left_body: z.string().trim().max(400),
+    editorial_left_cta_label: z.string().trim().max(40),
+    editorial_right_product_slug: z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    editorial_right_title: z.string().trim().max(100),
+    editorial_right_body: z.string().trim().max(400),
+    editorial_right_cta_label: z.string().trim().max(40)
+  });
+  const parsed = schema.safeParse({
+    community_enabled: checkbox(formData, "community_enabled"),
+    community_eyebrow: text(formData, "community_eyebrow"),
+    community_title: text(formData, "community_title"),
+    community_body: text(formData, "community_body"),
+    community_video_url: text(formData, "community_video_url"),
+    community_poster_url: text(formData, "community_poster_url"),
+    community_cta_label: text(formData, "community_cta_label"),
+    community_cta_href: text(formData, "community_cta_href") || "/about",
+    offers_enabled: checkbox(formData, "offers_enabled"),
+    voucher_title: text(formData, "voucher_title"),
+    voucher_description: text(formData, "voucher_description"),
+    voucher_code: text(formData, "voucher_code"),
+    voucher_cta_label: text(formData, "voucher_cta_label"),
+    voucher_cta_href: text(formData, "voucher_cta_href") || "/shop",
+    gift_title: text(formData, "gift_title"),
+    gift_description: text(formData, "gift_description"),
+    gift_cta_label: text(formData, "gift_cta_label"),
+    gift_cta_href: text(formData, "gift_cta_href") || "/shop",
+    spotlight_enabled: checkbox(formData, "spotlight_enabled"),
+    spotlight_eyebrow: text(formData, "spotlight_eyebrow"),
+    spotlight_title: text(formData, "spotlight_title"),
+    editorial_enabled: checkbox(formData, "editorial_enabled"),
+    editorial_left_product_slug: text(formData, "editorial_left_product_slug"),
+    editorial_left_title: text(formData, "editorial_left_title"),
+    editorial_left_body: text(formData, "editorial_left_body"),
+    editorial_left_cta_label: text(formData, "editorial_left_cta_label"),
+    editorial_right_product_slug: text(formData, "editorial_right_product_slug"),
+    editorial_right_title: text(formData, "editorial_right_title"),
+    editorial_right_body: text(formData, "editorial_right_body"),
+    editorial_right_cta_label: text(formData, "editorial_right_cta_label")
+  });
+  const validSlugs = z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(3).safeParse(featuredSlugs);
+  if (!parsed.success || !validSlugs.success || new Set(featuredSlugs).size !== featuredSlugs.length) {
+    redirect("/admin/store-settings?error=homepage-experience");
+  }
+  const value = { ...parsed.data, featured_product_slugs: validSlugs.data };
+  try {
+    await savePublicContent(user.id, "homepage_experience", value, checkbox(formData, "published"));
+  } catch {
+    redirect("/admin/store-settings?error=save");
+  }
+  redirect("/admin/store-settings?updated=homepage-experience");
 }
 
 export async function saveCategorySizeGuides(formData: FormData) {
