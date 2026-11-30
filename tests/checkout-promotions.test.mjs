@@ -133,7 +133,7 @@ test("gift cards are hashed, recipient-bound, ledger-backed and can be combined 
   assert.match(promotionActions, /createHash\\("sha256"\\)/);
   assert.match(promotionActions, /admin_issue_gift_card/);
   assert.match(promotionActions, /Gift card created\\. Copy this code now/);
-  assert.match(stockAndBenefits, /transaction_type='refunded'/);
+  assert.match(stockAndBenefits, /transaction_type\\s*=\\s*'refunded'/);
   assert.match(checkoutForm, /gift_card_code/);
 });
 
