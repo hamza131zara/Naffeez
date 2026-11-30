@@ -15,6 +15,7 @@ const productSchema = z.object({
   slug: slugSchema,
   description: z.string().trim().max(12000),
   price: z.coerce.number().finite().min(0).max(10000000),
+  compareAtPrice: z.string().trim().max(16).refine((value) => value === "" || /^\d+(?:\.\d{1,2})?$/.test(value)),
   categoryId: z.string().uuid().or(z.literal("")),
   material: z.string().trim().max(120),
   fit: z.string().trim().max(120),
@@ -50,6 +51,7 @@ export async function createProduct(formData: FormData) {
     slug: field(formData, "slug"),
     description: field(formData, "description"),
     price: field(formData, "price"),
+    compareAtPrice: field(formData, "compareAtPrice"),
     categoryId: field(formData, "categoryId"),
     material: field(formData, "material"),
     fit: field(formData, "fit"),
@@ -57,6 +59,8 @@ export async function createProduct(formData: FormData) {
     status: field(formData, "status") || "draft"
   });
   if (!parsed.success) redirect("/admin/products?error=product");
+  const compareAtMinor = parsed.data.compareAtPrice ? Math.round(Number(parsed.data.compareAtPrice) * 100) : null;
+  if (compareAtMinor !== null && compareAtMinor <= Math.round(parsed.data.price * 100)) redirect("/admin/products?error=compare-price");
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
@@ -71,6 +75,7 @@ export async function createProduct(formData: FormData) {
     slug: parsed.data.slug,
     description: parsed.data.description || null,
     base_price_minor: Math.round(parsed.data.price * 100),
+    compare_at_price_minor: compareAtMinor,
     category_id: parsed.data.categoryId || null,
     material: parsed.data.material || null,
     fit: parsed.data.fit || null,
@@ -100,6 +105,7 @@ export async function updateProduct(formData: FormData) {
     slug: field(formData, "slug"),
     description: field(formData, "description"),
     price: field(formData, "price"),
+    compareAtPrice: field(formData, "compareAtPrice"),
     categoryId: field(formData, "categoryId"),
     material: field(formData, "material"),
     fit: field(formData, "fit"),
@@ -107,6 +113,8 @@ export async function updateProduct(formData: FormData) {
     status: field(formData, "status")
   });
   if (!parsed.success) redirect("/admin/products/" + productId + "?error=product");
+  const compareAtMinor = parsed.data.compareAtPrice ? Math.round(Number(parsed.data.compareAtPrice) * 100) : null;
+  if (compareAtMinor !== null && compareAtMinor <= Math.round(parsed.data.price * 100)) redirect("/admin/products/" + productId + "?error=compare-price");
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
@@ -123,6 +131,7 @@ export async function updateProduct(formData: FormData) {
     slug: parsed.data.slug,
     description: parsed.data.description || null,
     base_price_minor: Math.round(parsed.data.price * 100),
+    compare_at_price_minor: compareAtMinor,
     category_id: parsed.data.categoryId || null,
     material: parsed.data.material || null,
     fit: parsed.data.fit || null,

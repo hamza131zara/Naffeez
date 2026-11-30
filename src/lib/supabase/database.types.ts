@@ -436,6 +436,8 @@ export type Database = {
       products: {
         Row: {
           base_price_minor: number
+          compare_at_price_minor?: number | null
+          compare_at_price_minor: number | null
           category_id: string | null
           created_at: string
           deployment_environment: string
@@ -468,6 +470,7 @@ export type Database = {
         }
         Update: {
           base_price_minor?: number
+          compare_at_price_minor?: number | null
           category_id?: string | null
           created_at?: string
           deployment_environment?: string

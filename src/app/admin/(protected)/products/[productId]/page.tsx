@@ -33,7 +33,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
   const admin = createSupabaseAdminClient();
   const [{ data: product }, { data: categories }] = await Promise.all([
     admin.from("products")
-      .select("id,title,slug,description,status,base_price_minor,category_id,material,fit,season,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,zoom_storage_path,detail_label)")
+      .select("id,title,slug,description,status,base_price_minor,compare_at_price_minor,category_id,material,fit,season,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,zoom_storage_path,detail_label)")
       .eq("id", productId)
       .eq("deployment_environment", environment)
       .maybeSingle(),
@@ -77,7 +77,8 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <input type="hidden" name="productId" value={product.id} />
         <label className="admin-field"><span>Product title</span><input name="title" required maxLength={160} defaultValue={product.title} /></label>
         <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" defaultValue={product.slug} /></label>
-        <label className="admin-field"><span>Base price (PKR)</span><input name="price" type="number" min="0" max="10000000" step="0.01" required defaultValue={(product.base_price_minor / 100).toFixed(2)} /></label>
+        <label className="admin-field"><span>Sale price (PKR)</span><input name="price" type="number" min="0" max="10000000" step="0.01" required defaultValue={(product.base_price_minor / 100).toFixed(2)} /></label>
+        <label className="admin-field"><span>Original price (PKR, optional)</span><input name="compareAtPrice" type="number" min="0" max="10000000" step="0.01" defaultValue={product.compare_at_price_minor === null ? "" : (product.compare_at_price_minor / 100).toFixed(2)} /></label>
         <label className="admin-field"><span>Category</span><select name="categoryId" defaultValue={product.category_id || ""}><option value="">No category</option>{(categories || []).map((category) => <option key={category.id} value={category.id} disabled={!category.is_active}>{category.name}{category.is_active ? "" : " (hidden)"}</option>)}</select></label>
         <label className="admin-field"><span>Material / fabric</span><input name="material" maxLength={120} defaultValue={product.material || ""} /></label>
         <label className="admin-field"><span>Fit</span><input name="fit" maxLength={120} defaultValue={product.fit || ""} /></label>

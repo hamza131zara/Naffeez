@@ -17,7 +17,7 @@ export default async function AdminProductsPage({ searchParams }: {
   const admin = createSupabaseAdminClient();
   const [{ data: products }, { data: categories }] = await Promise.all([
     admin.from("products")
-      .select("id,title,slug,status,base_price_minor,published_at,created_at,categories(name),product_variants(id,is_active)")
+      .select("id,title,slug,status,base_price_minor,compare_at_price_minor,published_at,created_at,categories(name),product_variants(id,is_active)")
       .eq("deployment_environment", environment)
       .order("updated_at", { ascending: false })
       .limit(100),
@@ -41,7 +41,8 @@ export default async function AdminProductsPage({ searchParams }: {
       <form action={createProduct} className="admin-form-grid">
         <label className="admin-field"><span>Product title</span><input name="title" required minLength={2} maxLength={160} placeholder="e.g. Oxford Cotton Shirt" /></label>
         <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="oxford-cotton-shirt" /></label>
-        <label className="admin-field"><span>Price (PKR)</span><input name="price" type="number" min="0" max="10000000" step="0.01" required /></label>
+        <label className="admin-field"><span>Sale price (PKR)</span><input name="price" type="number" min="0" max="10000000" step="0.01" required /></label>
+        <label className="admin-field"><span>Original price (PKR, optional)</span><input name="compareAtPrice" type="number" min="0" max="10000000" step="0.01" /></label>
         <label className="admin-field"><span>Category</span><select name="categoryId" defaultValue=""><option value="">No category</option>{(categories || []).filter((category) => category.is_active).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
         <label className="admin-field"><span>Material / fabric</span><input name="material" maxLength={120} /></label>
         <label className="admin-field"><span>Fit</span><input name="fit" maxLength={120} placeholder="Regular, slim, relaxed…" /></label>
@@ -65,7 +66,7 @@ export default async function AdminProductsPage({ searchParams }: {
               <td><strong>{product.title}</strong><small>/{product.slug}</small></td>
               <td>{category?.name || "Uncategorised"}</td>
               <td>{activeVariants}</td>
-              <td>{formatPKR(product.base_price_minor)}</td>
+              <td>{formatPKR(product.base_price_minor)}{product.compare_at_price_minor && product.compare_at_price_minor > product.base_price_minor ? <small><s>{formatPKR(product.compare_at_price_minor)}</s></small> : null}</td>
               <td><span className={"admin-status-pill " + (product.status === "published" ? "is-published" : "")}>{product.status}</span></td>
               <td><div className="admin-table-actions">
                 <Link className="text-action" href={"/admin/products/" + product.id}>Edit</Link>
