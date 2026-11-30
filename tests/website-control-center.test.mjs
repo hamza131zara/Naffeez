@@ -222,4 +222,10 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(!productCard.includes('aria-label="Toggle wishlist"'));
   assert.ok(homepage.includes("category-tile__image"));
   assert.ok(homepage.includes("ProductCarousel"));
+  assert.ok(storeSettingsPage.includes("Category size guides"));
+  assert.ok(storeSettingsPage.includes("saveCategorySizeGuides"));
+  assert.ok(storeSettingsActions.includes("saveCategorySizeGuides"));
+  assert.ok(storeSettingsActions.includes("category_size_guides"));
+  assert.ok(read("src/components/category-size-guide-drawer.tsx").includes("size-guide-drawer"));
+  assert.ok(read("src/components/product-recommendations.tsx").includes("naffeez-wishlist"));
 });;

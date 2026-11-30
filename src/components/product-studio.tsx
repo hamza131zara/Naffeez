@@ -114,7 +114,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: { product: 
           <p className="stock-message" role="status">Availability is confirmed again at checkout.</p>
         )}
         <AddToBagButton product={product} variantId={selectedVariant?.id ?? ""} disabled={!canAdd} />
-        <p className="size-guide-note">Size guide: approved Naffeez measurements will appear when supplied.</p>
+        <p className="size-guide-note">{sizeGuide ? (sizeGuide.isSample ? "Sample size chart for Staging review only." : "Size chart for " + categoryLabel + ".") : "A category size chart has not been published yet."}</p>
         <a className="whatsapp-link" href="/contact">Ask Naffeez about this product ↗</a>
       </section>
       <CategorySizeGuideDrawer open={sizeGuideOpen} onClose={closeSizeGuide} guide={sizeGuide} categoryLabel={categoryLabel} />

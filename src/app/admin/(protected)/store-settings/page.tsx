@@ -10,7 +10,8 @@ import {
   savePrivateDeliveryPolicies,
   savePrivatePaymentInstructions,
   savePrivateStoreProfile,
-  saveSocialLinks
+  saveSocialLinks,
+  saveCategorySizeGuides
 } from "./actions";
 
 export const metadata = { title: "Store Settings" };
@@ -207,7 +208,7 @@ export default async function StoreSettingsPage({ searchParams }: {
     </header>
 
     {params.updated && <p className="auth-message auth-message--success" role="status">Settings saved successfully ({params.updated}).</p>}
-    {params.error && <p className="auth-message auth-message--error" role="alert">{params.error === "campaign-media" ? "Every enabled campaign needs a hero image or video URL." : params.error === "campaign-poster" ? "Every video campaign needs a poster image or a hero image fallback." : params.error === "campaign-video-url" ? "Hero video URL must be a direct MP4 or WebM file URL. Pexels/Pixabay webpage links will not play; download the video file and host the MP4 first." : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}</p>}
+    {params.error && <p className="auth-message auth-message--error" role="alert">{params.error === "campaign-media" ? "Every enabled campaign needs a hero image or video URL." : params.error === "size-guide" ? "Each enabled category size guide needs a title and a chart with headings and at least one size row." : params.error === "campaign-poster" ? "Every video campaign needs a poster image or a hero image fallback." : params.error === "campaign-video-url" ? "Hero video URL must be a direct MP4 or WebM file URL. Pexels/Pixabay webpage links will not play; download the video file and host the MP4 first." : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}</p>}
 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading">
@@ -268,7 +269,7 @@ export default async function StoreSettingsPage({ searchParams }: {
             <div className="admin-panel-heading">
               <div><p className="eyebrow">{category.group.toUpperCase()}</p><h3>{category.label}</h3>
                 <p>One chart is shared by all products in this category.</p></div>
-              <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_enabled"} defaultChecked={guide.enabled !== false} /> Enable size guide</label>
+              <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_enabled"} defaultChecked={guide.enabled === true} /> Enable size guide</label>
             </div>
             <div className="admin-form-grid">
               <TextField label="Customer-facing chart title" name={"guide_" + category.slug + "_title"} defaultValue={String(guide.title ?? (category.label + " Size Guide"))} />

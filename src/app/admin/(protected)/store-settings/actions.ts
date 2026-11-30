@@ -202,7 +202,7 @@ export async function saveCategorySizeGuides(formData: FormData) {
     is_sample: z.boolean()
   })).length(LAUNCH_CATEGORIES.length);
   const parsed = schema.safeParse(rows);
-  if (!parsed.success || parsed.data.some((guide) => guide.enabled && guide.chart.split(/\\r?\\n/).filter((line) => line.trim()).length < 2)) {
+  if (!parsed.success || parsed.data.some((guide) => guide.enabled && guide.chart.split(/\r?\n/).filter((line) => line.trim()).length < 2)) {
     redirect("/admin/store-settings?error=size-guide");
   }
   const guides = Object.fromEntries(parsed.data.map(({ slug, ...guide }) => [slug, guide]));
