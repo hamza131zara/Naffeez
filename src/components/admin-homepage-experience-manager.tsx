@@ -24,7 +24,7 @@ const TITLES: Record<HomepageBlockId, string> = {
   journal: "Journal section"
 };
 
-const MEDIA_BLOCKS = new Set<HomepageBlockId>(["categories", "community", "giftFeature", "spotlights", "productStudio", "editorialLeft", "editorialRight", "journal"]);
+const MEDIA_BLOCKS = new Set<HomepageBlockId>(["categories", "selectedPieces", "community", "giftFeature", "spotlights", "productStudio", "editorialLeft", "editorialRight", "journal"]);
 const URL_BLOCKS = new Set<HomepageBlockId>(["community", "giftFeature", "productStudio", "editorialLeft", "editorialRight"]);
 
 type Props = {

@@ -221,7 +221,7 @@ export default async function HomePage() {
       {homeBlocks.selectedPieces.enabled && <section className="container page-section homepage-managed-section" style={blockSectionStyle(homeBlocks.selectedPieces)}>
         {renderBlockHeading(homeBlocks.selectedPieces)}
         {catalog.products.length > 0 ? (
-          <ProductCarousel products={catalog.products} />
+          <ProductCarousel products={catalog.products} showMedia={homeBlocks.selectedPieces.showMedia} />
         ) : (
           <div className="empty-state">
             <p className="eyebrow">{catalog.configured ? (catalog.unavailable ? "CATALOG UNAVAILABLE" : "CATALOG PREPARATION") : "STORE SETUP"}</p>

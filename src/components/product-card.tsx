@@ -8,7 +8,7 @@ import type { Product } from "@/lib/catalog/types";
 import { formatPKR } from "@/lib/format";
 import { StoreIcon } from "@/components/store-icon";
 
-type Props = { product: Product };
+type Props = { product: Product; showMedia?: boolean };
 
 function readIds(key: string): string[] {
   try {
@@ -19,7 +19,7 @@ function readIds(key: string): string[] {
   }
 }
 
-export function ProductCard({ product }: Props) {
+export function ProductCard({ product, showMedia = true }: Props) {
   const [saved, setSaved] = useState(false);
   const [compared, setCompared] = useState(false);
   const [quickView, setQuickView] = useState(false);
@@ -83,7 +83,7 @@ export function ProductCard({ product }: Props) {
         const focused = document.activeElement;
         if (focused instanceof HTMLElement && !event.currentTarget.contains(focused) && focused.closest(".product-card")) focused.blur();
       }}>
-        <div className="product-card__media">
+        {showMedia && <div className="product-card__media">
           <Link className="product-card__image-link" href={"/products/" + product.slug} aria-label={"View " + product.title}>
             {primary ? (
               <>
@@ -104,7 +104,7 @@ export function ProductCard({ product }: Props) {
           {product.variants.length > 0 && product.variants.every((variant) => !variant.isActive || variant.isInStock === false) && (
             <span className="stock-badge">Sold out</span>
           )}
-        </div>
+        </div>}
         <div className="product-card__details">
           <Link href={"/products/" + product.slug} className="product-card__title">{product.title}</Link>
           <div className="product-card__price-line"><span className="product-card__price">{formatPKR(product.basePriceMinor)}</span>{compareAtPrice && <del className="product-card__compare-price">{formatPKR(compareAtPrice)}</del>}</div>

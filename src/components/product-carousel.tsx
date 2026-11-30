@@ -6,7 +6,7 @@ import { ProductCard } from "@/components/product-card";
 
 const INTERVAL_MS = 3000;
 
-export function ProductCarousel({ products, forceCarousel = false }: { products: Product[]; forceCarousel?: boolean }) {
+export function ProductCarousel({ products, forceCarousel = false, showMedia = true }: { products: Product[]; forceCarousel?: boolean; showMedia?: boolean }) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [step, setStep] = useState(0);
@@ -59,7 +59,7 @@ export function ProductCarousel({ products, forceCarousel = false }: { products:
 
   if (!products.length) return null;
   if (!shouldLoop) {
-    return <div className="product-grid">{products.map((product) => <ProductCard product={product} key={product.id} />)}</div>;
+    return <div className="product-grid">{products.map((product) => <ProductCard product={product} key={product.id} showMedia={showMedia} />)}</div>;
   }
 
   return (
@@ -79,7 +79,7 @@ export function ProductCarousel({ products, forceCarousel = false }: { products:
         >
           {loopedProducts.map((product, itemIndex) => (
             <div className="product-carousel__item" key={product.id + "-" + itemIndex}>
-              <ProductCard product={product} />
+              <ProductCard product={product} showMedia={showMedia} />
             </div>
           ))}
         </div>

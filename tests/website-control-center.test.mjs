@@ -272,6 +272,10 @@ test("homepage experience is section-editable with per-element visibility, spaci
   assert.ok(homeActions.includes("HOMEPAGE_BLOCK_IDS"));
   assert.ok(homeSettings.includes("AdminHomepageExperienceManager"));
   assert.ok(homeSettings.includes("About Naffeez video and narration"));
+  assert.ok(editor.includes('"selectedPieces"'));
+  assert.ok(homepage.includes("showMedia={homeBlocks.selectedPieces.showMedia}"));
+  assert.ok(read("src/components/product-carousel.tsx").includes("showMedia={showMedia}"));
+  assert.ok(read("src/components/product-card.tsx").includes('showMedia && <div className="product-card__media"'));
 });
 
 test("voucher and gift sections match the full-width banner plus equal-column editorial feature layout", () => {
