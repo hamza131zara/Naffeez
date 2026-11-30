@@ -1,6 +1,6 @@
 # Phase 4.2C — Operational Order Management
 
-**Status:** In progress  
+**Status:** Implementation complete — Staging deployed, CI and database acceptance checks passed (2026-12-01). Owner visual review remains recommended before Production use.  
 **Branch:** `phase-4-2c-operational-order-management`  
 **Base commit:** `69271f6dbc657dc9451d3fea907e1c9beb641450` (Phase 4.2B merge)  
 **Scope authority:** `docs/phase-4/PHASE_4_2_ADMIN_OPERATIONS_MVP.md`, final owner decisions approved 2026-11-29, delivery order item 3.  
@@ -136,3 +136,30 @@ No payment-proof, payment-review or invoice tables/workflows are part of this ph
 ## 8. Open owner decision
 
 **Stock reservation point and expiry/release policy** remains unresolved. This phase deliberately leaves automatic inventory reservation disabled until the owner approves when stock should be reserved (e.g., order creation vs confirmation), how long it is held, and how cancelled/returned orders release or adjust it.
+
+
+## 9. Completion and verification record — 2026-12-01
+
+**Validated commit:** `9e600e119975e3ab6ddb1f4d13f32431fa51ac14`  
+**Pull request:** [#8 — Phase 4.2C: Operational Order Management](https://github.com/hamza131zara/Naffeez/pull/8)  
+**CI:** [Run #417](https://github.com/hamza131zara/Naffeez/actions/runs/46513073049) passed dependency installation, TypeScript, ESLint, unit tests and production build.  
+**Render Staging:** deployment `dep-dc6uabt9el5s73ehm150` is Live on the validated commit at [naffeez-staging.onrender.com](https://naffeez-staging.onrender.com). No Production service was deployed.
+
+### Order workflow acceptance
+- The applied database migrations `20261130200854_operational_order_management` and `20261130201322_operational_order_atomic_admin_updates` are present in Supabase migration history.
+- Environment isolation, RLS, service-role-only table grants and role-checked RPCs were inspected against the remote database.
+- A fresh rollback-only transaction verified duplicate idempotency, normalized-phone customer reuse, server-computed PKR subtotal/total, six allowed forward transitions, rejection of delivered-to-confirmed, order note/customer correction audit paths, immutable order-time snapshots, and unchanged inventory.
+- The smoke test transaction was rolled back. Follow-up counts remained zero for Staging customers, orders, order items and order events. The tested Hoodie M inventory remained 4 on-hand / 0 reserved.
+- The Orders screen includes reference/customer/phone search, status/source/date filters and pagination. Customer detail includes order history. All operational reads/actions scope to the server-selected deployment environment.
+
+### Public stock visibility acceptance
+- Migration `20261130210313_public_variant_available_quantity` adds a generated `quantity_available = quantity_on_hand - quantity_reserved` field.
+- Public roles can read only that sellable quantity for active variants of published products. Raw `quantity_on_hand` and `quantity_reserved` remain inaccessible to `anon` and `authenticated`.
+- Product Studio displays a remaining count beside each size and disables sizes at zero. Products with no remaining units display `Out of stock`.
+- All five Staging sample products and 15 active variants were inspected; current sample quantities are positive (3–6 units).
+- A rollback-only `anon`-role test set one variant to zero on-hand and another to fully reserved. Both were returned as zero available / out of stock, while a positive-stock size remained available. The transaction rolled back and the original sample quantities were verified unchanged.
+
+### Remaining boundary
+The owner-approved stock reservation point, hold expiry and release/adjustment behavior remain intentionally unresolved. Manual orders are marked `not_applied`; neither order creation nor fulfilment transitions reserve or deduct inventory. This is a prerequisite decision for checkout/stock reservation in Phase 4.2D, not an unfinished 4.2C function.
+
+A connected interactive browser session was not available for a screen-by-screen human UI walkthrough during this run. The Staging deployment and server startup were verified; the owner should still inspect the deployed Orders, Customers and Product Studio screens before any Production release.

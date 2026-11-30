@@ -5,7 +5,7 @@
 **Technical baseline:** Phase 2 documentation approved and merged  
 **Repository:** https://github.com/hamza131zara/Naffeez  
 **Production domain:** https://naffeez.com  
-**Current phase:** Phase 4 — MVP Development (4.2A and 4.2B complete; 4.2C in progress)
+**Current phase:** Phase 4 — MVP Development (4.2A, 4.2B and 4.2C complete; 4.2D next)
 
 ## Project delivery principles
 
@@ -29,7 +29,7 @@
 | 1 | Product definition and UI/UX baseline | Accepted | Product scope and initial user experience |
 | 2 | Technical documentation and architecture | Approved and merged into main | PRD, logical architecture, data/API/security/workflow/notification contracts |
 | 3 | Visual design, website templates and detailed frontend architecture | In progress; design pack prepared for review | Final screen designs, theme, components, flows and frontend handoff |
-| 4 | MVP development | In progress — 4.2A/4.2B complete; 4.2C in progress | Working storefront, admin, commerce and notifications |
+| 4 | MVP development | In progress — 4.2A–4.2C complete; 4.2D next | Working storefront, admin, commerce and notifications |
 | 5 | QA, security, accessibility and performance | Planned | Verified release candidate with evidence |
 | 6 | Deployment, operations and maintenance | Planned | Live naffeez.com and operational runbooks |
 | Later | AI Style Studio, virtual try-on and advanced 3D | Deferred | Optional modules after provider/privacy/commercial review |
@@ -398,3 +398,20 @@ See `docs/phase-4/PHASE_4_IMPLEMENTATION_LOG.md`.
 **Explicit exclusions:** signed-in customer checkout and payment-proof review (4.2D); invoices, courier tracking integration and notifications (4.2E).  
 **Plan:** `docs/phase-4/PHASE_4_2C_OPERATIONAL_ORDER_MANAGEMENT.md`.  
 **Open owner decision:** stock reservation point and expiry/release policy. Automatic inventory reservation is disabled until approved.
+
+
+## Phase 4.2C closure — 2026-12-01
+
+Phase 4.2C Operational Order Management implementation is complete and deployed to Naffeez Staging.
+
+- PR #8: [Phase 4.2C: Operational Order Management](https://github.com/hamza131zara/Naffeez/pull/8).
+- Validated commit: `9e600e119975e3ab6ddb1f4d13f32431fa51ac14`.
+- CI run #417 passed TypeScript, ESLint, unit tests and production build.
+- Render Staging deployment `dep-dc6uabt9el5s73ehm150` is Live on the validated commit.
+- Supabase contains the three Phase 4.2C migrations for operational orders, atomic staff/customer edits and public-safe variant availability; all 17 inspected public tables have RLS enabled.
+- Rollback-only database checks verified the manual-order and fulfilment lifecycle, duplicate protection, normalized customer reuse, order snapshots/audit trail and no automatic inventory impact.
+- Public Product Studio now displays available units per size and disables/labels zero-stock options without exposing raw/reserved inventory counts.
+- The order reservation point, hold expiry and release/adjustment behavior remain an explicit owner decision. Manual orders stay stock-neutral until that policy is approved.
+- No Production deployment was performed. The owner should complete the interactive Staging screen walkthrough before any Production release.
+
+**Next phase:** 4.2D — signed-in customer checkout, server-calculated quote, COD/QR payment selection, private receipt submission and admin payment review. Checkout remains blocked on confirmed delivery/payment settings and the stock reservation policy.

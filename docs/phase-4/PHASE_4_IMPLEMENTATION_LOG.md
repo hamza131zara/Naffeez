@@ -92,3 +92,16 @@ Latest GitHub Actions validation run #106, on commit `6531996e57c125935e5f66fceb
 - Supabase warning follow-ups: leaked-password protection is disabled; the private admin-membership SELECT policies trigger one duplicate permissive-policy performance warning.
 - Phase 4.2C work begins on `phase-4-2c-operational-order-management`. See `PHASE_4_2C_OPERATIONAL_ORDER_MANAGEMENT.md`.
 - The reservation timing/expiry/release rule remains owner-open. No automatic stock reservation is to be applied to manual orders until approved.
+
+
+## Phase 4.2C implementation completion — 2026-12-01
+
+- Operational Order Management and customer records implemented on `phase-4-2c-operational-order-management`.
+- PR #8 validation head `9e600e119975e3ab6ddb1f4d13f32431fa51ac14`; CI #417 passed dependency installation, TypeScript, ESLint, unit tests and production build.
+- Render Staging deployment `dep-dc6uabt9el5s73ehm150` is Live on that exact commit.
+- Applied Supabase migrations: `20261130200854_operational_order_management`, `20261130201322_operational_order_atomic_admin_updates`, and `20261130210313_public_variant_available_quantity`.
+- Database rollback-only tests verified order idempotency, customer reuse by normalized phone, server total calculation, order-state rules, audit/timeline entries, immutable order snapshots and stock-neutral fulfilment. All test rows were rolled back; Staging operational tables remained empty.
+- Product details display sellable stock by size, clearly mark zero quantity as out of stock, and expose no raw on-hand/reserved fields to public roles.
+- Open owner decision: reservation timing, hold expiry and release/adjustment policy. No automatic reservation/deduction is applied by 4.2C.
+- Production remains untouched. Screen-by-screen owner review on Staging is still recommended before Production release.
+- Next: Phase 4.2D — signed-in customer checkout, server quote, COD/QR, payment-proof submission and admin review.
