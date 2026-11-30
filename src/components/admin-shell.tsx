@@ -27,7 +27,7 @@ const NAVIGATION: NavItem[] = [
   { label: "Journal & Pages", href: "/admin/journal", roles: CONTENT_ROLES },
   { label: "Store Settings", href: "/admin/store-settings", roles: CONTENT_ROLES },
   { label: "Payment Review", href: "/admin/payments", roles: ADMIN_ROLES },
-  { label: "Checkout Settings", href: "/admin/checkout-settings", roles: OWNER_ROLES },
+  { label: "Checkout Settings", href: "/admin/checkout-settings", roles: ADMIN_ROLES },
   { label: "Promotions & Gift Cards", href: "/admin/promotions", roles: ADMIN_ROLES },
   { label: "Notifications", phase: "4.2E" },
   { label: "Staff & Permissions", phase: "4.2A+" },
