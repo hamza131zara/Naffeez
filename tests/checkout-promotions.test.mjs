@@ -29,6 +29,7 @@ const promotionActions = read("src/app/admin/(protected)/promotions/actions.ts")
 const paymentReviewPage = read("src/app/admin/(protected)/payments/page.tsx");
 const permissionMap = read("src/lib/supabase/permissions.ts");
 const adminNavigation = read("src/components/admin-shell.tsx");
+const adminNavigation = read("src/components/admin-shell.tsx");
 const catalogQueries = read("src/lib/catalog/queries.ts");
 const databaseTypes = read("src/lib/supabase/database.types.ts");
 
@@ -241,4 +242,19 @@ test("Lahore free delivery and countrywide free shipping threshold are supported
   assert.ok(checkoutSettingsActions.includes('const isCountrywide = checked(formData, "is_countrywide")'));
   assert.ok(checkoutSettingsActions.includes("shipping_fee_minor: fee"));
   assert.ok(checkoutSettingsPage.includes("All Pakistan fallback coverage"));
+});
+
+
+test("Admins may manage delivery fees without receiving payment-account or checkout-toggle privileges", () => {
+  const adminRole = permissionMap.split("  admin: [")[1]?.split("  fulfillment:")[0] || "";
+  const superAdminRole = permissionMap.split("  super_admin: [")[1]?.split("  admin:")[0] || "";
+  assert.ok(permissionMap.includes('"delivery.settings"'));
+  assert.ok(adminRole.includes('"delivery.settings"'));
+  assert.ok(superAdminRole.includes('"delivery.settings"'));
+  assert.ok(!adminRole.includes('"payments.settings"'));
+  assert.ok(checkoutSettingsActions.includes('requireAdminPermission("delivery.settings")'));
+  assert.ok(checkoutSettingsActions.includes('requireAdminPermission("payments.settings")'));
+  assert.ok(checkoutSettingsPage.includes('hasAdminPermission(access.role, "payments.settings")'));
+  assert.ok(checkoutSettingsPage.includes("{canManagePayments && <section"));
+  assert.ok(adminNavigation.includes('href: "/admin/checkout-settings", roles: ADMIN_ROLES'));
 });
