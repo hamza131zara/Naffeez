@@ -202,7 +202,7 @@ test("cancellation, return and expiry hardening release stock and restore one-ti
     "v_role not in ('super_admin','admin','fulfillment')",
     "v_role='fulfillment'"
   ]) assert.ok(releaseHardening.includes(expected), "missing release safeguard: " + expected);
-  assert.ok(releaseHardening.includes("set search_path TO ''"));
+  assert.ok(releaseHardening.toUpperCase().includes("SET SEARCH_PATH TO ''"));
 });
 
 test("quote hardening sweeps expired reservations and gift-card issuance validates inputs", () => {
