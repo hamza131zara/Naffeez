@@ -243,7 +243,7 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(homepage.includes("homepage-perks"));
   assert.ok(homepage.includes("homepage-spotlight"));
   assert.ok(homepage.includes("homepage-editorial-strip"));
-  assert.ok(storeSettingsPage.includes("Community video and narration"));
+  assert.ok(storeSettingsPage.includes("About Naffeez video and narration"));
   assert.ok(storeSettingsPage.includes("Category size guides"));
   assert.ok(storeSettingsPage.includes("saveCategorySizeGuides"));
   assert.ok(storeSettingsActions.includes("saveCategorySizeGuides"));
