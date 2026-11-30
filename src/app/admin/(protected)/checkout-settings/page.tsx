@@ -88,7 +88,7 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         <div>
           <p className="eyebrow">DELIVERY COVERAGE</p>
           <h2>Delivery zones and charges</h2>
-          <p>Each zone matches a city, optional province and optional postal-code prefix. Charges are entered in PKR.</p>
+          <p>Specific city zones take priority over the All Pakistan fallback. A blank fee is allowed only when a free-delivery threshold is configured; orders below that threshold stay blocked until an admin enters the fee.</p>
         </div>
         <span className="admin-status-pill">{(zones || []).filter((zone) => zone.is_active).length} active</span>
       </div>
@@ -98,7 +98,7 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         <div className="admin-panel-heading admin-field--wide">
           <div>
             <h3>{zone.zone_name}</h3>
-            <p>{zone.city_name}{zone.province_name ? ", " + zone.province_name : ""}{zone.postal_prefix ? " · postal prefix " + zone.postal_prefix : ""}</p>
+            <p>{zone.is_countrywide ? "All Pakistan · fallback coverage" : zone.city_name}{zone.province_name ? ", " + zone.province_name : ""}{zone.postal_prefix ? " · postal prefix " + zone.postal_prefix : ""}</p>
           </div>
           <label className="admin-checkbox"><input type="checkbox" name="is_active" defaultChecked={zone.is_active} /> Active</label>
         </div>
@@ -106,8 +106,8 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         <label className="admin-field"><span>City / area</span><input name="city_name" maxLength={100} defaultValue={zone.city_name} required /></label>
         <label className="admin-field"><span>Province (optional)</span><input name="province_name" maxLength={100} defaultValue={zone.province_name || ""} /></label>
         <label className="admin-field"><span>Postal-code prefix (optional)</span><input name="postal_prefix" maxLength={12} defaultValue={zone.postal_prefix || ""} /></label>
-        <label className="admin-field"><span>Delivery fee (PKR)</span><input name="shipping_fee" type="number" min="0" step="0.01" defaultValue={(zone.shipping_fee_minor / 100).toFixed(2)} required /></label>
-        <label className="admin-field"><span>Free delivery from (optional PKR)</span><input name="free_shipping_min" type="number" min="0" step="0.01" defaultValue={zone.free_shipping_min_minor === null ? "" : (zone.free_shipping_min_minor / 100).toFixed(2)} /></label>
+        <label className="admin-field"><span>Fee below free-delivery threshold (PKR)</span><input name="shipping_fee" type="number" min="0" step="0.01" defaultValue={zone.shipping_fee_minor === null ? "" : (zone.shipping_fee_minor / 100).toFixed(2)} placeholder="Leave blank until admin sets the fee" /></label>
+        <label className="admin-field"><span>Free delivery at/above (PKR)</span><input name="free_shipping_min" type="number" min="0.01" step="0.01" defaultValue={zone.free_shipping_min_minor === null ? "" : (zone.free_shipping_min_minor / 100).toFixed(2)} /></label>
         <label className="admin-field"><span>Match priority</span><input name="priority" type="number" min="-1000" max="1000" defaultValue={zone.priority} /></label>
         <label className="admin-checkbox"><input type="checkbox" name="cod_enabled" defaultChecked={zone.cod_enabled} /> COD available</label>
         <label className="admin-checkbox"><input type="checkbox" name="prepaid_enabled" defaultChecked={zone.prepaid_enabled} /> QR / bank transfer available</label>
@@ -120,9 +120,10 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         <label className="admin-field"><span>City / area</span><input name="city_name" required maxLength={100} placeholder="Lahore" /></label>
         <label className="admin-field"><span>Province</span><input name="province_name" maxLength={100} placeholder="Punjab" /></label>
         <label className="admin-field"><span>Postal-code prefix (optional)</span><input name="postal_prefix" maxLength={12} /></label>
-        <label className="admin-field"><span>Delivery fee (PKR)</span><input name="shipping_fee" type="number" min="0" step="0.01" required placeholder="Enter actual charge" /></label>
-        <label className="admin-field"><span>Free delivery from (optional PKR)</span><input name="free_shipping_min" type="number" min="0" step="0.01" /></label>
+        <label className="admin-field"><span>Fee below free-delivery threshold (PKR)</span><input name="shipping_fee" type="number" min="0" step="0.01" placeholder="Enter fee, or leave blank with a free threshold" /></label>
+        <label className="admin-field"><span>Free delivery at/above (PKR)</span><input name="free_shipping_min" type="number" min="0.01" step="0.01" /></label>
         <label className="admin-field"><span>Match priority</span><input name="priority" type="number" min="-1000" max="1000" defaultValue="0" /></label>
+        <label className="admin-checkbox admin-field--wide"><input type="checkbox" name="is_countrywide" /> All Pakistan fallback coverage (used when no city zone matches)</label>
         <label className="admin-checkbox"><input type="checkbox" name="cod_enabled" /> COD available</label>
         <label className="admin-checkbox"><input type="checkbox" name="prepaid_enabled" /> QR / bank transfer available</label>
         <label className="admin-checkbox"><input type="checkbox" name="is_active" /> Activate this zone</label>
