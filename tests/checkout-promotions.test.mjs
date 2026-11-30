@@ -197,7 +197,7 @@ test("cancellation, return and expiry hardening release stock and restore one-ti
     "transaction_row.transaction_type = 'redeemed'",
     "refund_row.transaction_type = 'refunded'",
     "for update of order_row skip locked",
-    "payment.payment_status in ('awaiting_proof','cod_due')",
+    "payment.payment_status in ('awaiting_proof','proof_submitted','cod_due')",
     "p_target_status in ('cancelled','returned')",
     "membership.role not in ('super_admin','admin','fulfillment')",
     "v_role='fulfillment'"
@@ -216,4 +216,14 @@ test("quote hardening sweeps expired reservations and gift-card issuance validat
   assert.ok(quoteHardening.includes("gift_card_transactions"));
   assert.ok(quoteHardening.includes("private.audit_events"));
   assert.ok(quoteHardening.includes("set search_path TO ''"));
+});
+
+
+test("later expiry hardening preserves the submitted-receipt review timeout", () => {
+  assert.ok(releaseHardening.includes("payment.payment_status in ('awaiting_proof','proof_submitted','cod_due')"));
+  assert.ok(releaseHardening.includes("payment_status in ('awaiting_proof','proof_submitted','cod_due')"));
+  assert.ok(releaseHardening.includes("update public.payment_proofs"));
+  assert.ok(releaseHardening.includes("set proof_status='expired'"));
+  assert.ok(releaseHardening.includes("where order_id=v_order.id and proof_status='submitted'"));
+  assert.ok(releaseHardening.includes("where order_id=p_order_id and proof_status='submitted'"));
 });
