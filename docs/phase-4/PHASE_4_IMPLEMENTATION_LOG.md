@@ -109,6 +109,6 @@ Latest GitHub Actions validation run #106, on commit `6531996e57c125935e5f66fceb
 
 ## Phase 4.2D started — Customer Checkout, Payments and Promotions
 
-The feature branch `phase-4-2d-checkout-payments-promotions` adds signed-in checkout, server-side quote/final-order validation, delivery-zone fees, COD and manual QR/bank payments, private receipt uploads, admin payment review, atomic stock holds, voucher campaigns and stored-value gift cards.
+The feature branch `phase-4-2d-checkout-payments-promotions` adds signed-in checkout, server-side quote/final-order validation, delivery-zone fees, COD and manual QR/bank payments, private receipt uploads, admin payment review, atomic stock holds, voucher campaigns and stored-value gift cards. PR #9 is open as a draft; CI and Staging acceptance remain pending.
 
-Checkout is disabled for both environments by default. No delivery charges or payment details are invented. Proposed hold defaults are QR 30 minutes and COD 24 hours; owner approval is still required before enabling checkout. See `PHASE_4_2D_CHECKOUT_PAYMENTS_PROMOTIONS.md`.
+Supabase migrations are applied through `20261130221809`. The expiry function is invoked during catalogue browsing and checkout quote/order requests; no background Cron scheduler is configured. Checkout is disabled for both environments by default. No delivery charges or payment details are invented. Proposed hold defaults are QR 30 minutes and COD 24 hours; owner approval is still required before enabling checkout. See `PHASE_4_2D_CHECKOUT_PAYMENTS_PROMOTIONS.md`.

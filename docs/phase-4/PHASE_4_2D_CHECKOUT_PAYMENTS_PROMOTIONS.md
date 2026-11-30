@@ -35,7 +35,7 @@ Checkout order creation reserves all variant quantities transactionally. If any 
 - Rejection, cancellation and expiry release reserved stock.
 - Dispatch converts a reservation to an inventory deduction and movement.
 - A returned dispatched garment is not automatically put back into available stock; it must be inspected and handled through Inventory.
-- A scheduled `pg_cron` job runs expiry cleanup every minute for Staging and Production.
+- Expiry cleanup runs when storefront catalogue, checkout quote or order-creation requests invoke the cleanup function. A background scheduler is not configured yet; if the store is idle, expired holds are released on the next relevant request.
 
 **Owner decision gate:** the 30-minute QR and 24-hour COD defaults are proposed operational defaults. The owner must confirm or change them before checkout is enabled. Manual 4.2C orders remain `not_applied` until the stock policy for manually entered sales is approved.
 
@@ -64,7 +64,11 @@ Gift cards hold a PKR balance. The full random code is shown once when an admin 
 - Supabase business tables are RLS-protected; service-role data operations are called only from server actions after customer/admin authorization.
 - No paid payment gateway or automatic bank verification is included.
 
-## 6. Required acceptance tests
+## 6. Operational scheduler limitation
+
+The Supabase `pg_cron` extension could not be enabled because the managed project reported dependent grants in its existing `cron` schema. No Cron job was created. The current implementation invokes expiry cleanup during catalogue browsing and checkout quote/order requests; it is not a guaranteed minute-by-minute background sweep while the store is idle. A scheduled worker remains a follow-up before treating expiry as fully autonomous.
+
+## 7. Required acceptance tests
 
 - Sign-in required; customer cannot use another customer's address/order.
 - Product and variant IDs, current price, active status and quantity validated server-side.

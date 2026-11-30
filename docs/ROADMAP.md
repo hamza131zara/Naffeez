@@ -5,7 +5,7 @@
 **Technical baseline:** Phase 2 documentation approved and merged  
 **Repository:** https://github.com/hamza131zara/Naffeez  
 **Production domain:** https://naffeez.com  
-**Current phase:** Phase 4 — MVP Development (4.2A, 4.2B and 4.2C complete; 4.2D next)
+**Current phase:** Phase 4 — MVP Development (4.2A–4.2C complete; Phase 4.2D implementation in review on PR #9)
 
 ## Project delivery principles
 
@@ -29,7 +29,7 @@
 | 1 | Product definition and UI/UX baseline | Accepted | Product scope and initial user experience |
 | 2 | Technical documentation and architecture | Approved and merged into main | PRD, logical architecture, data/API/security/workflow/notification contracts |
 | 3 | Visual design, website templates and detailed frontend architecture | In progress; design pack prepared for review | Final screen designs, theme, components, flows and frontend handoff |
-| 4 | MVP development | In progress — 4.2A–4.2C complete; 4.2D next | Working storefront, admin, commerce and notifications |
+| 4 | MVP development | In progress — 4.2A–4.2C complete; 4.2D implementation in review | Working storefront, admin, commerce and notifications |
 | 5 | QA, security, accessibility and performance | Planned | Verified release candidate with evidence |
 | 6 | Deployment, operations and maintenance | Planned | Live naffeez.com and operational runbooks |
 | Later | AI Style Studio, virtual try-on and advanced 3D | Deferred | Optional modules after provider/privacy/commercial review |
