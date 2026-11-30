@@ -189,7 +189,7 @@ export async function saveHomepageCampaign(formData: FormData) {
 export async function saveHomepageExperience(formData: FormData) {
   const { user } = await requireAdminPermission("storefront.manage");
   const featuredSlugs = String(formData.get("featured_product_slugs") ?? "")
-    .split(/[\\r\\n,]+/)
+    .split(/[\r\n,]+/)
     .map((slug) => slug.trim())
     .filter(Boolean);
   const schema = z.object({
