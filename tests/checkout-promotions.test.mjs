@@ -81,7 +81,7 @@ test("online order creation reserves inventory atomically and is idempotent", ()
   assert.ok(totalConstraint.includes("discount_minor"));
   assert.ok(totalConstraint.includes("gift_card_minor"));
   assert.ok(stockAndBenefits.includes("CREATE OR REPLACE FUNCTION private.release_order_stock"));
-  assert.ok(stockAndBenefits.includes("function public.admin_transition_manual_order"));
+  assert.ok(stockAndBenefits.toLowerCase().includes("create or replace function public.admin_transition_manual_order"));
   assert.ok(stockAndBenefits.includes("quantity_on_hand=quantity_on_hand-v_reservation.quantity"));
 });
 
@@ -116,7 +116,10 @@ test("receipt holds are bounded and expired receipts cannot be reviewed as pendi
 test("voucher campaigns support the agreed percentages, minimum spend, dates and usage limits", () => {
   assert.ok(checkoutMigration.includes("promotion_vouchers_percent_off_check"));
   assert.ok(checkoutMigration.includes("ARRAY[5, 10, 15, 25, 30]"));
-  assert.ok(checkoutMigration.includes("voucher_category in ('next_purchase', 'event', 'gift', 'other')"));
+  assert.ok(checkoutMigration.includes("promotion_vouchers_voucher_category_check"));
+  for (const category of ["next_purchase", "event", "gift", "other"]) {
+    assert.ok(checkoutMigration.includes("'" + category + "'::text"));
+  }
   for (const expected of [
     "event_name", "min_subtotal_minor", "max_discount_minor", "total_redemption_limit",
     "per_customer_redemption_limit", "first_order_only", "allowed_product_ids", "excluded_category_ids"
@@ -130,51 +133,6 @@ test("voucher campaigns support the agreed percentages, minimum spend, dates and
 test("gift cards are hashed, recipient-bound, ledger-backed and can be combined with one voucher", () => {
   assert.ok(checkoutMigration.includes("gift_cards_code_hash_check"));
   assert.ok(checkoutMigration.includes("code_hash ~"));
-  assert.ok(checkoutMigration.includes("gift_card_transactions"));
-  assert.ok(quoteAndIssue.includes("admin_issue_gift_card"));
-  assert.ok(receiptWindow.includes("v_gift_card.recipient_email"));
-  assert.ok(promotionActions.includes('createHash("sha256")'));
-  assert.ok(promotionActions.includes("admin_issue_gift_card"));
-  assert.ok(promotionActions.includes("Gift card created. Copy this code now"));
-  assert.ok(stockAndBenefits.includes("refund_row.transaction_type = 'refunded'"));
-  assert.ok(checkoutForm.includes("gift_card_code"));
-});
-
-test("orders preserve the payment account and QR instructions originally shown to customers", () => {
-  for (const column of [
-    "display_name_snapshot", "account_title_snapshot", "account_reference_snapshot",
-    "bank_name_snapshot", "instructions_snapshot", "qr_storage_path_snapshot"
-  ]) {
-    assert.ok(paymentSnapshots.includes(column), "missing payment snapshot " + column);
-    assert.ok(databaseTypes.includes(column), "missing generated type " + column);
-  }
-  assert.ok(paymentSnapshots.includes("for share"));
-  assert.ok(paymentSnapshots.includes("instructions_snapshot"));
-  assert.ok(customerOrderPage.includes("qr_storage_path_snapshot"));
-  assert.ok(customerOrderPage.includes("account_title_snapshot"));
-});
-
-test("admin settings, promotions and payment review are role-gated", () => {
-  assert.ok(permissionMap.includes("promotions.manage"));
-  assert.ok(permissionMap.includes("payments.settings"));
-  assert.ok(adminNavigation.includes("Checkout Settings"));
-  assert.ok(adminNavigation.includes("Promotions & Gift Cards"));
-  assert.ok(checkoutSettingsActions.includes('requireAdminPermission("payments.settings")'));
-  assert.ok(promotionActions.includes('requireAdminPermission("promotions.manage")'));
-  assert.ok(checkoutActions.includes('requireAdminPermission("payments.review")'));
-  assert.ok(checkoutSettingsActions.includes("checkout_enabled"));
-  assert.ok(checkoutSettingsActions.includes("proof_review_hours"));
-  assert.ok(paymentReviewPage.includes('requireAdminPermission("payments.review")'));
-});
-
-test("customer order and cart pages preserve signed-in account ownership", () => {
-  assert.ok(customerOrdersPage.includes("supabase.auth.getUser()"));
-  assert.ok(customerOrdersPage.includes('.eq("user_id", data.user.id)'));
-  assert.ok(customerOrderPage.includes('.eq("user_id", auth.user.id)'));
-  assert.ok(cartView.includes("Proceed to secure checkout"));
-  assert.ok(checkoutPage.includes("/account/login?next=/checkout"));
-});
-"));
   assert.ok(checkoutMigration.includes("gift_card_transactions"));
   assert.ok(quoteAndIssue.includes("admin_issue_gift_card"));
   assert.ok(receiptWindow.includes("v_gift_card.recipient_email"));
