@@ -58,7 +58,7 @@ export default async function AdminOverviewPage() {
         <div><span>In fulfilment</span><strong>{fulfilmentCount}</strong></div>
         <div><span>Recent orders</span><strong>{recentOrders.length}</strong></div>
       </div>
-      {(recent.data || []).length ? <div className="admin-table-wrap"><table className="admin-table">
+      {recentOrders.length ? <div className="admin-table-wrap"><table className="admin-table">
         <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total (PKR)</th><th></th></tr></thead>
         <tbody>{recentOrders.map((order) => <tr key={order.id}>
           <td><strong>{order.order_number}</strong></td><td>{order.customer_name_snapshot}</td>
