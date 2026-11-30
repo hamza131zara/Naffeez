@@ -364,12 +364,13 @@ export type Database = {
           deployment_environment: string
           free_shipping_min_minor: number | null
           id: string
+          is_countrywide: boolean
           is_active: boolean
           postal_prefix: string | null
           prepaid_enabled: boolean
           priority: number
           province_name: string | null
-          shipping_fee_minor: number
+          shipping_fee_minor: number | null
           updated_at: string
           updated_by: string | null
           zone_name: string
@@ -382,12 +383,13 @@ export type Database = {
           deployment_environment: string
           free_shipping_min_minor?: number | null
           id?: string
+          is_countrywide?: boolean
           is_active?: boolean
           postal_prefix?: string | null
           prepaid_enabled?: boolean
           priority?: number
           province_name?: string | null
-          shipping_fee_minor?: number
+          shipping_fee_minor?: number | null
           updated_at?: string
           updated_by?: string | null
           zone_name: string
@@ -400,12 +402,13 @@ export type Database = {
           deployment_environment?: string
           free_shipping_min_minor?: number | null
           id?: string
+          is_countrywide?: boolean
           is_active?: boolean
           postal_prefix?: string | null
           prepaid_enabled?: boolean
           priority?: number
           province_name?: string | null
-          shipping_fee_minor?: number
+          shipping_fee_minor?: number | null
           updated_at?: string
           updated_by?: string | null
           zone_name?: string
