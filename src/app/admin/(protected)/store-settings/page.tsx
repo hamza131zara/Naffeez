@@ -22,6 +22,9 @@ const DEFAULT_HERO_CAMPAIGNS: Omit<HeroCampaignDraft, "id">[] = [
     name: "01 · The Seasonal Edit", enabled: true,
     show_eyebrow: true, show_headline: true, show_subheading: true,
     show_primary_cta: true, show_secondary_cta: true, show_media_note: true,
+    letter_spacing_eyebrow: 0, letter_spacing_headline: 0, letter_spacing_subheading: 0,
+    letter_spacing_primary_cta: 0, letter_spacing_secondary_cta: 0, text_highlights: "",
+    hero_overlay_color: "#000000", hero_overlay_opacity: 16,
     eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
     headline: "Modern layers.\nTimeless style.",
     subheading: "A considered edit of everyday menswear — from casual layers to tailored essentials.",
@@ -36,6 +39,9 @@ const DEFAULT_HERO_CAMPAIGNS: Omit<HeroCampaignDraft, "id">[] = [
     name: "02 · The Shirt Edit", enabled: false,
     show_eyebrow: true, show_headline: true, show_subheading: true,
     show_primary_cta: true, show_secondary_cta: true, show_media_note: true,
+    letter_spacing_eyebrow: 0, letter_spacing_headline: 0, letter_spacing_subheading: 0,
+    letter_spacing_primary_cta: 0, letter_spacing_secondary_cta: 0, text_highlights: "",
+    hero_overlay_color: "#000000", hero_overlay_opacity: 16,
     eyebrow: "THE EVERYDAY EDIT",
     headline: "The shirt edit.\nMade effortless.",
     subheading: "Easy layers, thoughtful details and versatile pieces for every day.",
@@ -48,6 +54,9 @@ const DEFAULT_HERO_CAMPAIGNS: Omit<HeroCampaignDraft, "id">[] = [
     name: "03 · Seasonal Layers", enabled: false,
     show_eyebrow: true, show_headline: true, show_subheading: true,
     show_primary_cta: true, show_secondary_cta: true, show_media_note: true,
+    letter_spacing_eyebrow: 0, letter_spacing_headline: 0, letter_spacing_subheading: 0,
+    letter_spacing_primary_cta: 0, letter_spacing_secondary_cta: 0, text_highlights: "",
+    hero_overlay_color: "#000000", hero_overlay_opacity: 16,
     eyebrow: "THE NEW SEASON",
     headline: "Layers with purpose.\nStyle without effort.",
     subheading: "Modern silhouettes and considered layers for cooler days and changing plans.",
@@ -72,6 +81,9 @@ function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCamp
       enabled: false,
       show_eyebrow: true, show_headline: true, show_subheading: true,
       show_primary_cta: true, show_secondary_cta: true, show_media_note: false,
+      letter_spacing_eyebrow: 0, letter_spacing_headline: 0, letter_spacing_subheading: 0,
+      letter_spacing_primary_cta: 0, letter_spacing_secondary_cta: 0, text_highlights: "",
+      hero_overlay_color: "#000000", hero_overlay_opacity: 16,
       eyebrow: "THE NAFFEEZ EDIT",
       headline: "A new edit.\nYour own direction.",
       subheading: "Add a short campaign description for this collection.",
@@ -85,6 +97,8 @@ function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCamp
       typeof source?.[key] === "string" ? source[key] as string : fallback;
     const readFlag = (key: keyof HeroCampaignDraft, fallback: boolean) =>
       typeof source?.[key] === "boolean" ? source[key] as boolean : fallback;
+    const readNumber = (key: keyof HeroCampaignDraft, fallback: number) =>
+      typeof source?.[key] === "number" && Number.isFinite(source[key]) ? source[key] as number : fallback;
 
     let headline = read("headline", defaults.headline).replace(/\\n/g, "\n");
     if (index === 0 && headline === "Modern layers.Timeless style.") headline = "Modern layers.\nTimeless style.";
@@ -103,6 +117,14 @@ function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCamp
       show_primary_cta: readFlag("show_primary_cta", defaults.show_primary_cta),
       show_secondary_cta: readFlag("show_secondary_cta", defaults.show_secondary_cta),
       show_media_note: readFlag("show_media_note", defaults.show_media_note),
+      letter_spacing_eyebrow: readNumber("letter_spacing_eyebrow", defaults.letter_spacing_eyebrow),
+      letter_spacing_headline: readNumber("letter_spacing_headline", defaults.letter_spacing_headline),
+      letter_spacing_subheading: readNumber("letter_spacing_subheading", defaults.letter_spacing_subheading),
+      letter_spacing_primary_cta: readNumber("letter_spacing_primary_cta", defaults.letter_spacing_primary_cta),
+      letter_spacing_secondary_cta: readNumber("letter_spacing_secondary_cta", defaults.letter_spacing_secondary_cta),
+      text_highlights: read("text_highlights", defaults.text_highlights),
+      hero_overlay_color: read("hero_overlay_color", defaults.hero_overlay_color),
+      hero_overlay_opacity: readNumber("hero_overlay_opacity", defaults.hero_overlay_opacity),
       eyebrow: read("eyebrow", defaults.eyebrow),
       headline,
       subheading: read("subheading", defaults.subheading),

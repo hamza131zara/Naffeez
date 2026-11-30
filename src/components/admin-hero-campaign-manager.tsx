@@ -12,6 +12,14 @@ export type HeroCampaignDraft = {
   show_primary_cta: boolean;
   show_secondary_cta: boolean;
   show_media_note: boolean;
+  letter_spacing_eyebrow: number;
+  letter_spacing_headline: number;
+  letter_spacing_subheading: number;
+  letter_spacing_primary_cta: number;
+  letter_spacing_secondary_cta: number;
+  text_highlights: string;
+  hero_overlay_color: string;
+  hero_overlay_opacity: number;
   eyebrow: string;
   headline: string;
   subheading: string;
@@ -55,6 +63,16 @@ function Toggle({ name, defaultChecked, children }: {
   </label>;
 }
 
+function NumberField({ label, name, defaultValue, min, max, step = 0.01, help }: {
+  label: string; name: string; defaultValue: number; min: number; max: number; step?: number; help?: string;
+}) {
+  return <label className="admin-field">
+    <span>{label}</span>
+    <input name={name} type="number" defaultValue={defaultValue} min={min} max={max} step={step} />
+    {help && <small>{help}</small>}
+  </label>;
+}
+
 function newCampaign(index: number): HeroCampaignDraft {
   const serial = String(index + 1).padStart(2, "0");
   return {
@@ -67,6 +85,14 @@ function newCampaign(index: number): HeroCampaignDraft {
     show_primary_cta: true,
     show_secondary_cta: true,
     show_media_note: false,
+    letter_spacing_eyebrow: 0,
+    letter_spacing_headline: 0,
+    letter_spacing_subheading: 0,
+    letter_spacing_primary_cta: 0,
+    letter_spacing_secondary_cta: 0,
+    text_highlights: "",
+    hero_overlay_color: "#000000",
+    hero_overlay_opacity: 16,
     eyebrow: "THE NAFFEEZ EDIT",
     headline: "A new edit.\nYour own direction.",
     subheading: "Add a short campaign description for this Naffeez collection.",
@@ -150,6 +176,26 @@ export function AdminHeroCampaignManager({ initialSlides }: { initialSlides: Her
               <TextField label="Hero image URL" name={prefix + "hero_image_url"} type="url" defaultValue={campaign.hero_image_url} help="Used for image campaigns and as a video fallback." />
               <TextField label="Video poster URL" name={prefix + "hero_poster_url"} type="url" defaultValue={campaign.hero_poster_url} help="Optional when a hero image URL is already set." />
               <TextField label="Media alt text" name={prefix + "hero_media_alt"} defaultValue={campaign.hero_media_alt} />
+              <div className="admin-campaign-visibility admin-field--wide">
+                <p className="admin-form-heading">Typography and word highlights</p>
+                <p className="form-note">Letter spacing uses em units. Highlight any word or phrase with one rule per line: word|#RRGGBB. Rules apply wherever that word appears in this campaign.</p>
+                <div className="admin-campaign-visibility__grid">
+                  <NumberField label="Eyebrow letter spacing (em)" name={prefix + "letter_spacing_eyebrow"} defaultValue={campaign.letter_spacing_eyebrow} min={-0.1} max={0.5} />
+                  <NumberField label="Headline letter spacing (em)" name={prefix + "letter_spacing_headline"} defaultValue={campaign.letter_spacing_headline} min={-0.1} max={0.5} />
+                  <NumberField label="Subheading letter spacing (em)" name={prefix + "letter_spacing_subheading"} defaultValue={campaign.letter_spacing_subheading} min={-0.1} max={0.5} />
+                  <NumberField label="Primary button letter spacing (em)" name={prefix + "letter_spacing_primary_cta"} defaultValue={campaign.letter_spacing_primary_cta} min={-0.1} max={0.5} />
+                  <NumberField label="Secondary button letter spacing (em)" name={prefix + "letter_spacing_secondary_cta"} defaultValue={campaign.letter_spacing_secondary_cta} min={-0.1} max={0.5} />
+                </div>
+                <TextArea label="Word / phrase highlight rules" name={prefix + "text_highlights"} rows={3} maxLength={2000} defaultValue={campaign.text_highlights} help="Example: Every|#E11D48 (red), Modern|#2563EB (blue), layers|#16A34A (green)." />
+              </div>
+              <div className="admin-campaign-visibility admin-field--wide">
+                <p className="admin-form-heading">Full-screen hero shadow overlay</p>
+                <p className="form-note">This colour layer covers the full campaign media. Choose a theme-compatible shade and manage its transparency independently for this slide.</p>
+                <div className="admin-campaign-visibility__grid">
+                  <TextField label="Overlay colour" name={prefix + "hero_overlay_color"} type="color" defaultValue={campaign.hero_overlay_color} />
+                  <NumberField label="Overlay transparency (%)" name={prefix + "hero_overlay_opacity"} defaultValue={campaign.hero_overlay_opacity} min={0} max={100} step={1} help="0% is transparent; 100% is fully opaque." />
+                </div>
+              </div>
               <TextField label="Media note" name={prefix + "hero_media_note"} defaultValue={campaign.hero_media_note} />
             </div>
           </section>

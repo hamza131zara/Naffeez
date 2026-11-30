@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { StoreIcon } from "@/components/store-icon";
 
 export type HeroCampaignSlide = {
@@ -25,7 +25,57 @@ export type HeroCampaignSlide = {
   mediaAlt: string;
   mediaNote: string;
   showMediaNote: boolean;
+  letterSpacing: { eyebrow: number; headline: number; subheading: number; primaryCta: number; secondaryCta: number };
+  textHighlights: string;
+  overlayColor: string;
+  overlayOpacity: number;
 };
+
+type HighlightRule = { word: string; color: string };
+
+function getHighlightRules(value: string): HighlightRule[] {
+  return value.split(/\r?\n/).flatMap((line) => {
+    const separator = line.lastIndexOf("|");
+    if (separator < 1) return [];
+    const word = line.slice(0, separator).trim();
+    const color = line.slice(separator + 1).trim();
+    return word && /^#[0-9a-f]{6}$/i.test(color) ? [{ word, color }] : [];
+  }).slice(0, 40);
+}
+
+function renderHighlightedText(value: string, rules: HighlightRule[]): ReactNode {
+  if (!rules.length) return value;
+  const matches: Array<{ start: number; end: number; color: string }> = [];
+  const lower = value.toLocaleLowerCase();
+  for (const rule of rules) {
+    const needle = rule.word.toLocaleLowerCase();
+    let from = 0;
+    while (from < value.length) {
+      const found = lower.indexOf(needle, from);
+      if (found < 0) break;
+      matches.push({ start: found, end: found + rule.word.length, color: rule.color });
+      from = found + rule.word.length;
+    }
+  }
+  matches.sort((a, b) => a.start - b.start || (b.end - b.start) - (a.end - a.start));
+  const segments: ReactNode[] = [];
+  let cursor = 0;
+  for (const match of matches) {
+    if (match.start < cursor) continue;
+    if (match.start > cursor) segments.push(value.slice(cursor, match.start));
+    segments.push(<span key={match.start + "-" + match.end} style={{ color: match.color }}>{value.slice(match.start, match.end)}</span>);
+    cursor = match.end;
+  }
+  if (cursor < value.length) segments.push(value.slice(cursor));
+  return segments;
+}
+
+function rgbFromHex(value: string) {
+  const match = /^#([0-9a-f]{6})$/i.exec(value);
+  if (!match) return "0, 0, 0";
+  const number = Number.parseInt(match[1], 16);
+  return [number >> 16, (number >> 8) & 255, number & 255].join(", ");
+}
 
 const IMAGE_SLIDE_DURATION_MS = 9000;
 
@@ -39,6 +89,11 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
   const activeVideoUrl = activeSlide?.videoUrl;
   const videoFailed = activeSlideId ? failedVideoId === activeSlideId : false;
   const poster = activeSlide ? activeSlide.posterUrl || activeSlide.imageUrl : null;
+  const highlightRules = activeSlide ? getHighlightRules(activeSlide.textHighlights) : [];
+  const overlayStyle = activeSlide ? ({
+    "--campaign-overlay-rgb": rgbFromHex(activeSlide.overlayColor),
+    "--campaign-overlay-opacity": String(Math.max(0, Math.min(100, activeSlide.overlayOpacity)) / 100)
+  } as CSSProperties) : undefined;
 
   useEffect(() => {
     const video = videoRef.current;
@@ -79,26 +134,26 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
     >
       <div className="campaign-carousel__slide" key={activeSlide.id}>
         <div className="campaign-carousel__copy">
-          {activeSlide.showEyebrow && activeSlide.eyebrow && <p className="eyebrow">{activeSlide.eyebrow}</p>}
+          {activeSlide.showEyebrow && activeSlide.eyebrow && <p className="eyebrow" style={{ letterSpacing: activeSlide.letterSpacing.eyebrow + "em" }}>{renderHighlightedText(activeSlide.eyebrow, highlightRules)}</p>}
           {activeSlide.showHeadline && activeSlide.headline.length > 0 && (
             <h1>
               {activeSlide.headline.map((line, index) => (
-                <span key={index}>{index > 0 && <br />}{line}</span>
+                <span key={index} style={{ letterSpacing: activeSlide.letterSpacing.headline + "em" }}>{index > 0 && <br />}{renderHighlightedText(line, highlightRules)}</span>
               ))}
             </h1>
           )}
-          {activeSlide.showSubheading && activeSlide.subheading && <p className="campaign-carousel__description">{activeSlide.subheading}</p>}
+          {activeSlide.showSubheading && activeSlide.subheading && <p className="campaign-carousel__description" style={{ letterSpacing: activeSlide.letterSpacing.subheading + "em" }}>{renderHighlightedText(activeSlide.subheading, highlightRules)}</p>}
 
           {(activeSlide.showPrimaryCta || activeSlide.showSecondaryCta) && (
             <div className="campaign-carousel__actions">
               {activeSlide.showPrimaryCta && activeSlide.primaryLabel && (
-                <Link className="button button--primary" href={activeSlide.primaryHref}>
-                  {activeSlide.primaryLabel} <StoreIcon name="arrow-right" size={16} />
+                <Link className="button button--primary" href={activeSlide.primaryHref} style={{ letterSpacing: activeSlide.letterSpacing.primaryCta + "em" }}>
+                  {renderHighlightedText(activeSlide.primaryLabel, highlightRules)} <StoreIcon name="arrow-right" size={16} />
                 </Link>
               )}
               {activeSlide.showSecondaryCta && activeSlide.secondaryLabel && (
-                <Link className="button button--secondary" href={activeSlide.secondaryHref}>
-                  {activeSlide.secondaryLabel}
+                <Link className="button button--secondary" href={activeSlide.secondaryHref} style={{ letterSpacing: activeSlide.letterSpacing.secondaryCta + "em" }}>
+                  {renderHighlightedText(activeSlide.secondaryLabel, highlightRules)}
                 </Link>
               )}
             </div>
@@ -106,9 +161,6 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
 
           {slides.length > 1 && (
             <div className="campaign-carousel__controls" aria-label="Campaign pagination">
-              <span className="campaign-carousel__count" aria-live="polite">
-                {String(activeIndex + 1).padStart(2, "0")} / {String(slides.length).padStart(2, "0")}
-              </span>
               <div className="campaign-carousel__dots" aria-label="Choose a campaign">
                 {slides.map((slide, index) => (
                   <button
@@ -125,7 +177,7 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
           )}
         </div>
 
-        <div className="campaign-carousel__media">
+        <div className="campaign-carousel__media" style={overlayStyle}>
           {activeSlide.videoUrl && !videoFailed ? (
             <video
               ref={videoRef}
