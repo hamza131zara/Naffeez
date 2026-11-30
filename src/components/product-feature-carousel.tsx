@@ -14,7 +14,7 @@ export function ProductFeatureCarousel({ products }: { products: Product[] }) {
   useEffect(() => {
     if (paused || products.length < 2) return;
     const timer = window.setInterval(() => {
-      setActiveIndex((current) => (currentIndex + 1) % products.length);
+      setActiveIndex((current) => (current + 1) % products.length);
     }, 3000);
     return () => window.clearInterval(timer);
   }, [paused, products.length]);
@@ -34,7 +34,7 @@ export function ProductFeatureCarousel({ products }: { products: Product[] }) {
       <button
         className="product-feature-carousel__control"
         type="button"
-        onClick={() => setActiveIndex((current) => (currentIndex - 1 + products.length) % products.length)}
+        onClick={() => setActiveIndex((current) => (current - 1 + products.length) % products.length)}
         aria-label="Previous recommended product"
       >‹</button>
       <div className="product-feature-carousel__track" role="list" aria-label="Recommended products">
