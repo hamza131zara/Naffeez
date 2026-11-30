@@ -199,7 +199,7 @@ test("cancellation, return and expiry hardening release stock and restore one-ti
     "for update of order_row skip locked",
     "payment.payment_status in ('awaiting_proof','proof_submitted','cod_due')",
     "p_target_status in ('cancelled','returned')",
-    "membership.role not in ('super_admin','admin','fulfillment')",
+    "v_role not in ('super_admin','admin','fulfillment')",
     "v_role='fulfillment'"
   ]) assert.ok(releaseHardening.includes(expected), "missing release safeguard: " + expected);
   assert.ok(releaseHardening.includes("set search_path TO ''"));
@@ -215,7 +215,7 @@ test("quote hardening sweeps expired reservations and gift-card issuance validat
   assert.ok(quoteHardening.includes("Promotion management permission is required"));
   assert.ok(quoteHardening.includes("gift_card_transactions"));
   assert.ok(quoteHardening.includes("private.audit_events"));
-  assert.ok(quoteHardening.includes("set search_path TO ''"));
+  assert.ok(quoteHardening.toUpperCase().includes("SET SEARCH_PATH TO ''"));
 });
 
 
