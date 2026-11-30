@@ -14,6 +14,7 @@ const proofExpiry = read("supabase/migrations/20261130221809_checkout_review_exp
 const replayTotalConstraint = read("supabase/migrations/20261201000500_orders_discount_total_constraint.sql");
 const releaseHardening = read("supabase/migrations/20261201001000_release_checkout_giftcards_and_vouchers.sql");
 const quoteHardening = read("supabase/migrations/20261201002000_checkout_quote_and_gift_card_issue_hardening.sql");
+const countrywideDelivery = read("supabase/migrations/20261201050000_countrywide_delivery_rules.sql");
 
 const checkoutActions = read("src/app/checkout/actions.ts");
 const checkoutPage = read("src/app/checkout/page.tsx");
@@ -23,6 +24,7 @@ const proofUpload = read("src/components/payment-proof-upload.tsx");
 const customerOrderPage = read("src/app/account/orders/[orderId]/page.tsx");
 const customerOrdersPage = read("src/app/account/orders/page.tsx");
 const checkoutSettingsActions = read("src/app/admin/(protected)/checkout-settings/actions.ts");
+const checkoutSettingsPage = read("src/app/admin/(protected)/checkout-settings/page.tsx");
 const promotionActions = read("src/app/admin/(protected)/promotions/actions.ts");
 const paymentReviewPage = read("src/app/admin/(protected)/payments/page.tsx");
 const permissionMap = read("src/lib/supabase/permissions.ts");
@@ -226,4 +228,17 @@ test("later expiry hardening preserves the submitted-receipt review timeout", ()
   assert.ok(releaseHardening.includes("set proof_status='expired'"));
   assert.ok(releaseHardening.includes("where order_id=v_order.id and proof_status='submitted'"));
   assert.ok(releaseHardening.includes("where order_id=p_order_id and proof_status='submitted'"));
+});
+
+
+test("Lahore free delivery and countrywide free shipping threshold are supported with admin-managed fees", () => {
+  assert.ok(countrywideDelivery.includes("add column if not exists is_countrywide boolean not null default false"));
+  assert.ok(countrywideDelivery.includes("alter column shipping_fee_minor drop not null"));
+  assert.ok(countrywideDelivery.includes("zone.is_countrywide = true"));
+  assert.ok(countrywideDelivery.includes("case when zone.is_countrywide then 1 else 0 end"));
+  assert.ok(countrywideDelivery.includes("Delivery fee for this address has not been configured yet"));
+  assert.ok(countrywideDelivery.includes("v_subtotal >= v_zone.free_shipping_min_minor"));
+  assert.ok(checkoutSettingsActions.includes('const isCountrywide = checked(formData, "is_countrywide")'));
+  assert.ok(checkoutSettingsActions.includes("shipping_fee_minor: fee"));
+  assert.ok(checkoutSettingsPage.includes("All Pakistan fallback coverage"));
 });
