@@ -102,13 +102,16 @@ export async function saveDeliveryZone(formData: FormData) {
   const city = field(formData, "city_name");
   const province = field(formData, "province_name");
   const prefix = field(formData, "postal_prefix");
-  const fee = parsePkrMinor(field(formData, "shipping_fee"));
+  const feeText = field(formData, "shipping_fee");
+  const fee = feeText ? parsePkrMinor(feeText) : null;
   const freeText = field(formData, "free_shipping_min");
   const freeShippingMin = freeText ? parsePkrMinor(freeText) : null;
+  const isCountrywide = checked(formData, "is_countrywide");
 
   if (!z.string().trim().min(2).max(100).safeParse(zoneName).success ||
       !z.string().trim().min(2).max(100).safeParse(city).success ||
-      fee === null || (freeText && freeShippingMin === null) ||
+      (feeText && fee === null) || (!feeText && !freeText) ||
+      (freeText && freeShippingMin === null) ||
       province.length > 100 || prefix.length > 12 ||
       (id && !z.string().uuid().safeParse(id).success)) {
     redirect("/admin/checkout-settings?error=zone");
@@ -124,8 +127,9 @@ export async function saveDeliveryZone(formData: FormData) {
     deployment_environment: environment,
     zone_name: zoneName,
     city_name: city,
-    province_name: province || null,
-    postal_prefix: prefix || null,
+    is_countrywide: isCountrywide,
+    province_name: isCountrywide ? null : province || null,
+    postal_prefix: isCountrywide ? null : prefix || null,
     shipping_fee_minor: fee,
     free_shipping_min_minor: freeShippingMin,
     cod_enabled: checked(formData, "cod_enabled"),
@@ -145,8 +149,10 @@ export async function saveDeliveryZone(formData: FormData) {
     before = {
       zone_name: data.zone_name,
       city_name: data.city_name,
+      is_countrywide: data.is_countrywide,
       is_active: data.is_active,
-      shipping_fee_minor: data.shipping_fee_minor
+      shipping_fee_minor: data.shipping_fee_minor,
+      free_shipping_min_minor: data.free_shipping_min_minor
     };
     const { error } = await admin.from("delivery_zones").update(payload)
       .eq("id", id).eq("deployment_environment", environment);
@@ -167,7 +173,9 @@ export async function saveDeliveryZone(formData: FormData) {
     after: {
       zone_name: zoneName,
       city_name: city,
+      is_countrywide: isCountrywide,
       shipping_fee_minor: fee,
+      free_shipping_min_minor: freeShippingMin,
       is_active: payload.is_active,
       cod_enabled: payload.cod_enabled,
       prepaid_enabled: payload.prepaid_enabled,
