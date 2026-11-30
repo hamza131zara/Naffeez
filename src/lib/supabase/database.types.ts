@@ -14,90 +14,6 @@ export type Database = {
   }
   public: {
     Tables: {
-      customer_addresses: {
-        Row: {
-          address_line1: string
-          address_line2: string | null
-          city: string
-          created_at: string
-          delivery_instructions: string | null
-          id: string
-          is_default: boolean
-          label: string
-          phone: string
-          postal_code: string | null
-          province: string | null
-          recipient_name: string
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          address_line1: string
-          address_line2?: string | null
-          city: string
-          created_at?: string
-          delivery_instructions?: string | null
-          id?: string
-          is_default?: boolean
-          label?: string
-          phone: string
-          postal_code?: string | null
-          province?: string | null
-          recipient_name: string
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          address_line1?: string
-          address_line2?: string | null
-          city?: string
-          created_at?: string
-          delivery_instructions?: string | null
-          id?: string
-          is_default?: boolean
-          label?: string
-          phone?: string
-          postal_code?: string | null
-          province?: string | null
-          recipient_name?: string
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      customer_profiles: {
-        Row: {
-          created_at: string
-          full_name: string
-          marketing_email_opt_in: boolean
-          marketing_opt_in_source: string | null
-          marketing_opted_in_at: string | null
-          phone: string | null
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          full_name?: string
-          marketing_email_opt_in?: boolean
-          marketing_opt_in_source?: string | null
-          marketing_opted_in_at?: string | null
-          phone?: string | null
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          full_name?: string
-          marketing_email_opt_in?: boolean
-          marketing_opt_in_source?: string | null
-          marketing_opted_in_at?: string | null
-          phone?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
       categories: {
         Row: {
           created_at: string
@@ -223,6 +139,135 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_addresses: {
+        Row: {
+          address_line1: string
+          address_line2: string | null
+          city: string
+          created_at: string
+          delivery_instructions: string | null
+          id: string
+          is_default: boolean
+          label: string
+          phone: string
+          postal_code: string | null
+          province: string | null
+          recipient_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          address_line1: string
+          address_line2?: string | null
+          city: string
+          created_at?: string
+          delivery_instructions?: string | null
+          id?: string
+          is_default?: boolean
+          label?: string
+          phone: string
+          postal_code?: string | null
+          province?: string | null
+          recipient_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          address_line1?: string
+          address_line2?: string | null
+          city?: string
+          created_at?: string
+          delivery_instructions?: string | null
+          id?: string
+          is_default?: boolean
+          label?: string
+          phone?: string
+          postal_code?: string | null
+          province?: string | null
+          recipient_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      customer_profiles: {
+        Row: {
+          created_at: string
+          full_name: string
+          marketing_email_opt_in: boolean
+          marketing_opt_in_source: string | null
+          marketing_opted_in_at: string | null
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          full_name?: string
+          marketing_email_opt_in?: boolean
+          marketing_opt_in_source?: string | null
+          marketing_opted_in_at?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          full_name?: string
+          marketing_email_opt_in?: boolean
+          marketing_opt_in_source?: string | null
+          marketing_opted_in_at?: string | null
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      customers: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deployment_environment: string
+          email: string | null
+          full_name: string
+          id: string
+          internal_note: string | null
+          linked_user_id: string | null
+          phone: string
+          phone_normalized: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deployment_environment: string
+          email?: string | null
+          full_name: string
+          id?: string
+          internal_note?: string | null
+          linked_user_id?: string | null
+          phone: string
+          phone_normalized?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deployment_environment?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          internal_note?: string | null
+          linked_user_id?: string | null
+          phone?: string
+          phone_normalized?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       inventory_levels: {
         Row: {
           is_in_stock: boolean
@@ -298,6 +343,278 @@ export type Database = {
             columns: ["variant_id"]
             isOneToOne: false
             referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      journal_articles: {
+        Row: {
+          author_name: string
+          body_markdown: string
+          category: string
+          cover_alt_text: string | null
+          cover_storage_path: string | null
+          created_at: string
+          created_by: string | null
+          deployment_environment: string
+          excerpt: string | null
+          id: string
+          is_featured: boolean
+          published_at: string | null
+          slug: string
+          status: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          author_name?: string
+          body_markdown?: string
+          category?: string
+          cover_alt_text?: string | null
+          cover_storage_path?: string | null
+          created_at?: string
+          created_by?: string | null
+          deployment_environment?: string
+          excerpt?: string | null
+          id?: string
+          is_featured?: boolean
+          published_at?: string | null
+          slug: string
+          status?: string
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          author_name?: string
+          body_markdown?: string
+          category?: string
+          cover_alt_text?: string | null
+          cover_storage_path?: string | null
+          created_at?: string
+          created_by?: string | null
+          deployment_environment?: string
+          excerpt?: string | null
+          id?: string
+          is_featured?: boolean
+          published_at?: string | null
+          slug?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      order_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          event_type: string
+          from_status: string | null
+          id: string
+          note: string | null
+          order_id: string
+          to_status: string | null
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          event_type: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          order_id: string
+          to_status?: string | null
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          event_type?: string
+          from_status?: string | null
+          id?: string
+          note?: string | null
+          order_id?: string
+          to_status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_items: {
+        Row: {
+          color_snapshot: string | null
+          created_at: string
+          id: string
+          line_number: number
+          line_total_minor: number
+          order_id: string
+          product_id: string | null
+          quantity: number
+          size_snapshot: string | null
+          sku_snapshot: string | null
+          title_snapshot: string
+          unit_price_minor: number
+          variant_id: string | null
+        }
+        Insert: {
+          color_snapshot?: string | null
+          created_at?: string
+          id?: string
+          line_number: number
+          line_total_minor: number
+          order_id: string
+          product_id?: string | null
+          quantity: number
+          size_snapshot?: string | null
+          sku_snapshot?: string | null
+          title_snapshot: string
+          unit_price_minor: number
+          variant_id?: string | null
+        }
+        Update: {
+          color_snapshot?: string | null
+          created_at?: string
+          id?: string
+          line_number?: number
+          line_total_minor?: number
+          order_id?: string
+          product_id?: string | null
+          quantity?: number
+          size_snapshot?: string | null
+          sku_snapshot?: string | null
+          title_snapshot?: string
+          unit_price_minor?: number
+          variant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          address_line1_snapshot: string
+          address_line2_snapshot: string | null
+          city_snapshot: string
+          created_at: string
+          created_by: string | null
+          currency: string
+          customer_email_snapshot: string | null
+          customer_id: string
+          customer_name_snapshot: string
+          customer_note: string | null
+          customer_phone_snapshot: string
+          delivery_instructions_snapshot: string | null
+          deployment_environment: string
+          id: string
+          idempotency_key: string
+          internal_note: string | null
+          order_number: string
+          postal_code_snapshot: string | null
+          province_snapshot: string | null
+          shipping_minor: number
+          source: string
+          status: string
+          status_updated_at: string
+          stock_allocation_status: string
+          subtotal_minor: number
+          total_minor: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          address_line1_snapshot: string
+          address_line2_snapshot?: string | null
+          city_snapshot: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          customer_email_snapshot?: string | null
+          customer_id: string
+          customer_name_snapshot: string
+          customer_note?: string | null
+          customer_phone_snapshot: string
+          delivery_instructions_snapshot?: string | null
+          deployment_environment: string
+          id?: string
+          idempotency_key: string
+          internal_note?: string | null
+          order_number: string
+          postal_code_snapshot?: string | null
+          province_snapshot?: string | null
+          shipping_minor?: number
+          source: string
+          status?: string
+          status_updated_at?: string
+          stock_allocation_status?: string
+          subtotal_minor?: number
+          total_minor?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          address_line1_snapshot?: string
+          address_line2_snapshot?: string | null
+          city_snapshot?: string
+          created_at?: string
+          created_by?: string | null
+          currency?: string
+          customer_email_snapshot?: string | null
+          customer_id?: string
+          customer_name_snapshot?: string
+          customer_note?: string | null
+          customer_phone_snapshot?: string
+          delivery_instructions_snapshot?: string | null
+          deployment_environment?: string
+          id?: string
+          idempotency_key?: string
+          internal_note?: string | null
+          order_number?: string
+          postal_code_snapshot?: string | null
+          province_snapshot?: string | null
+          shipping_minor?: number
+          source?: string
+          status?: string
+          status_updated_at?: string
+          stock_allocation_status?: string
+          subtotal_minor?: number
+          total_minor?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
             referencedColumns: ["id"]
           },
         ]
@@ -406,38 +723,11 @@ export type Database = {
           },
         ]
       }
-      storefront_content: {
-        Row: { key: string; deployment_environment: string; value_json: Json; is_published: boolean; updated_by: string | null; updated_at: string }
-        Insert: { key: string; deployment_environment?: string; value_json?: Json; is_published?: boolean; updated_by?: string | null; updated_at?: string }
-        Update: { key?: string; deployment_environment?: string; value_json?: Json; is_published?: boolean; updated_by?: string | null; updated_at?: string }
-        Relationships: []
-      }
-      journal_articles: {
-        Row: {
-          id: string; deployment_environment: string; title: string; slug: string; excerpt: string | null; body_markdown: string;
-          category: string; cover_storage_path: string | null; cover_alt_text: string | null;
-          author_name: string; is_featured: boolean; status: string; published_at: string | null;
-          created_by: string | null; updated_by: string | null; created_at: string; updated_at: string
-        }
-        Insert: {
-          id?: string; deployment_environment?: string; title: string; slug: string; excerpt?: string | null; body_markdown?: string;
-          category?: string; cover_storage_path?: string | null; cover_alt_text?: string | null;
-          author_name?: string; is_featured?: boolean; status?: string; published_at?: string | null;
-          created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string
-        }
-        Update: {
-          id?: string; deployment_environment?: string; title?: string; slug?: string; excerpt?: string | null; body_markdown?: string;
-          category?: string; cover_storage_path?: string | null; cover_alt_text?: string | null;
-          author_name?: string; is_featured?: boolean; status?: string; published_at?: string | null;
-          created_by?: string | null; updated_by?: string | null; created_at?: string; updated_at?: string
-        }
-        Relationships: []
-      }
       products: {
         Row: {
           base_price_minor: number
-          compare_at_price_minor: number | null
           category_id: string | null
+          compare_at_price_minor: number | null
           created_at: string
           deployment_environment: string
           description: string | null
@@ -453,8 +743,8 @@ export type Database = {
         }
         Insert: {
           base_price_minor: number
-          compare_at_price_minor?: number | null
           category_id?: string | null
+          compare_at_price_minor?: number | null
           created_at?: string
           deployment_environment?: string
           description?: string | null
@@ -470,8 +760,8 @@ export type Database = {
         }
         Update: {
           base_price_minor?: number
-          compare_at_price_minor?: number | null
           category_id?: string | null
+          compare_at_price_minor?: number | null
           created_at?: string
           deployment_environment?: string
           description?: string | null
@@ -497,72 +787,210 @@ export type Database = {
       }
       store_pages: {
         Row: {
-          id: string
-          deployment_environment: string
-          slug: string
-          title: string
-          meta_description: string | null
           body_markdown: string
-          status: string
-          published_at: string | null
-          created_by: string | null
-          updated_by: string | null
           created_at: string
+          created_by: string | null
+          deployment_environment: string
+          id: string
+          meta_description: string | null
+          published_at: string | null
+          slug: string
+          status: string
+          title: string
           updated_at: string
+          updated_by: string | null
         }
         Insert: {
-          id?: string
-          deployment_environment?: string
-          slug: string
-          title: string
-          meta_description?: string | null
           body_markdown?: string
-          status?: string
-          published_at?: string | null
-          created_by?: string | null
-          updated_by?: string | null
           created_at?: string
+          created_by?: string | null
+          deployment_environment?: string
+          id?: string
+          meta_description?: string | null
+          published_at?: string | null
+          slug: string
+          status?: string
+          title: string
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
-          id?: string
-          deployment_environment?: string
-          slug?: string
-          title?: string
-          meta_description?: string | null
           body_markdown?: string
-          status?: string
-          published_at?: string | null
-          created_by?: string | null
-          updated_by?: string | null
           created_at?: string
+          created_by?: string | null
+          deployment_environment?: string
+          id?: string
+          meta_description?: string | null
+          published_at?: string | null
+          slug?: string
+          status?: string
+          title?: string
           updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      storefront_content: {
+        Row: {
+          deployment_environment: string
+          is_published: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value_json: Json
+        }
+        Insert: {
+          deployment_environment?: string
+          is_published?: boolean
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value_json?: Json
+        }
+        Update: {
+          deployment_environment?: string
+          is_published?: boolean
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value_json?: Json
         }
         Relationships: []
       }
     }
     Views: {
       current_admin_membership: {
-        Row: { created_at: string; is_active: boolean; role: string; user_id: string }
+        Row: {
+          created_at: string | null
+          is_active: boolean | null
+          role: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          is_active?: boolean | null
+          role?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          is_active?: boolean | null
+          role?: string | null
+          user_id?: string | null
+        }
         Relationships: []
       }
     }
     Functions: {
-      bootstrap_first_super_admin: {
-        Args: { target_user_id: string }
-        Returns: undefined
-      }
-      admin_set_variant_inventory_for_environment: {
-        Args: { p_actor_id: string; p_variant_id: string; p_environment: string; p_quantity_on_hand: number; p_low_stock_threshold: number; p_reason: string }
+      admin_create_manual_order: {
+        Args: {
+          p_actor_id: string
+          p_customer: Json
+          p_customer_note: string
+          p_environment: string
+          p_idempotency_key: string
+          p_internal_note: string
+          p_items: Json
+          p_shipping_minor: number
+          p_source: string
+        }
         Returns: Json
+      }
+      admin_get_private_store_settings: {
+        Args: { p_actor_id: string }
+        Returns: {
+          setting_key: string
+          updated_at: string
+          value_json: Json
+        }[]
       }
       admin_get_private_store_settings_for_environment: {
         Args: { p_actor_id: string; p_environment: string }
-        Returns: { setting_key: string; value_json: Json; updated_at: string }[]
+        Returns: {
+          setting_key: string
+          updated_at: string
+          value_json: Json
+        }[]
+      }
+      admin_record_audit_event: {
+        Args: {
+          p_action: string
+          p_actor_id: string
+          p_after_json?: Json
+          p_before_json?: Json
+          p_entity_id?: string
+          p_entity_type: string
+        }
+        Returns: string
+      }
+      admin_set_variant_inventory: {
+        Args: {
+          p_actor_id: string
+          p_low_stock_threshold: number
+          p_quantity_on_hand: number
+          p_reason: string
+          p_variant_id: string
+        }
+        Returns: Json
+      }
+      admin_set_variant_inventory_for_environment: {
+        Args: {
+          p_actor_id: string
+          p_environment: string
+          p_low_stock_threshold: number
+          p_quantity_on_hand: number
+          p_reason: string
+          p_variant_id: string
+        }
+        Returns: Json
+      }
+      admin_transition_manual_order: {
+        Args: {
+          p_actor_id: string
+          p_environment: string
+          p_note?: string
+          p_order_id: string
+          p_target_status: string
+        }
+        Returns: Json
+      }
+      admin_update_manual_customer: {
+        Args: {
+          p_actor_id: string
+          p_customer_id: string
+          p_email: string
+          p_environment: string
+          p_full_name: string
+          p_internal_note: string
+          p_phone: string
+        }
+        Returns: Json
+      }
+      admin_update_manual_order_note: {
+        Args: {
+          p_actor_id: string
+          p_environment: string
+          p_internal_note: string
+          p_order_id: string
+        }
+        Returns: Json
+      }
+      admin_upsert_private_store_setting: {
+        Args: { p_actor_id: string; p_key: string; p_value: Json }
+        Returns: string
       }
       admin_upsert_private_store_setting_for_environment: {
-        Args: { p_actor_id: string; p_environment: string; p_key: string; p_value: Json }
+        Args: {
+          p_actor_id: string
+          p_environment: string
+          p_key: string
+          p_value: Json
+        }
         Returns: string
+      }
+      bootstrap_first_super_admin: {
+        Args: { target_user_id: string }
+        Returns: undefined
       }
     }
     Enums: {

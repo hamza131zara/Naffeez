@@ -3139,3 +3139,130 @@ body:has(.auth-admin-context) .site-footer { display: none; }
   border: 1px solid rgba(255,255,255,.2); border-radius: inherit;
 }
 .homepage-customer-photo__caption small { letter-spacing:.06em; }
+
+
+/* Phase 4.2C — Operational Order Management admin layouts */
+.admin-order-filter {
+  grid-template-columns:minmax(220px,2fr) repeat(2,minmax(150px,1fr)) auto;
+  align-items:end;
+}
+.admin-order-filter .button { align-self:end; }
+.admin-order-line {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:14px;
+  padding:18px;
+  border:1px solid var(--border);
+  border-radius:14px;
+  background:var(--surface-soft);
+}
+.admin-order-line__heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+}
+.admin-order-line__price {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-height:38px;
+  padding:8px 12px;
+  border-radius:9px;
+  background:var(--surface);
+  color:var(--text-muted);
+  font-size:13px;
+}
+.admin-order-line__price strong { color:var(--text); }
+.admin-order-line__quantity { max-width:180px; }
+.admin-order-detail-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:18px;
+}
+.admin-order-definition-list {
+  display:grid;
+  gap:0;
+  margin:0;
+}
+.admin-order-definition-list > div {
+  display:grid;
+  grid-template-columns:minmax(125px,.7fr) minmax(0,1.3fr);
+  gap:14px;
+  padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+.admin-order-definition-list dt { color:var(--text-muted);font-size:12px; }
+.admin-order-definition-list dd { margin:0;color:var(--text);font-size:13px;overflow-wrap:anywhere; }
+.admin-order-totals {
+  display:grid;
+  width:min(100%,420px);
+  gap:0;
+  margin:22px 0 0 auto;
+}
+.admin-order-totals > div {
+  display:flex;
+  justify-content:space-between;
+  gap:16px;
+  padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+.admin-order-totals dt { color:var(--text-muted); }
+.admin-order-totals dd { margin:0;font-weight:650; }
+.admin-order-totals > div:last-child { border-bottom:0;font-size:18px;font-weight:750; }
+.admin-order-totals > div:last-child dd { font-size:20px; }
+.admin-order-internal-note {
+  margin:16px 0 0;
+  padding:12px 14px;
+  border-left:3px solid var(--border-strong);
+  background:var(--surface-soft);
+  color:var(--text-muted);
+  font-size:13px;
+  white-space:pre-wrap;
+}
+.admin-order-timeline {
+  display:grid;
+  gap:0;
+  list-style:none;
+  margin:0;
+  padding:0 0 0 12px;
+}
+.admin-order-timeline li {
+  position:relative;
+  display:grid;
+  gap:5px;
+  padding:0 0 22px 20px;
+  border-left:1px solid var(--border-strong);
+}
+.admin-order-timeline li::before {
+  position:absolute;
+  top:3px;
+  left:-5px;
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:var(--text);
+  content:"";
+}
+.admin-order-timeline li:last-child { border-left-color:transparent;padding-bottom:0; }
+.admin-order-timeline li > div { display:flex;flex-wrap:wrap;gap:8px;align-items:center; }
+.admin-order-timeline li > div strong { text-transform:capitalize; }
+.admin-order-timeline li > div span,
+.admin-order-timeline li time { color:var(--text-muted);font-size:11px; }
+.admin-order-timeline li p { margin:0;color:var(--text-muted);font-size:13px;white-space:pre-wrap; }
+.admin-order-note-form { margin-top:18px;padding-top:18px;border-top:1px solid var(--border); }
+.admin-pagination { display:flex;justify-content:flex-end;gap:10px;margin-top:18px; }
+.admin-operations-dashboard { margin-top:22px; }
+.admin-operations-dashboard .admin-panel-heading { align-items:center; }
+
+@media (max-width: 900px) {
+  .admin-order-filter { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .admin-order-detail-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width: 600px) {
+  .admin-order-filter { grid-template-columns:minmax(0,1fr); }
+  .admin-order-line { padding:14px; }
+  .admin-order-definition-list > div { grid-template-columns:minmax(95px,.65fr) minmax(0,1.35fr);gap:10px; }
+  .admin-order-totals { width:100%; }
+  .admin-order-timeline { padding-left:10px; }
+}

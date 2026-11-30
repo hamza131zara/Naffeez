@@ -13,13 +13,14 @@ type NavItem = {
 
 const CONTENT_ROLES: AdminRole[] = ["super_admin", "admin", "content_manager"];
 const INVENTORY_ROLES: AdminRole[] = ["super_admin", "admin"];
+const ORDER_ROLES: AdminRole[] = ["super_admin", "admin", "fulfillment"];
 
 const NAVIGATION: NavItem[] = [
   { label: "Overview", href: "/admin" },
-  { label: "Orders", phase: "4.2C" },
+  { label: "Orders", href: "/admin/orders", roles: ORDER_ROLES },
   { label: "Products", href: "/admin/products", roles: CONTENT_ROLES },
   { label: "Inventory", href: "/admin/inventory", roles: INVENTORY_ROLES },
-  { label: "Customers", phase: "4.2C" },
+  { label: "Customers", href: "/admin/customers", roles: ORDER_ROLES },
   { label: "Collections", href: "/admin/collections", roles: CONTENT_ROLES },
   { label: "Journal & Pages", href: "/admin/journal", roles: CONTENT_ROLES },
   { label: "Store Settings", href: "/admin/store-settings", roles: CONTENT_ROLES },
