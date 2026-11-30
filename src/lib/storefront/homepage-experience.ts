@@ -332,7 +332,7 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
     const buttonBgDark = colorValue(merged.buttonBgDark, "#f5f5f5");
     const buttonTextLight = readableColor(colorValue(merged.buttonTextLight, "#ffffff"), buttonBgLight);
     const buttonTextDark = readableColor(colorValue(merged.buttonTextDark, "#111111"), buttonBgDark);
-    const rawItems = Array.isArray(merged.items) ? merged.items : base.items;
+    const rawItems = Array.isArray(merged.items) ? merged.items : Array.isArray(base.items) ? base.items : [];
     const items = rawItems.slice(0, 4).map((raw, index) => {
       const row = asRecord(raw);
       const fallback = base.items[index] ?? item("", "");
@@ -381,7 +381,7 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       ctaFontSize: fontSizeValue(merged.ctaFontSize, 12),
       marginTopPx: numberValue(merged.marginTopPx, base.marginTopPx),
       marginBottomPx: numberValue(merged.marginBottomPx, base.marginBottomPx),
-      cards: (Array.isArray(merged.cards) ? merged.cards : []).slice(0, 10).map((raw) => {
+      cards: (Array.isArray(merged.cards) ? merged.cards : Array.isArray(base.cards) ? base.cards : []).slice(0, 10).map((raw) => {
         const row = asRecord(raw);
         return {
           enabled: booleanValue(row.enabled, true),
@@ -393,7 +393,7 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
           meta: textValue(row.meta, "")
         };
       }),
-      tickerItems: (Array.isArray(merged.tickerItems) && merged.tickerItems.length > 0 ? merged.tickerItems : base.tickerItems).slice(0, 12).map((raw) => {
+      tickerItems: (Array.isArray(merged.tickerItems) && merged.tickerItems.length > 0 ? merged.tickerItems : Array.isArray(base.tickerItems) ? base.tickerItems : []).slice(0, 12).map((raw) => {
         const row = asRecord(raw);
         return {
           enabled: booleanValue(row.enabled, true),

@@ -389,3 +389,20 @@ test("WhatsApp support sits above Customer Support and social icons receive resp
   assert.ok(read("src/lib/storefront/homepage-experience.ts").includes("base.tickerItems"));
   assert.ok(css.includes("FINAL CONTRAST FIX"));
 });
+
+
+test("homepage normalizer and shared components safely handle missing optional arrays and values", () => {
+  const model = read("src/lib/storefront/homepage-experience.ts");
+  const hero = read("src/components/hero-campaign-carousel.tsx");
+  const chat = read("src/components/support-chat-widget.tsx");
+  const editor = read("src/components/admin-homepage-experience-manager.tsx");
+  assert.ok(model.includes("Array.isArray(base.items)"));
+  assert.ok(model.includes("Array.isArray(base.cards)"));
+  assert.ok(model.includes("Array.isArray(base.tickerItems)"));
+  assert.ok(hero.includes("function getHighlightRules(value: unknown)"));
+  assert.ok(hero.includes("function renderHighlightedText(value: unknown"));
+  assert.ok(hero.includes("const text = typeof value ==="));
+  assert.ok(chat.includes("Array.isArray(messages)"));
+  assert.ok(editor.includes("Array.isArray(current[id].cards)"));
+  assert.ok(editor.includes("Array.isArray(current.ticker.tickerItems)"));
+});

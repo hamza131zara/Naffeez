@@ -34,8 +34,9 @@ export type HeroCampaignSlide = {
 
 type HighlightRule = { word: string; color: string };
 
-function getHighlightRules(value: string): HighlightRule[] {
-  return value.split(/\r?\n/).flatMap((line) => {
+function getHighlightRules(value: unknown): HighlightRule[] {
+  const source = typeof value === "string" ? value : "";
+  return source.split(/\r?\n/).flatMap((line) => {
     const separator = line.lastIndexOf("|");
     if (separator < 1) return [];
     const word = line.slice(0, separator).trim();
@@ -44,14 +45,15 @@ function getHighlightRules(value: string): HighlightRule[] {
   }).slice(0, 40);
 }
 
-function renderHighlightedText(value: string, rules: HighlightRule[]): ReactNode {
-  if (!rules.length) return value;
+function renderHighlightedText(value: unknown, rules: HighlightRule[]): ReactNode {
+  const text = typeof value === "string" ? value : "";
+  if (!rules.length) return text;
   const matches: Array<{ start: number; end: number; color: string }> = [];
-  const lower = value.toLocaleLowerCase();
+  const lower = text.toLocaleLowerCase();
   for (const rule of rules) {
     const needle = rule.word.toLocaleLowerCase();
     let from = 0;
-    while (from < value.length) {
+    while (from < text.length) {
       const found = lower.indexOf(needle, from);
       if (found < 0) break;
       matches.push({ start: found, end: found + rule.word.length, color: rule.color });
@@ -63,11 +65,11 @@ function renderHighlightedText(value: string, rules: HighlightRule[]): ReactNode
   let cursor = 0;
   for (const match of matches) {
     if (match.start < cursor) continue;
-    if (match.start > cursor) segments.push(value.slice(cursor, match.start));
-    segments.push(<span key={match.start + "-" + match.end} style={{ color: match.color }}>{value.slice(match.start, match.end)}</span>);
+    if (match.start > cursor) segments.push(text.slice(cursor, match.start));
+    segments.push(<span key={match.start + "-" + match.end} style={{ color: match.color }}>{text.slice(match.start, match.end)}</span>);
     cursor = match.end;
   }
-  if (cursor < value.length) segments.push(value.slice(cursor));
+  if (cursor < text.length) segments.push(text.slice(cursor));
   return segments;
 }
 

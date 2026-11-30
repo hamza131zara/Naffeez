@@ -57,7 +57,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
       ...current,
       [id]: {
         ...current[id],
-        cards: current[id].cards.map((entry, itemIndex) => itemIndex === index ? { ...entry, ...patch } : entry)
+        cards: (Array.isArray(current[id].cards) ? current[id].cards : []).map((entry, itemIndex) => itemIndex === index ? { ...entry, ...patch } : entry)
       }
     }));
   }
@@ -65,7 +65,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
   function addCard(id: HomepageBlockId) {
     setBlocks((current) => ({
       ...current,
-      [id]: { ...current[id], cards: [...current[id].cards, { enabled: true, title: "", body: "", imageUrl: "", imageAlt: "", href: "", meta: "" }].slice(0, 10) }
+      [id]: { ...current[id], cards: [...(Array.isArray(current[id].cards) ? current[id].cards : []), { enabled: true, title: "", body: "", imageUrl: "", imageAlt: "", href: "", meta: "" }].slice(0, 10) }
     }));
   }
 
@@ -74,7 +74,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
       ...current,
       ticker: {
         ...current.ticker,
-        tickerItems: current.ticker.tickerItems.map((entry, itemIndex) => itemIndex === index ? { ...entry, ...patch } : entry)
+        tickerItems: (Array.isArray(current.ticker.tickerItems) ? current.ticker.tickerItems : []).map((entry, itemIndex) => itemIndex === index ? { ...entry, ...patch } : entry)
       }
     }));
   }
@@ -82,7 +82,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
   function addTickerItem() {
     setBlocks((current) => ({
       ...current,
-      ticker: { ...current.ticker, tickerItems: [...current.ticker.tickerItems, { enabled: true, text: "", href: "/shop" }].slice(0, 12) }
+      ticker: { ...current.ticker, tickerItems: [...(Array.isArray(current.ticker.tickerItems) ? current.ticker.tickerItems : []), { enabled: true, text: "", href: "/shop" }].slice(0, 12) }
     }));
   }
 

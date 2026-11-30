@@ -30,7 +30,7 @@ export function SupportChatWidget() {
   async function sendMessage(raw: string) {
     const message = raw.trim();
     if (!message || pending) return;
-    const history = messages.slice(-8);
+    const history = (Array.isArray(messages) ? messages : []).slice(-8);
     setMessages((current) => [...current, { role: "user", content: message }]);
     setInput("");
     setPending(true);
