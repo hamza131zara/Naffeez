@@ -89,7 +89,8 @@ export default async function HomePage() {
         headline: typeof slide.letter_spacing_headline === "number" ? slide.letter_spacing_headline : 0,
         subheading: typeof slide.letter_spacing_subheading === "number" ? slide.letter_spacing_subheading : 0,
         primaryCta: typeof slide.letter_spacing_primary_cta === "number" ? slide.letter_spacing_primary_cta : 0,
-        secondaryCta: typeof slide.letter_spacing_secondary_cta === "number" ? slide.letter_spacing_secondary_cta : 0
+        secondaryCta: typeof slide.letter_spacing_secondary_cta === "number" ? slide.letter_spacing_secondary_cta : 0,
+        mediaNote: typeof slide.letter_spacing_media_note === "number" ? slide.letter_spacing_media_note : 0
       },
       textHighlights: typeof slide.text_highlights === "string" ? slide.text_highlights : "",
       overlayColor: typeof slide.hero_overlay_color === "string" && /^#[0-9a-fA-F]{6}$/.test(slide.hero_overlay_color) ? slide.hero_overlay_color : "#000000",
@@ -117,7 +118,7 @@ export default async function HomePage() {
     mediaAlt: "Naffeez seasonal menswear campaign",
     mediaNote: "01 / THE SEASONAL EDIT",
     showMediaNote: true,
-    letterSpacing: { eyebrow: 0, headline: 0, subheading: 0, primaryCta: 0, secondaryCta: 0 },
+    letterSpacing: { eyebrow: 0, headline: 0, subheading: 0, primaryCta: 0, secondaryCta: 0, mediaNote: 0 },
     textHighlights: "",
     overlayColor: "#000000",
     overlayOpacity: 16

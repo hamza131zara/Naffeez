@@ -206,6 +206,7 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(carousel.includes("textHighlights"));
   assert.ok(carousel.includes("letterSpacing"));
   assert.ok(manager.includes("letter_spacing_headline"));
+  assert.ok(manager.includes("letter_spacing_media_note"));
   assert.ok(manager.includes("text_highlights"));
   assert.ok(manager.includes("hero_overlay_opacity"));
   assert.ok(!carousel.includes("Previous campaign"));

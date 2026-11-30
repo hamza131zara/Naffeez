@@ -25,7 +25,7 @@ export type HeroCampaignSlide = {
   mediaAlt: string;
   mediaNote: string;
   showMediaNote: boolean;
-  letterSpacing: { eyebrow: number; headline: number; subheading: number; primaryCta: number; secondaryCta: number };
+  letterSpacing: { eyebrow: number; headline: number; subheading: number; primaryCta: number; secondaryCta: number; mediaNote: number };
   textHighlights: string;
   overlayColor: string;
   overlayOpacity: number;
@@ -209,7 +209,7 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
               <span>Add an image, or a direct MP4/WebM video file, in Admin → Store Settings.</span>
             </div>
           )}
-          {activeSlide.showMediaNote && activeSlide.mediaNote && <span className="campaign-carousel__media-note">{activeSlide.mediaNote}</span>}
+          {activeSlide.showMediaNote && activeSlide.mediaNote && <span className="campaign-carousel__media-note" style={{ letterSpacing: activeSlide.letterSpacing.mediaNote + "em" }}>{renderHighlightedText(activeSlide.mediaNote, highlightRules)}</span>}
         </div>
       </div>
     </section>

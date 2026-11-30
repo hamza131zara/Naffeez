@@ -17,6 +17,7 @@ export type HeroCampaignDraft = {
   letter_spacing_subheading: number;
   letter_spacing_primary_cta: number;
   letter_spacing_secondary_cta: number;
+  letter_spacing_media_note: number;
   text_highlights: string;
   hero_overlay_color: string;
   hero_overlay_opacity: number;
@@ -90,6 +91,7 @@ function newCampaign(index: number): HeroCampaignDraft {
     letter_spacing_subheading: 0,
     letter_spacing_primary_cta: 0,
     letter_spacing_secondary_cta: 0,
+    letter_spacing_media_note: 0,
     text_highlights: "",
     hero_overlay_color: "#000000",
     hero_overlay_opacity: 16,
@@ -185,6 +187,7 @@ export function AdminHeroCampaignManager({ initialSlides }: { initialSlides: Her
                   <NumberField label="Subheading letter spacing (em)" name={prefix + "letter_spacing_subheading"} defaultValue={campaign.letter_spacing_subheading} min={-0.1} max={0.5} />
                   <NumberField label="Primary button letter spacing (em)" name={prefix + "letter_spacing_primary_cta"} defaultValue={campaign.letter_spacing_primary_cta} min={-0.1} max={0.5} />
                   <NumberField label="Secondary button letter spacing (em)" name={prefix + "letter_spacing_secondary_cta"} defaultValue={campaign.letter_spacing_secondary_cta} min={-0.1} max={0.5} />
+                  <NumberField label="Media note letter spacing (em)" name={prefix + "letter_spacing_media_note"} defaultValue={campaign.letter_spacing_media_note} min={-0.1} max={0.5} />
                 </div>
                 <TextArea label="Word / phrase highlight rules" name={prefix + "text_highlights"} rows={3} maxLength={2000} defaultValue={campaign.text_highlights} help="Example: Every|#E11D48 (red), Modern|#2563EB (blue), layers|#16A34A (green)." />
               </div>
