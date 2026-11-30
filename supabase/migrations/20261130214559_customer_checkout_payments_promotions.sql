@@ -1,7 +1,8 @@
 -- Phase 4.2D: customer checkout, payment review, inventory holds and promotions.
--- This source snapshot reproduces the applied Supabase database state recorded in migrations
--- 20261130214559, 20261201000500, 20261201001000 and 20261201002000.
--- Checkout and payment methods remain disabled until the owner configures real delivery and account details.
+-- This source records the original checkout/payments/promotions migration.
+-- Later compatibility and hardening changes are kept in separate timestamped migrations.
+-- Customer checkout and all payment methods remain disabled by default until the owner configures
+-- real delivery charges, service areas, COD eligibility and bank/Easypaisa payment details.
 
 alter table public.orders
   add column if not exists user_id uuid null references auth.users(id) on delete set null,
@@ -1195,8 +1196,8 @@ end;
 $function$
 ;
 
-create policy "Customers read their own checkout payment proof" on storage.objects FOR SELECT to authenticated using (((bucket_id = 'payment-proofs'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
-create policy "Customers upload their own checkout payment proof" on storage.objects FOR INSERT to authenticated with check (((bucket_id = 'payment-proofs'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND private.can_customer_upload_payment_proof(((storage.foldername(name))[2])::uuid)));
+create policy "Customers read their own checkout payment proof" on storage.objects FOR SELECT to authenticated USING (((bucket_id = 'payment-proofs'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text)));
+create policy "Customers upload their own checkout payment proof" on storage.objects FOR INSERT to authenticated WITH CHECK (((bucket_id = 'payment-proofs'::text) AND ((storage.foldername(name))[1] = (( SELECT auth.uid() AS uid))::text) AND private.can_customer_upload_payment_proof(((storage.foldername(name))[2])::uuid)));
 
 
 revoke all on function public.checkout_preview_quote(uuid,text,uuid,text,jsonb,text,text) from public,anon,authenticated;
@@ -1220,14 +1221,8 @@ grant usage on schema private to authenticated,service_role;
 grant execute on function private.can_customer_upload_payment_proof(uuid) to authenticated;
 
 
-comment on table public.inventory_reservations is 'Atomic per-order stock holds; QR/COD holds expire on configured windows, proof submission pauses expiry, dispatch consumes stock, cancellation/rejection/expiry releases it.';
+comment on table public.inventory_reservations is 'Atomic per-order stock holds; QR/COD holds expire on configured windows, proof submission pauses expiry, dispatch consumes stock, and cancellation/rejection/expiry releases it.';
 comment on table public.promotion_vouchers is 'Admin-managed voucher campaigns. One voucher per order may combine with one stored-value gift card.';
 comment on table public.gift_cards is 'Stored-value gift cards. Only a SHA-256 code hash is stored; balances are audited through gift_card_transactions.';
 comment on table public.order_payments is 'Payment status and amount due per order; QR/bank receipts are manually reviewed, COD collection recorded by staff.';
-comment on table public.payment_proofs is 'Private customer-uploaded QR/bank transfer receipt metadata; binary files live in private payment-proofs Storage.';
-
-create extension if not exists pg_cron with schema pg_catalog;
-grant usage on schema cron to postgres;
-grant all privileges on all tables in schema cron to postgres;
-select cron.schedule('naffeez-release-expired-checkout-holds','* * * * *',
-  $$select public.release_expired_checkout_reservations('staging'); select public.release_expired_checkout_reservations('production');$$);
+comment on table public.payment_proofs is 'Private customer-uploaded QR/bank receipt metadata; binary files live in private payment-proofs Storage.';

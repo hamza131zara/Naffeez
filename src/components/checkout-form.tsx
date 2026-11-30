@@ -1,0 +1,330 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useActionState, useEffect, useMemo, useState } from "react";
+import { formatPKR } from "@/lib/format";
+import {
+  previewCheckoutQuote,
+  createCustomerCheckoutOrder,
+  type CheckoutActionState
+} from "@/app/checkout/actions";
+
+type CartLine = {
+  productId: string;
+  slug: string;
+  title: string;
+  variantId: string;
+  sizeLabel: string | null;
+  colorName: string | null;
+  unitPriceMinor: number;
+  quantity: number;
+  image: string | null;
+};
+
+type Address = {
+  id: string;
+  label: string;
+  recipient_name: string;
+  phone: string;
+  address_line1: string;
+  address_line2: string | null;
+  city: string;
+  province: string | null;
+  postal_code: string | null;
+};
+
+type PaymentMethod = {
+  method_code: "cod" | "easypaisa" | "bank_transfer";
+  display_name: string;
+  provider_name: string | null;
+  account_title: string | null;
+  account_reference: string | null;
+  bank_name: string | null;
+  instructions: string | null;
+  qrUrl: string | null;
+};
+
+const CART_KEY = "naffeez-cart-v1";
+const initialState: CheckoutActionState = { status: "idle", message: "" };
+
+export function CheckoutForm({
+  addresses,
+  methods,
+  idempotencyKey
+}: {
+  addresses: Address[];
+  methods: PaymentMethod[];
+  idempotencyKey: string;
+}) {
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [ready, setReady] = useState(false);
+  const [addressId, setAddressId] = useState(addresses[0]?.id ?? "");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod["method_code"]>(
+    methods[0]?.method_code ?? "cod"
+  );
+  const [voucherCode, setVoucherCode] = useState("");
+  const [giftCardCode, setGiftCardCode] = useState("");
+  const [previewState, previewAction, previewPending] = useActionState(
+    previewCheckoutQuote,
+    initialState
+  );
+
+  useEffect(() => {
+    try {
+      const raw: unknown = JSON.parse(window.localStorage.getItem(CART_KEY) ?? "[]");
+      if (Array.isArray(raw)) {
+        const filtered = raw.filter((item): item is CartLine =>
+          Boolean(item) &&
+          typeof item === "object" &&
+          typeof item.variantId === "string" &&
+          typeof item.title === "string" &&
+          typeof item.quantity === "number" &&
+          Number.isInteger(item.quantity) &&
+          item.quantity >= 1 &&
+          typeof item.image !== "undefined"
+        );
+        setLines(filtered);
+      }
+    } catch {
+      setLines([]);
+    }
+    setReady(true);
+  }, []);
+
+  const itemsJson = useMemo(
+    () => JSON.stringify(lines.map((line) => ({
+      variant_id: line.variantId,
+      quantity: line.quantity
+    }))),
+    [lines]
+  );
+
+  const quoteFingerprint = useMemo(
+    () => [
+      itemsJson,
+      addressId,
+      paymentMethod,
+      voucherCode.trim().toUpperCase(),
+      giftCardCode.trim().toUpperCase()
+    ].join("|"),
+    [itemsJson, addressId, paymentMethod, voucherCode, giftCardCode]
+  );
+
+  const quoteIsCurrent =
+    previewState.status === "success" &&
+    previewState.fingerprint === quoteFingerprint;
+
+  const selectedMethod = methods.find((method) => method.method_code === paymentMethod);
+
+  function saveCart(next: CartLine[]) {
+    setLines(next);
+    window.localStorage.setItem(CART_KEY, JSON.stringify(next));
+    window.dispatchEvent(new Event("naffeez:cart-updated"));
+  }
+
+  function updateQuantity(variantId: string, quantity: number) {
+    saveCart(lines.map((line) => line.variantId === variantId
+      ? { ...line, quantity: Math.max(1, Math.min(10, quantity)) }
+      : line
+    ));
+  }
+
+  function removeLine(variantId: string) {
+    saveCart(lines.filter((line) => line.variantId !== variantId));
+  }
+
+  if (!ready) return <div className="loading-panel" aria-live="polite">Loading your bag…</div>;
+
+  if (!lines.length) {
+    return <div className="empty-state">
+      <p className="eyebrow">SECURE CHECKOUT</p>
+      <h1>Your bag is empty.</h1>
+      <p>Add a product before continuing to checkout.</p>
+      <Link className="button button--primary" href="/shop">Explore products</Link>
+    </div>;
+  }
+
+  if (!addresses.length) {
+    return <div className="empty-state">
+      <p className="eyebrow">DELIVERY ADDRESS</p>
+      <h1>Add a delivery address first.</h1>
+      <p>Checkout uses an address saved in your Naffeez account.</p>
+      <Link className="button button--primary" href="/account">Manage your addresses</Link>
+    </div>;
+  }
+
+  if (!methods.length) {
+    return <div className="empty-state">
+      <p className="eyebrow">PAYMENT METHODS</p>
+      <h1>Payment setup is not finished.</h1>
+      <p>The store team has not enabled a payment method for this environment.</p>
+      <Link className="button button--secondary" href="/cart">Return to your bag</Link>
+    </div>;
+  }
+
+  const hiddenFields = (
+    <>
+      <input type="hidden" name="items_json" value={itemsJson} />
+      <input type="hidden" name="address_id" value={addressId} />
+      <input type="hidden" name="payment_method_code" value={paymentMethod} />
+      <input type="hidden" name="voucher_code" value={voucherCode} />
+      <input type="hidden" name="gift_card_code" value={giftCardCode} />
+    </>
+  );
+
+  return <div className="checkout-layout">
+    <div className="checkout-main">
+      <section className="checkout-panel">
+        <p className="eyebrow">01 · DELIVERY ADDRESS</p>
+        <h2>Where should we send it?</h2>
+        <label className="checkout-field">
+          <span>Choose a saved address</span>
+          <select value={addressId} onChange={(event) => setAddressId(event.target.value)} required>
+            <option value="" disabled>Select an address</option>
+            {addresses.map((address) => <option value={address.id} key={address.id}>
+              {address.label} · {address.recipient_name} · {address.city}
+            </option>)}
+          </select>
+        </label>
+        {addresses.filter((address) => address.id === addressId).map((address) =>
+          <div className="checkout-address-preview" key={address.id}>
+            <strong>{address.recipient_name} · {address.phone}</strong>
+            <span>{address.address_line1}{address.address_line2 ? ", " + address.address_line2 : ""}</span>
+            <span>{address.city}{address.province ? ", " + address.province : ""}{address.postal_code ? " · " + address.postal_code : ""}, Pakistan</span>
+          </div>
+        )}
+        <Link className="text-link" href="/account">Add or edit saved addresses ↗</Link>
+      </section>
+
+      <section className="checkout-panel">
+        <p className="eyebrow">02 · PAYMENT METHOD</p>
+        <h2>How would you like to pay?</h2>
+        <div className="checkout-method-grid">
+          {methods.map((method) => <label
+            className={"checkout-method" + (paymentMethod === method.method_code ? " is-selected" : "")}
+            key={method.method_code}
+          >
+            <input
+              type="radio"
+              name="payment_method_choice"
+              value={method.method_code}
+              checked={paymentMethod === method.method_code}
+              onChange={() => setPaymentMethod(method.method_code)}
+            />
+            <span>
+              <strong>{method.display_name}</strong>
+              <small>{method.method_code === "cod"
+                ? "Pay when your order arrives"
+                : "Transfer the verified total and upload your receipt"}
+              </small>
+            </span>
+          </label>)}
+        </div>
+        {selectedMethod && selectedMethod.method_code !== "cod" && <div className="checkout-payment-instructions">
+          {selectedMethod.qrUrl && <div className="checkout-qr">
+            <Image src={selectedMethod.qrUrl} alt={selectedMethod.display_name + " QR code"} width={220} height={220} unoptimized />
+          </div>}
+          {selectedMethod.account_title && <p><strong>Account title:</strong> {selectedMethod.account_title}</p>}
+          {selectedMethod.bank_name && <p><strong>Bank:</strong> {selectedMethod.bank_name}</p>}
+          {selectedMethod.account_reference && <p><strong>Account / mobile:</strong> {selectedMethod.account_reference}</p>}
+          {selectedMethod.instructions && <p>{selectedMethod.instructions}</p>}
+          <p className="form-note">Transfer only after the server verifies your final order total. You will upload a receipt after placing the order.</p>
+        </div>}
+      </section>
+
+      <section className="checkout-panel">
+        <p className="eyebrow">03 · OFFERS & GIFT CARDS</p>
+        <h2>Use a voucher or gift card</h2>
+        <div className="checkout-code-grid">
+          <label className="checkout-field">
+            <span>Voucher / coupon code</span>
+            <input
+              value={voucherCode}
+              maxLength={32}
+              onChange={(event) => setVoucherCode(event.target.value.toUpperCase())}
+              placeholder="e.g. NAFFEEZ15"
+            />
+          </label>
+          <label className="checkout-field">
+            <span>Gift card code</span>
+            <input
+              value={giftCardCode}
+              maxLength={64}
+              onChange={(event) => setGiftCardCode(event.target.value.toUpperCase())}
+              placeholder="Enter your gift card code"
+            />
+          </label>
+        </div>
+        <p className="form-note">Use one voucher per order. A valid gift-card balance can be combined with one voucher. The server enforces every campaign term and gift-card balance.</p>
+      </section>
+
+      <section className="checkout-panel">
+        <p className="eyebrow">04 · VERIFY ORDER</p>
+        <h2>Confirm your current total</h2>
+        <form action={previewAction}>
+          {hiddenFields}
+          <input type="hidden" name="quote_fingerprint" value={quoteFingerprint} />
+          <button className="button button--secondary" type="submit" disabled={previewPending || !addressId}>
+            {previewPending ? "Checking prices and stock…" : "Verify prices, delivery & offers"}
+          </button>
+        </form>
+
+        {previewState.status === "error" && <p className="auth-message auth-message--error" role="alert">
+          {previewState.message}
+        </p>}
+
+        {quoteIsCurrent && previewState.quote && <div className="checkout-verified-quote" role="status">
+          <p className="auth-message auth-message--success">{previewState.message}</p>
+          <strong>Server-verified items</strong>
+          {previewState.quote.lines.map((line) => <div className="checkout-quote-line" key={line.variant_id}>
+            <span>{line.title} · {[line.color, line.size].filter(Boolean).join(" / ") || "Selected variant"} × {line.quantity}</span>
+            <strong>{formatPKR(line.line_total_minor)}</strong>
+          </div>)}
+          <div><span>Merchandise subtotal</span><strong>{formatPKR(previewState.quote.subtotal_minor)}</strong></div>
+          <div><span>Delivery · {previewState.quote.delivery_zone_name}</span><strong>{formatPKR(previewState.quote.shipping_minor)}</strong></div>
+          {previewState.quote.discount_minor > 0 && <div>
+            <span>Voucher discount{previewState.quote.voucher_code ? " · " + previewState.quote.voucher_code : ""}</span>
+            <strong>−{formatPKR(previewState.quote.discount_minor)}</strong>
+          </div>}
+          {previewState.quote.gift_card_minor > 0 && <div>
+            <span>Gift card · •••• {previewState.quote.gift_card_suffix}</span>
+            <strong>−{formatPKR(previewState.quote.gift_card_minor)}</strong>
+          </div>}
+          <div className="checkout-grand-total">
+            <span>Total payable</span><strong>{formatPKR(previewState.quote.total_minor)}</strong>
+          </div>
+        </div>}
+      </section>
+    </div>
+
+    <aside className="checkout-summary checkout-panel">
+      <p className="eyebrow">YOUR ORDER</p>
+      <h2>Order review</h2>
+      {lines.map((line) => <div className="checkout-cart-line" key={line.variantId}>
+        {line.image && <div className="checkout-cart-line__image">
+          <Image src={line.image} alt="" fill sizes="64px" unoptimized />
+        </div>}
+        <div className="checkout-cart-line__info">
+          <strong>{line.title}</strong>
+          <span>{[line.colorName, line.sizeLabel].filter(Boolean).join(" · ")}</span>
+          <div className="checkout-quantity">
+            <button type="button" onClick={() => updateQuantity(line.variantId, line.quantity - 1)} aria-label="Decrease quantity">−</button>
+            <span>{line.quantity}</span>
+            <button type="button" onClick={() => updateQuantity(line.variantId, line.quantity + 1)} aria-label="Increase quantity" disabled={line.quantity >= 10}>+</button>
+            <button className="text-button" type="button" onClick={() => removeLine(line.variantId)}>Remove</button>
+          </div>
+        </div>
+      </div>)}
+      <form action={createCustomerCheckoutOrder} className="checkout-place-form">
+        {hiddenFields}
+        <input type="hidden" name="idempotency_key" value={idempotencyKey} />
+        <button className="button button--primary" type="submit" disabled={!quoteIsCurrent || !addressId}>
+          {quoteIsCurrent ? "Place order · " + formatPKR(previewState.quote?.total_minor || 0) : "Verify your order to continue"}
+        </button>
+      </form>
+      <p className="form-note">Place Order rechecks current prices, stock, delivery, voucher usage, gift-card balance and payment settings inside one database transaction.</p>
+      <Link className="text-link" href="/cart">Back to bag</Link>
+    </aside>
+  </div>;
+}

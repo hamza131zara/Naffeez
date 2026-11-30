@@ -1,9 +1,22 @@
 import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { isVariantSoldOut } from "./availability.mjs";
 import type { Category, Collection, Product, ProductImage, ProductVariant } from "./types";
+
+async function releaseExpiredCheckoutHolds(environment: string) {
+  try {
+    const admin = createSupabaseAdminClient();
+    const { error } = await admin.rpc("release_expired_checkout_reservations", {
+      p_environment: environment
+    });
+    if (error) console.error("[catalog] Expired checkout holds were not released", { code: error.code });
+  } catch {
+    // Browsing must remain available if cleanup is temporarily unavailable.
+  }
+}
 
 type RawImage = {
   id: string;
@@ -147,6 +160,7 @@ export async function getPublishedProducts(options?: {
 }): Promise<{ products: Product[]; configured: boolean; unavailable: boolean }> {
   const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return { products: [], configured: false, unavailable: false };
+  await releaseExpiredCheckoutHolds(environment);
 
   let query = client
     .from("products")
@@ -224,6 +238,7 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
 }> {
   const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return { collection: null, products: [], configured: false, unavailable: false };
+  await releaseExpiredCheckoutHolds(environment);
 
   const { data: collection, error: collectionError } = await client
     .from("collections")
@@ -269,6 +284,7 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
 export async function getPublishedProductBySlug(slug: string): Promise<Product | null> {
   const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return null;
+  await releaseExpiredCheckoutHolds(environment);
 
   const { data, error } = await client
     .from("products")

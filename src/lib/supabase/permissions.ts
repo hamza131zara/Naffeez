@@ -27,7 +27,8 @@ export type AdminPermission =
   | "notifications.manage"
   | "integrations.view"
   | "staff.manage"
-  | "activity.view";
+  | "activity.view"
+  | "promotions.manage";
 
 const PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   super_admin: [
@@ -36,14 +37,14 @@ const PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
     "inventory.view", "inventory.manage", "collections.manage", "journal.manage", "pages.manage",
     "storefront.manage", "store_settings.manage", "payments.review", "payments.settings",
     "invoices.manage", "dispatch.manage", "notifications.manage", "integrations.view",
-    "staff.manage", "activity.view"
+    "staff.manage", "activity.view", "promotions.manage"
   ],
   admin: [
     "dashboard.view", "orders.view", "orders.create", "orders.manage", "orders.fulfill",
     "customers.view", "customers.manage", "products.view", "products.manage",
     "inventory.view", "inventory.manage", "collections.manage", "journal.manage", "pages.manage",
     "storefront.manage", "payments.review", "invoices.manage", "dispatch.manage",
-    "notifications.manage", "integrations.view", "activity.view"
+    "notifications.manage", "integrations.view", "activity.view", "promotions.manage"
   ],
   fulfillment: [
     "dashboard.view", "orders.view", "orders.fulfill", "customers.view",

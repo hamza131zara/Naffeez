@@ -14,6 +14,8 @@ type NavItem = {
 const CONTENT_ROLES: AdminRole[] = ["super_admin", "admin", "content_manager"];
 const INVENTORY_ROLES: AdminRole[] = ["super_admin", "admin"];
 const ORDER_ROLES: AdminRole[] = ["super_admin", "admin", "fulfillment"];
+const ADMIN_ROLES: AdminRole[] = ["super_admin", "admin"];
+const OWNER_ROLES: AdminRole[] = ["super_admin"];
 
 const NAVIGATION: NavItem[] = [
   { label: "Overview", href: "/admin" },
@@ -24,7 +26,9 @@ const NAVIGATION: NavItem[] = [
   { label: "Collections", href: "/admin/collections", roles: CONTENT_ROLES },
   { label: "Journal & Pages", href: "/admin/journal", roles: CONTENT_ROLES },
   { label: "Store Settings", href: "/admin/store-settings", roles: CONTENT_ROLES },
-  { label: "Payments", phase: "4.2D" },
+  { label: "Payment Review", href: "/admin/payments", roles: ADMIN_ROLES },
+  { label: "Checkout Settings", href: "/admin/checkout-settings", roles: OWNER_ROLES },
+  { label: "Promotions & Gift Cards", href: "/admin/promotions", roles: ADMIN_ROLES },
   { label: "Notifications", phase: "4.2E" },
   { label: "Staff & Permissions", phase: "4.2A+" },
   { label: "Activity Log", phase: "4.2A+" }

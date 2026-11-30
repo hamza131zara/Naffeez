@@ -123,6 +123,7 @@ export type Database = {
           checkout_enabled: boolean
           cod_reservation_hours: number
           deployment_environment: string
+          proof_review_hours: number
           qr_reservation_minutes: number
           updated_at: string
           updated_by: string | null
@@ -131,6 +132,7 @@ export type Database = {
           checkout_enabled?: boolean
           cod_reservation_hours?: number
           deployment_environment: string
+          proof_review_hours?: number
           qr_reservation_minutes?: number
           updated_at?: string
           updated_by?: string | null
@@ -139,6 +141,7 @@ export type Database = {
           checkout_enabled?: boolean
           cod_reservation_hours?: number
           deployment_environment?: string
+          proof_review_hours?: number
           qr_reservation_minutes?: number
           updated_at?: string
           updated_by?: string | null
@@ -826,15 +829,21 @@ export type Database = {
       }
       order_payments: {
         Row: {
+          account_reference_snapshot: string | null
+          account_title_snapshot: string | null
           amount_due_minor: number
           amount_paid_minor: number
+          bank_name_snapshot: string | null
           created_at: string
           customer_reference: string | null
           deployment_environment: string
+          display_name_snapshot: string | null
           id: string
+          instructions_snapshot: string | null
           method_code: string
           order_id: string
           payment_status: string
+          qr_storage_path_snapshot: string | null
           review_note: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -842,15 +851,21 @@ export type Database = {
           user_id: string | null
         }
         Insert: {
+          account_reference_snapshot?: string | null
+          account_title_snapshot?: string | null
           amount_due_minor: number
           amount_paid_minor?: number
+          bank_name_snapshot?: string | null
           created_at?: string
           customer_reference?: string | null
           deployment_environment: string
+          display_name_snapshot?: string | null
           id?: string
+          instructions_snapshot?: string | null
           method_code: string
           order_id: string
           payment_status: string
+          qr_storage_path_snapshot?: string | null
           review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -858,15 +873,21 @@ export type Database = {
           user_id?: string | null
         }
         Update: {
+          account_reference_snapshot?: string | null
+          account_title_snapshot?: string | null
           amount_due_minor?: number
           amount_paid_minor?: number
+          bank_name_snapshot?: string | null
           created_at?: string
           customer_reference?: string | null
           deployment_environment?: string
+          display_name_snapshot?: string | null
           id?: string
+          instructions_snapshot?: string | null
           method_code?: string
           order_id?: string
           payment_status?: string
+          qr_storage_path_snapshot?: string | null
           review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
