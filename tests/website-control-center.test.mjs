@@ -186,6 +186,7 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   const carousel = read("src/components/hero-campaign-carousel.tsx");
   const manager = read("src/components/admin-hero-campaign-manager.tsx");
   const productCard = read("src/components/product-card.tsx");
+  const productCarousel = read("src/components/product-carousel.tsx");
   assert.ok(storeSettingsPage.includes("Expandable hero campaign manager"));
   assert.ok(storeSettingsPage.includes("AdminHeroCampaignManager"));
   assert.ok(storeSettingsActions.includes("z.array(campaignSlideSchema).min(1).max(12)"));
