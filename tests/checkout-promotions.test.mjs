@@ -11,6 +11,9 @@ const quoteAndIssue = read("supabase/migrations/20261130215403_checkout_quote_an
 const receiptWindow = read("supabase/migrations/20261130220917_checkout_proof_review_timeout_and_giftcard_recipient.sql");
 const paymentSnapshots = read("supabase/migrations/20261130221504_checkout_payment_instruction_snapshots.sql");
 const proofExpiry = read("supabase/migrations/20261130221809_checkout_review_expiry_proof_state.sql");
+const replayTotalConstraint = read("supabase/migrations/20261201000500_orders_discount_total_constraint.sql");
+const releaseHardening = read("supabase/migrations/20261201001000_release_checkout_giftcards_and_vouchers.sql");
+const quoteHardening = read("supabase/migrations/20261201002000_checkout_quote_and_gift_card_issue_hardening.sql");
 
 const checkoutActions = read("src/app/checkout/actions.ts");
 const checkoutPage = read("src/app/checkout/page.tsx");
@@ -176,4 +179,41 @@ test("customer order and cart pages preserve signed-in account ownership", () =>
   assert.ok(customerOrderPage.includes('.eq("user_id", auth.user.id)'));
   assert.ok(cartView.includes("Proceed to secure checkout"));
   assert.ok(checkoutPage.includes("/account/login?next=/checkout"));
+});
+
+
+test("post-apply order-total hardening replaces the prior total check without touching unrelated checks", () => {
+  assert.ok(replayTotalConstraint.includes("drop constraint if exists orders_total_minor_check"));
+  assert.ok(replayTotalConstraint.includes("add constraint orders_total_minor_check check"));
+  assert.ok(replayTotalConstraint.includes("total_minor = greatest(0,subtotal_minor+shipping_minor-discount_minor-gift_card_minor)"));
+  assert.ok(!replayTotalConstraint.includes("drop constraint if exists orders_status_check"));
+});
+
+test("cancellation, return and expiry hardening release stock and restore one-time benefits safely", () => {
+  for (const expected of [
+    "CREATE OR REPLACE FUNCTION private.release_order_stock",
+    "reservation.reservation_status = 'reserved'",
+    "delete from public.voucher_redemptions where order_id = p_order_id",
+    "transaction_row.transaction_type = 'redeemed'",
+    "refund_row.transaction_type = 'refunded'",
+    "for update of order_row skip locked",
+    "payment.payment_status in ('awaiting_proof','cod_due')",
+    "p_target_status in ('cancelled','returned')",
+    "membership.role not in ('super_admin','admin','fulfillment')",
+    "v_role='fulfillment'"
+  ]) assert.ok(releaseHardening.includes(expected), "missing release safeguard: " + expected);
+  assert.ok(releaseHardening.includes("set search_path TO ''"));
+});
+
+test("quote hardening sweeps expired reservations and gift-card issuance validates inputs", () => {
+  assert.ok(quoteHardening.includes("perform public.release_expired_checkout_reservations(p_environment)"));
+  assert.ok(quoteHardening.includes("private.checkout_calculate_quote"));
+  assert.ok(quoteHardening.includes("p_code_hash !~ '^[a-f0-9]{64}$'"));
+  assert.ok(quoteHardening.includes("p_code_suffix !~ '^[A-Z0-9]{4}$'"));
+  assert.ok(quoteHardening.includes("p_balance_minor < 100"));
+  assert.ok(quoteHardening.includes("recipient_email"));
+  assert.ok(quoteHardening.includes("Promotion management permission is required"));
+  assert.ok(quoteHardening.includes("gift_card_transactions"));
+  assert.ok(quoteHardening.includes("private.audit_events"));
+  assert.ok(quoteHardening.includes("set search_path TO ''"));
 });
