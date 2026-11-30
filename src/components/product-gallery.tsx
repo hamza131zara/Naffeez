@@ -8,14 +8,11 @@ import type { ProductImage } from "@/lib/catalog/types";
 export function ProductGallery({ images, productName }: { images: ProductImage[]; productName: string }) {
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
-  const [mounted, setMounted] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [slideshow, setSlideshow] = useState(false);
   const viewerRef = useRef<HTMLDivElement | null>(null);
   const active = useMemo(() => images[viewerIndex] ?? images[0], [images, viewerIndex]);
   const mosaicImages = images.slice(0, 4);
-
-  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     if (!viewerOpen) return;
@@ -86,7 +83,7 @@ export function ProductGallery({ images, productName }: { images: ProductImage[]
         </div>
       )}
 
-      {mounted && viewerOpen && active && createPortal(
+      {viewerOpen && active && typeof document !== "undefined" && createPortal(
         <div className="product-lightbox" role="presentation" onMouseDown={(event) => {
           if (event.target === event.currentTarget) { setViewerOpen(false); setSlideshow(false); }
         }}>
