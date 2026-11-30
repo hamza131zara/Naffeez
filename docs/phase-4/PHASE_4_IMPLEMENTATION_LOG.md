@@ -124,3 +124,14 @@ Supabase migrations are applied through `20261130221809`. The expiry function is
 - Function permission checks confirmed customer-facing checkout/payment privileged RPCs remain inaccessible to `anon` and `authenticated`, with server `service_role` execution retained.
 - Supabase issues currently include two warnings: leaked-password protection is disabled and the private admin-membership SELECT policies generate one duplicate-permissive-policy performance notice. The checks completed; no critical issue was returned.
 - Render build/startup and database state are verified. Live signed-in browser acceptance for quote/order/receipt/admin-review/promotion flows remains pending; the connected browser was not available for remote interaction and the store still lacks owner-supplied delivery/payment configuration. Checkout remains disabled and Production has not been used for tests.
+
+
+## Phase 4.2D Staging delivery coverage rules — 2026-12-01
+
+- Added a countrywide delivery-zone fallback while retaining exact-city zones as higher priority.
+- Added Staging Lahore free delivery (PKR 0) and All Pakistan free delivery only when merchandise subtotal is strictly greater than PKR 5,000.
+- Nationwide fee below/equal to PKR 5,000 remains unset. Checkout quote blocks until owner/super-admin/admin sets the actual PKR charge in Checkout Settings; no fee was guessed.
+- Staging zone rows were audited. COD/prepaid coverage is allowed at the zone level, but payment methods and checkout remain disabled.
+- Easypaisa wallet details are saved in Staging; private receiver QR upload is pending. Production checkout, payment methods, delivery zones and account details remain untouched.
+- Migration source `20261201050000_countrywide_delivery_rules.sql` was applied; Supabase generated remote version `20261130235631`. Migration repair instructions are updated in the Phase 4.2D document.
+- CI run #438 passed TypeScript, ESLint, unit tests and production build. Render is deploying the new branch head; browser-level order/receipt acceptance remains open.
