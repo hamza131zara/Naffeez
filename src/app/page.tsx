@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Image from "next/image";
-import { SectionHeading } from "@/components/section-heading";
 import { ProductCarousel } from "@/components/product-carousel";
 import { getPublishedProducts, getActiveCategories } from "@/lib/catalog/queries";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
@@ -8,6 +7,8 @@ import { StoreIcon } from "@/components/store-icon";
 import { getPublishedStorefrontContent, safePublicHttpsUrl, safePublicVideoUrl } from "@/lib/storefront/content";
 import { getPublishedJournalArticles } from "@/lib/journal/queries";
 import { HeroCampaignCarousel, type HeroCampaignSlide } from "@/components/hero-campaign-carousel";
+import { normalizeHomepageBlocks, type HomepageBlock } from "@/lib/storefront/homepage-experience";
+import type { CSSProperties } from "react";
 
 export default async function HomePage() {
   const [catalog, campaign, sections, journalArticles, activeCategories, experienceContent] = await Promise.all([
@@ -51,24 +52,54 @@ export default async function HomePage() {
   });
   const studioProduct = catalog.products.find((product) => product.images[0]);
   const experience = experienceContent as Record<string, unknown>;
-  const experienceText = (key: string, fallback: string) => typeof experience[key] === "string" ? experience[key] as string : fallback;
-  const experienceFlag = (key: string, fallback: boolean) => typeof experience[key] === "boolean" ? experience[key] as boolean : fallback;
-  const experiencePath = (key: string, fallback: string) => {
-    const value = experienceText(key, fallback);
-    return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
-  };
+  const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
+  const blockHref = (value: string, fallback: string) => value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+  const blockSectionStyle = (block: HomepageBlock): CSSProperties => ({
+    marginTop: block.marginTopPx + "px",
+    marginBottom: block.marginBottomPx + "px",
+    textAlign: block.textAlign,
+    color: block.textColor,
+    ...({ "--homepage-text-color": block.textColor } as CSSProperties),
+    ...(block.backgroundEnabled && block.backgroundScope === "section"
+      ? { backgroundColor: block.backgroundColor }
+      : {})
+  });
+  const blockCopyStyle = (block: HomepageBlock): CSSProperties => ({
+    textAlign: block.textAlign,
+    color: block.textColor,
+    ...({ "--homepage-text-color": block.textColor } as CSSProperties),
+    alignItems: block.textAlign === "center" ? "center" : block.textAlign === "right" ? "flex-end" : "flex-start",
+    justifyItems: block.textAlign === "center" ? "center" : block.textAlign === "right" ? "end" : "start",
+    ...(block.backgroundEnabled && block.backgroundScope === "text"
+      ? { backgroundColor: block.backgroundColor, padding: "clamp(18px, 2.2vw, 32px)", borderRadius: "12px" }
+      : {})
+  });
+  const renderBlockHeading = (block: HomepageBlock) => (
+    <div className="section-heading motion-text-reveal" style={blockCopyStyle(block)}>
+      <div>
+        {block.showEyebrow && block.eyebrow && <p className="eyebrow">{block.eyebrow}</p>}
+        {block.showTitle && block.title && <h2>{block.title}</h2>}
+        {block.showBody && block.body && <p className="section-heading__description">{block.body}</p>}
+      </div>
+      {block.showCta && block.ctaLabel && <Link className="text-link" href={blockHref(block.ctaHref, "/shop")}>{block.ctaLabel} ↗</Link>}
+    </div>
+  );
   const featuredSlugs = Array.isArray(experience.featured_product_slugs)
     ? experience.featured_product_slugs.filter((slug): slug is string => typeof slug === "string").slice(0, 3)
     : [];
-  const configuredSpotlight = featuredSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product));
+  const configuredSpotlight = featuredSlugs.map((slug) => catalog.products.find((product) => product.slug === slug))
+    .filter((product): product is (typeof catalog.products)[number] => Boolean(product));
   const spotlightProducts = (configuredSpotlight.length ? configuredSpotlight : catalog.products.slice(0, 3)).slice(0, 3);
-  const editorialLeftProduct = catalog.products.find((product) => product.slug === experienceText("editorial_left_product_slug", "")) ?? catalog.products[0];
-  const editorialRightProduct = catalog.products.find((product) => product.slug === experienceText("editorial_right_product_slug", "") && product.id !== editorialLeftProduct?.id)
+  const editorialLeftProduct = catalog.products.find((product) => product.slug === homeBlocks.editorialLeft.productSlug) ?? catalog.products[0];
+  const editorialRightProduct = catalog.products.find((product) => product.slug === homeBlocks.editorialRight.productSlug && product.id !== editorialLeftProduct?.id)
     ?? catalog.products.find((product) => product.id !== editorialLeftProduct?.id)
     ?? editorialLeftProduct;
-  const communityVideoUrl = safePublicVideoUrl(experience.community_video_url);
-  const communityPosterUrl = safePublicHttpsUrl(experience.community_poster_url) ?? studioProduct?.images[0]?.src ?? null;
-
+  const studioImageUrl = safePublicHttpsUrl(homeBlocks.productStudio.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
+  const communityVideoUrl = safePublicVideoUrl(homeBlocks.community.videoUrl);
+  const communityPosterUrl = safePublicHttpsUrl(homeBlocks.community.posterUrl) ?? studioProduct?.images[0]?.src ?? null;
+  const giftImageUrl = safePublicHttpsUrl(homeBlocks.giftFeature.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
+  const editorialLeftImageUrl = safePublicHttpsUrl(homeBlocks.editorialLeft.mediaUrl) ?? editorialLeftProduct?.images[0]?.src ?? null;
+  const editorialRightImageUrl = safePublicHttpsUrl(homeBlocks.editorialRight.mediaUrl) ?? editorialRightProduct?.images[0]?.src ?? null;
 
   const rawCampaignSlides = Array.isArray(campaign.slides) ? campaign.slides : [campaign];
   const heroSlides: HeroCampaignSlide[] = rawCampaignSlides.slice(0, 12).flatMap((entry, index) => {
@@ -155,19 +186,30 @@ export default async function HomePage() {
     <div>
       <HeroCampaignCarousel slides={displayedHeroSlides} />
 
-      <section className="container benefit-strip" aria-label="Store information">
-        <div className="benefit-strip__item"><strong>Considered essentials</strong><span>Everyday menswear edit</span></div>
-        <div className="benefit-strip__item"><strong>Product details</strong><span>Gallery and variant information</span></div>
-        <div className="benefit-strip__item"><strong>Flexible payment</strong><span>COD and approved options at launch</span></div>
-        <div className="benefit-strip__item"><strong>Customer support</strong><span>WhatsApp and online assistance</span></div>
-      </section>
+      {homeBlocks.benefits.enabled && <section className="container benefit-strip homepage-managed-section" aria-label="Store information" style={blockSectionStyle(homeBlocks.benefits)}>
+        <div className="benefit-strip__inner" style={blockCopyStyle(homeBlocks.benefits)}>
+          {(homeBlocks.benefits.showEyebrow || homeBlocks.benefits.showTitle || homeBlocks.benefits.showBody) && <div className="benefit-strip__intro">
+            {homeBlocks.benefits.showEyebrow && homeBlocks.benefits.eyebrow && <p className="eyebrow">{homeBlocks.benefits.eyebrow}</p>}
+            {homeBlocks.benefits.showTitle && homeBlocks.benefits.title && <h2>{homeBlocks.benefits.title}</h2>}
+            {homeBlocks.benefits.showBody && homeBlocks.benefits.body && <p>{homeBlocks.benefits.body}</p>}
+          </div>}
+          <div className="benefit-strip__items">
+            {homeBlocks.benefits.items.filter((entry) => entry.enabled).map((entry, index) => (
+              <div className="benefit-strip__item" key={index}>
+                <strong>{entry.title}</strong>
+                <span>{entry.body}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>}
 
-      {sections.show_categories !== false && <section className="container page-section">
-        <SectionHeading eyebrow="THE COLLECTION" title="Shop by category" description="Explore the Naffeez launch collection." />
+      {homeBlocks.categories.enabled && <section className="container page-section homepage-managed-section" style={blockSectionStyle(homeBlocks.categories)}>
+        {renderBlockHeading(homeBlocks.categories)}
         <div className="category-grid">
           {categoryCards.map((category) => (
             <Link className="category-tile" href={"/shop?category=" + category.slug} key={category.slug}>
-              {category.image && <Image className="category-tile__image" src={category.image.src} alt={category.image.alt || category.label} fill sizes="(max-width: 767px) 50vw, 20vw" unoptimized />}
+              {homeBlocks.categories.showMedia && category.image && <Image className="category-tile__image" src={category.image.src} alt={category.image.alt || category.label} fill sizes="(max-width: 767px) 50vw, 20vw" unoptimized />}
               <span className="category-tile__shade" aria-hidden="true" />
               <strong>{category.label}</strong>
               <span className="category-tile__group">{category.group} <span aria-hidden="true">↗</span></span>
@@ -176,13 +218,8 @@ export default async function HomePage() {
         </div>
       </section>}
 
-      {sections.show_featured_products !== false && <section className="container page-section">
-        <SectionHeading
-          eyebrow="THE CURRENT EDIT"
-          title="Selected pieces"
-          description="Products published by the Naffeez team."
-          action={<Link href="/shop" className="text-link">View all →</Link>}
-        />
+      {homeBlocks.selectedPieces.enabled && <section className="container page-section homepage-managed-section" style={blockSectionStyle(homeBlocks.selectedPieces)}>
+        {renderBlockHeading(homeBlocks.selectedPieces)}
         {catalog.products.length > 0 ? (
           <ProductCarousel products={catalog.products} />
         ) : (
@@ -195,8 +232,8 @@ export default async function HomePage() {
         )}
       </section>}
 
-      {experienceFlag("community_enabled", true) && <section className="container page-section homepage-community">
-        <div className="homepage-community__media">
+      {homeBlocks.community.enabled && <section className={"container page-section homepage-community homepage-managed-section" + (homeBlocks.community.showMedia ? "" : " homepage-community--no-media")} style={blockSectionStyle(homeBlocks.community)}>
+        {homeBlocks.community.showMedia && <div className="homepage-community__media">
           {communityVideoUrl ? (
             <video controls playsInline preload="metadata" poster={communityPosterUrl ?? undefined}>
               <source src={communityVideoUrl} type={communityVideoUrl.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} />
@@ -204,51 +241,60 @@ export default async function HomePage() {
             </video>
           ) : communityPosterUrl ? (
             <div className="homepage-community__poster">
-              <Image src={communityPosterUrl} alt="Naffeez community story preview" fill sizes="(max-width: 900px) 100vw, 50vw" unoptimized />
+              <Image src={communityPosterUrl} alt={homeBlocks.community.mediaAlt || "Naffeez community story preview"} fill sizes="(max-width: 900px) 100vw, 50vw" unoptimized />
               <span>ABOUT NAFFEEZ · VIDEO PREVIEW</span>
               <small>Add a direct MP4/WebM with voice narration in Admin → Store Settings.</small>
             </div>
           ) : <div className="image-empty"><strong>NAFFEEZ</strong><small>Add a narrated brand film in Store Settings.</small></div>}
-        </div>
-        <div className="homepage-community__copy">
-          <p className="eyebrow">{experienceText("community_eyebrow", "MORE THAN FASHION")}</p>
-          <h2>{experienceText("community_title", "A wardrobe. A community. A point of view.")}</h2>
-          <p>{experienceText("community_body", "Naffeez brings together considered everyday menswear, personal style and the people who make every story their own.")}</p>
-          <Link className="text-link" href={experiencePath("community_cta_href", "/about")}>{experienceText("community_cta_label", "Discover our story")} ↗</Link>
-        </div>
-      </section>}
-
-      {experienceFlag("offers_enabled", true) && <section className="container page-section homepage-perks">
-        <div className="homepage-perks__heading">
-          <p className="eyebrow">THE NAFFEEZ EXPERIENCE</p>
-          <h2>Perks, just for you.</h2>
-          <p>Thoughtful extras and future offers, presented with clarity.</p>
-        </div>
-        <div className="homepage-perks__grid">
-          <article className="homepage-perk homepage-perk--voucher">
-            <span className="homepage-perk__eyebrow">NEXT-PURCHASE OFFER</span>
-            <h3>{experienceText("voucher_title", "A little something for your next edit")}</h3>
-            <p>{experienceText("voucher_description", "A preview of the kind of thank-you offer Naffeez may share with returning customers.")}</p>
-            {experienceText("voucher_code", "") && <span className="homepage-perk__code">{experienceText("voucher_code", "")}</span>}
-            <Link href={experiencePath("voucher_cta_href", "/shop")} className="homepage-perk__link">{experienceText("voucher_cta_label", "Explore the collection")} ↗</Link>
-            <small>Preview only · Voucher redemption is not connected to checkout.</small>
-          </article>
-          <article className="homepage-perk homepage-perk--gift">
-            <span className="homepage-perk__eyebrow">A THOUGHTFUL EXTRA</span>
-            <h3>{experienceText("gift_title", "A thoughtful extra")}</h3>
-            <p>{experienceText("gift_description", "Preview a complimentary-delivery or gift-with-purchase message. Confirm the actual benefit before publishing.")}</p>
-            <Link href={experiencePath("gift_cta_href", "/shop")} className="homepage-perk__link">{experienceText("gift_cta_label", "See what is new")} ↗</Link>
-            <small>Preview only · No gift or delivery benefit is currently applied.</small>
-          </article>
+        </div>}
+        <div className="homepage-community__copy" style={blockCopyStyle(homeBlocks.community)}>
+          {homeBlocks.community.showEyebrow && homeBlocks.community.eyebrow && <p className="eyebrow">{homeBlocks.community.eyebrow}</p>}
+          {homeBlocks.community.showTitle && homeBlocks.community.title && <h2>{homeBlocks.community.title}</h2>}
+          {homeBlocks.community.showBody && homeBlocks.community.body && <p>{homeBlocks.community.body}</p>}
+          {homeBlocks.community.showCta && homeBlocks.community.ctaLabel && <Link className="text-link" href={blockHref(homeBlocks.community.ctaHref, "/about")}>{homeBlocks.community.ctaLabel} ↗</Link>}
+          {homeBlocks.community.showFinePrint && homeBlocks.community.finePrint && <small>{homeBlocks.community.finePrint}</small>}
         </div>
       </section>}
 
-      {experienceFlag("spotlight_enabled", true) && spotlightProducts.length > 0 && <section className="container page-section homepage-spotlight">
-        <SectionHeading eyebrow={experienceText("spotlight_eyebrow", "THE NAFFEEZ EDIT")} title={experienceText("spotlight_title", "A closer look")} description="Selected pieces, without the noise." />
+      {(homeBlocks.perksIntro.enabled || homeBlocks.voucherBanner.enabled || homeBlocks.giftFeature.enabled) && <div className="homepage-perks">
+        {homeBlocks.perksIntro.enabled && <section className="container homepage-perks__heading homepage-managed-section" style={blockSectionStyle(homeBlocks.perksIntro)}>
+          {renderBlockHeading(homeBlocks.perksIntro)}
+        </section>}
+
+        {homeBlocks.voucherBanner.enabled && <section className="homepage-voucher-banner homepage-managed-section" style={blockSectionStyle(homeBlocks.voucherBanner)}>
+          <div className="homepage-voucher-banner__inner" style={blockCopyStyle(homeBlocks.voucherBanner)}>
+            {homeBlocks.voucherBanner.mark && <span className="homepage-voucher-banner__mark">{homeBlocks.voucherBanner.mark}</span>}
+            <div className="homepage-voucher-banner__copy">
+              {homeBlocks.voucherBanner.showEyebrow && homeBlocks.voucherBanner.eyebrow && <p className="eyebrow">{homeBlocks.voucherBanner.eyebrow}</p>}
+              {homeBlocks.voucherBanner.showTitle && homeBlocks.voucherBanner.title && <h2>{homeBlocks.voucherBanner.title}</h2>}
+              {homeBlocks.voucherBanner.showBody && homeBlocks.voucherBanner.body && <p>{homeBlocks.voucherBanner.body}</p>}
+              {homeBlocks.voucherBanner.code && <span className="homepage-voucher-banner__code">{homeBlocks.voucherBanner.code}</span>}
+              {homeBlocks.voucherBanner.showFinePrint && homeBlocks.voucherBanner.finePrint && <small>{homeBlocks.voucherBanner.finePrint}</small>}
+            </div>
+            {homeBlocks.voucherBanner.showCta && homeBlocks.voucherBanner.ctaLabel && <Link className="homepage-voucher-banner__cta" href={blockHref(homeBlocks.voucherBanner.ctaHref, "/shop")}>{homeBlocks.voucherBanner.ctaLabel}</Link>}
+          </div>
+        </section>}
+
+        {homeBlocks.giftFeature.enabled && <section className="container homepage-gift-feature homepage-managed-section" style={blockSectionStyle(homeBlocks.giftFeature)}>
+          <div className="homepage-gift-feature__copy" style={blockCopyStyle(homeBlocks.giftFeature)}>
+            {homeBlocks.giftFeature.showEyebrow && homeBlocks.giftFeature.eyebrow && <p className="eyebrow">{homeBlocks.giftFeature.eyebrow}</p>}
+            {homeBlocks.giftFeature.showTitle && homeBlocks.giftFeature.title && <h2>{homeBlocks.giftFeature.title}</h2>}
+            {homeBlocks.giftFeature.showBody && homeBlocks.giftFeature.body && <p>{homeBlocks.giftFeature.body}</p>}
+            {homeBlocks.giftFeature.showCta && homeBlocks.giftFeature.ctaLabel && <Link className="button button--primary" href={blockHref(homeBlocks.giftFeature.ctaHref, "/shop")}>{homeBlocks.giftFeature.ctaLabel}</Link>}
+            {homeBlocks.giftFeature.showFinePrint && homeBlocks.giftFeature.finePrint && <small>{homeBlocks.giftFeature.finePrint}</small>}
+          </div>
+          {homeBlocks.giftFeature.showMedia && <Link className="homepage-gift-feature__media" href={blockHref(homeBlocks.giftFeature.ctaHref, "/shop")} aria-label={homeBlocks.giftFeature.mediaAlt || "Explore the Naffeez gift feature"}>
+            {giftImageUrl && <Image src={giftImageUrl} alt={homeBlocks.giftFeature.mediaAlt || "Naffeez featured gift image"} fill sizes="(max-width: 900px) 100vw, 50vw" unoptimized />}
+          </Link>}
+        </section>}
+      </div>}
+
+      {homeBlocks.spotlights.enabled && spotlightProducts.length > 0 && <section className="container page-section homepage-spotlight homepage-managed-section" style={blockSectionStyle(homeBlocks.spotlights)}>
+        {renderBlockHeading(homeBlocks.spotlights)}
         <div className="homepage-spotlight__grid">
           {spotlightProducts.map((product) => <Link className="homepage-spotlight__card" href={"/products/" + product.slug} key={product.id}>
             <div className="homepage-spotlight__image">
-              {product.images[0] && <Image src={product.images[0].src} alt={product.images[0].alt || product.title} fill sizes="(max-width: 767px) 100vw, 33vw" unoptimized />}
+              {homeBlocks.spotlights.showMedia && product.images[0] && <Image src={product.images[0].src} alt={product.images[0].alt || product.title} fill sizes="(max-width: 767px) 100vw, 33vw" unoptimized />}
               {product.slug.startsWith("sample-") && <span className="sample-content-badge">STAGING SAMPLE · NOT FOR SALE</span>}
             </div>
             <strong>{product.title}</strong>
@@ -256,49 +302,53 @@ export default async function HomePage() {
         </div>
       </section>}
 
-      {sections.show_product_studio !== false && <section className="container studio-feature">
-        <div className="studio-feature__copy">
-          <p className="eyebrow">NAFFEEZ PRODUCT STUDIO</p>
-          <h2>Look closer.<br />Know every detail.</h2>
-          <p>Explore available product angles, inspect fabric and stitching where high-resolution images are supplied, and choose the right variant.</p>
-          <Link className="button button--primary" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>{studioProduct ? "View sample product" : "Explore the collection"} <StoreIcon name="arrow-right" size={16} /></Link>
+      {homeBlocks.productStudio.enabled && <section className={"container studio-feature homepage-managed-section" + (homeBlocks.productStudio.showMedia ? "" : " studio-feature--no-media")} style={blockSectionStyle(homeBlocks.productStudio)}>
+        <div className="studio-feature__copy" style={blockCopyStyle(homeBlocks.productStudio)}>
+          {homeBlocks.productStudio.showEyebrow && homeBlocks.productStudio.eyebrow && <p className="eyebrow">{homeBlocks.productStudio.eyebrow}</p>}
+          {homeBlocks.productStudio.showTitle && homeBlocks.productStudio.title && <h2>{homeBlocks.productStudio.title}</h2>}
+          {homeBlocks.productStudio.showBody && homeBlocks.productStudio.body && <p>{homeBlocks.productStudio.body}</p>}
+          {homeBlocks.productStudio.showCta && homeBlocks.productStudio.ctaLabel && <Link className="button button--primary" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>{homeBlocks.productStudio.ctaLabel} <StoreIcon name="arrow-right" size={16} /></Link>}
         </div>
-        <Link className="studio-feature__media studio-feature__media--sample" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>
-          {studioProduct?.images[0] && <Image src={studioProduct.images[0].src} alt={studioProduct.images[0].alt || studioProduct.title} fill sizes="(max-width: 900px) 100vw, 55vw" unoptimized />}
+        {homeBlocks.productStudio.showMedia && <Link className="studio-feature__media studio-feature__media--sample" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>
+          {studioImageUrl && <Image src={studioImageUrl} alt={homeBlocks.productStudio.mediaAlt || (studioProduct?.images[0]?.alt ?? "Naffeez Product Studio")} fill sizes="(max-width: 900px) 100vw, 55vw" unoptimized />}
           <span>PRODUCT STUDIO</span>
           <small>{studioProduct ? "Preview · " + studioProduct.title : "Product imagery will appear from the published catalogue."}</small>
-        </Link>
+        </Link>}
       </section>}
 
-      {experienceFlag("editorial_enabled", true) && <section className="container homepage-editorial-strip" aria-label="Naffeez editorial highlights">
-        <Link className="homepage-editorial-strip__image" href={editorialLeftProduct ? "/products/" + editorialLeftProduct.slug : "/shop"}>
-          {editorialLeftProduct?.images[0] && <Image src={editorialLeftProduct.images[0].src} alt={editorialLeftProduct.images[0].alt || editorialLeftProduct.title} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />}
-        </Link>
-        <article className="homepage-editorial-strip__copy">
-          <p className="eyebrow">THE EVERYDAY EDIT</p>
-          <h3>{experienceText("editorial_left_title", "Made for the everyday")}</h3>
-          <p>{experienceText("editorial_left_body", "Versatile pieces, considered details and a comfortable fit for the rhythm of daily life.")}</p>
-          <Link href={editorialLeftProduct ? "/products/" + editorialLeftProduct.slug : "/shop"}>{experienceText("editorial_left_cta_label", "Explore the edit")} ↗</Link>
-        </article>
-        <Link className="homepage-editorial-strip__image" href={editorialRightProduct ? "/products/" + editorialRightProduct.slug : "/shop"}>
-          {editorialRightProduct?.images[0] && <Image src={editorialRightProduct.images[0].src} alt={editorialRightProduct.images[0].alt || editorialRightProduct.title} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />}
-        </Link>
-        <article className="homepage-editorial-strip__copy">
-          <p className="eyebrow">DETAILS THAT MATTER</p>
-          <h3>{experienceText("editorial_right_title", "Details worth noticing")}</h3>
-          <p>{experienceText("editorial_right_body", "Explore fabric, finish and the small design choices that make a piece your own.")}</p>
-          <Link href={editorialRightProduct ? "/products/" + editorialRightProduct.slug : "/shop"}>{experienceText("editorial_right_cta_label", "View the product")} ↗</Link>
-        </article>
+      {(homeBlocks.editorialLeft.enabled || homeBlocks.editorialRight.enabled) && <section className="container homepage-editorial-strip homepage-managed-section" aria-label="Naffeez editorial highlights" style={blockSectionStyle(homeBlocks.editorialLeft)}>
+        {homeBlocks.editorialLeft.enabled && <>
+          <Link className="homepage-editorial-strip__image" href={editorialLeftProduct ? "/products/" + editorialLeftProduct.slug : "/shop"}>
+            {homeBlocks.editorialLeft.showMedia && editorialLeftImageUrl && <Image src={editorialLeftImageUrl} alt={homeBlocks.editorialLeft.mediaAlt || editorialLeftProduct?.images[0]?.alt || "Naffeez everyday edit"} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />}
+          </Link>
+          <article className="homepage-editorial-strip__copy" style={blockCopyStyle(homeBlocks.editorialLeft)}>
+            {homeBlocks.editorialLeft.showEyebrow && homeBlocks.editorialLeft.eyebrow && <p className="eyebrow">{homeBlocks.editorialLeft.eyebrow}</p>}
+            {homeBlocks.editorialLeft.showTitle && homeBlocks.editorialLeft.title && <h3>{homeBlocks.editorialLeft.title}</h3>}
+            {homeBlocks.editorialLeft.showBody && homeBlocks.editorialLeft.body && <p>{homeBlocks.editorialLeft.body}</p>}
+            {homeBlocks.editorialLeft.showCta && homeBlocks.editorialLeft.ctaLabel && <Link href={blockHref(homeBlocks.editorialLeft.ctaHref, editorialLeftProduct ? "/products/" + editorialLeftProduct.slug : "/shop")}>{homeBlocks.editorialLeft.ctaLabel} ↗</Link>}
+          </article>
+        </>}
+        {homeBlocks.editorialRight.enabled && <>
+          <Link className="homepage-editorial-strip__image" href={editorialRightProduct ? "/products/" + editorialRightProduct.slug : "/shop"}>
+            {homeBlocks.editorialRight.showMedia && editorialRightImageUrl && <Image src={editorialRightImageUrl} alt={homeBlocks.editorialRight.mediaAlt || editorialRightProduct?.images[0]?.alt || "Naffeez product details"} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />}
+          </Link>
+          <article className="homepage-editorial-strip__copy" style={blockCopyStyle(homeBlocks.editorialRight)}>
+            {homeBlocks.editorialRight.showEyebrow && homeBlocks.editorialRight.eyebrow && <p className="eyebrow">{homeBlocks.editorialRight.eyebrow}</p>}
+            {homeBlocks.editorialRight.showTitle && homeBlocks.editorialRight.title && <h3>{homeBlocks.editorialRight.title}</h3>}
+            {homeBlocks.editorialRight.showBody && homeBlocks.editorialRight.body && <p>{homeBlocks.editorialRight.body}</p>}
+            {homeBlocks.editorialRight.showCta && homeBlocks.editorialRight.ctaLabel && <Link href={blockHref(homeBlocks.editorialRight.ctaHref, editorialRightProduct ? "/products/" + editorialRightProduct.slug : "/shop")}>{homeBlocks.editorialRight.ctaLabel} ↗</Link>}
+          </article>
+        </>}
       </section>}
 
-      {sections.show_journal !== false && <section className="container page-section journal-teaser">
-        <SectionHeading eyebrow="THE NAFFEEZ JOURNAL" title="Notes on modern dressing" description="Stories on fit, fabric and everyday style." action={<Link className="text-link" href="/journal">Explore journal →</Link>} />
+      {homeBlocks.journal.enabled && <section className="container page-section journal-teaser homepage-managed-section" style={blockSectionStyle(homeBlocks.journal)}>
+        {renderBlockHeading(homeBlocks.journal)}
         {journalArticles.length > 0 ? <div className="journal-teaser__grid">
           {journalArticles.map((article) => <article className="journal-teaser-card" key={article.id}>
             <Link href={"/journal/" + article.slug} className="journal-teaser-card__media">
-              {article.cover_url
+              {homeBlocks.journal.showMedia && (article.cover_url
                 ? <Image src={article.cover_url} alt={article.cover_alt_text || article.title} fill sizes="(max-width: 720px) 100vw, 33vw" unoptimized />
-                : <span className="image-empty"><strong>NAFFEEZ</strong><small>{article.category}</small></span>}
+                : <span className="image-empty"><strong>NAFFEEZ</strong><small>{article.category}</small></span>)}
             </Link>
             <div><p className="eyebrow">{article.category.toUpperCase()}</p>
               <h3><Link href={"/journal/" + article.slug}>{article.title}</Link></h3>

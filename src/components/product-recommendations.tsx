@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Product } from "@/lib/catalog/types";
-import { ProductCarousel } from "@/components/product-carousel";
+import { ProductFeatureCarousel } from "@/components/product-feature-carousel";
 import { SectionHeading } from "@/components/section-heading";
 
 function readIds(key: string): string[] {
@@ -49,11 +49,14 @@ export function ProductRecommendations({ currentProduct, products }: {
   }, [products, currentProduct.id, currentProduct.categoryId, wishlistIds, recentIds]);
 
   if (!recommendations.length) return null;
+  const visibleProducts = recommendations.length >= 5
+    ? recommendations.slice(0, 5)
+    : [...recommendations.slice(0, 2), currentProduct, ...recommendations.slice(2, 4)];
 
   return (
     <section className="product-recommendations page-section--compact" aria-label="Recommended products">
       <SectionHeading eyebrow="THE NAFFEEZ EDIT" title="You may also like" description="A selection shaped by the product you're viewing, your wishlist and the categories you return to." />
-      <ProductCarousel products={recommendations} forceCarousel />
+      <ProductFeatureCarousel products={visibleProducts} />
     </section>
   );
 }

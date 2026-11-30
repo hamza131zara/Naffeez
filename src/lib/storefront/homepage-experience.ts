@@ -1,0 +1,283 @@
+export const HOMEPAGE_BLOCK_IDS = [
+  "benefits",
+  "categories",
+  "selectedPieces",
+  "community",
+  "perksIntro",
+  "voucherBanner",
+  "giftFeature",
+  "spotlights",
+  "productStudio",
+  "editorialLeft",
+  "editorialRight",
+  "journal"
+] as const;
+
+export type HomepageBlockId = typeof HOMEPAGE_BLOCK_IDS[number];
+export type HomepageBenefitItem = {
+  enabled: boolean;
+  title: string;
+  body: string;
+};
+
+export type HomepageBlock = {
+  enabled: boolean;
+  showEyebrow: boolean;
+  eyebrow: string;
+  showTitle: boolean;
+  title: string;
+  showBody: boolean;
+  body: string;
+  showCta: boolean;
+  ctaLabel: string;
+  ctaHref: string;
+  showMedia: boolean;
+  mediaUrl: string;
+  mediaAlt: string;
+  videoUrl: string;
+  posterUrl: string;
+  productSlug: string;
+  mark: string;
+  code: string;
+  finePrint: string;
+  showFinePrint: boolean;
+  textAlign: "left" | "center" | "right";
+  backgroundEnabled: boolean;
+  backgroundScope: "section" | "text";
+  backgroundColor: string;
+  textColor: string;
+  marginTopPx: number;
+  marginBottomPx: number;
+  items: HomepageBenefitItem[];
+};
+
+export type HomepageBlockRecord = Record<HomepageBlockId, HomepageBlock>;
+
+const item = (title: string, body: string): HomepageBenefitItem => ({ enabled: true, title, body });
+
+export const HOMEPAGE_BLOCK_DEFAULTS: HomepageBlockRecord = {
+  benefits: {
+    enabled: true, showEyebrow: false, eyebrow: "", showTitle: false, title: "", showBody: false, body: "",
+    showCta: false, ctaLabel: "", ctaHref: "/shop", showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
+    backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
+    marginTopPx: 8, marginBottomPx: 16,
+    items: [
+      item("Considered essentials", "Everyday menswear edit"),
+      item("Product details", "Gallery and variant information"),
+      item("Flexible payment", "COD and approved options at launch"),
+      item("Customer support", "WhatsApp and online assistance")
+    ]
+  },
+  categories: {
+    enabled: true, showEyebrow: true, eyebrow: "THE COLLECTION", showTitle: true, title: "Shop by category", showBody: true, body: "Explore the Naffeez launch collection.",
+    showCta: false, ctaLabel: "View all categories", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
+    backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
+    marginTopPx: 18, marginBottomPx: 18, items: []
+  },
+  selectedPieces: {
+    enabled: true, showEyebrow: true, eyebrow: "THE CURRENT EDIT", showTitle: true, title: "Selected pieces", showBody: true, body: "Products published by the Naffeez team.",
+    showCta: true, ctaLabel: "View all", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
+    backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
+    marginTopPx: 28, marginBottomPx: 28, items: []
+  },
+  community: {
+    enabled: true, showEyebrow: true, eyebrow: "MORE THAN FASHION", showTitle: true, title: "A wardrobe. A community. A point of view.",
+    showBody: true, body: "Naffeez brings together considered everyday menswear, personal style and the people who make every story their own.",
+    showCta: true, ctaLabel: "Discover our story", ctaHref: "/about", showMedia: true, mediaUrl: "", mediaAlt: "Naffeez community story",
+    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
+    backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
+    marginTopPx: 28, marginBottomPx: 28, items: []
+  },
+  perksIntro: {
+    enabled: true, showEyebrow: true, eyebrow: "THE NAFFEEZ EXPERIENCE", showTitle: true, title: "Perks, just for you.",
+    showBody: true, body: "Thoughtful extras and future offers, presented with clarity.", showCta: false, ctaLabel: "", ctaHref: "/shop",
+    showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "",
+    showFinePrint: false, textAlign: "left", backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5",
+    textColor: "#111111", marginTopPx: 10, marginBottomPx: 12, items: []
+  },
+  voucherBanner: {
+    enabled: true, showEyebrow: true, eyebrow: "A THANK-YOU FROM NAFFEEZ", showTitle: true, title: "Get an offer on your next purchase.",
+    showBody: true, body: "A special thank-you for customers returning to the Naffeez edit.",
+    showCta: true, ctaLabel: "Explore offers", ctaHref: "/shop", showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    productSlug: "", mark: "N", code: "NAFFEEZ10", finePrint: "Preview only · Voucher redemption is not connected to checkout.",
+    showFinePrint: true, textAlign: "left", backgroundEnabled: true, backgroundScope: "section", backgroundColor: "#075f4a",
+    textColor: "#ffffff", marginTopPx: 0, marginBottomPx: 0, items: []
+  },
+  giftFeature: {
+    enabled: true, showEyebrow: true, eyebrow: "A THOUGHTFUL EXTRA", showTitle: true, title: "A thoughtful extra.",
+    showBody: true, body: "A future gift could be complimentary delivery, a percentage off or a small surprise with your order.",
+    showCta: true, ctaLabel: "See what is new", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "A Naffeez gift or featured product",
+    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "Preview only · No gift or delivery benefit is currently applied.",
+    showFinePrint: true, textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4",
+    textColor: "#111111", marginTopPx: 0, marginBottomPx: 18, items: []
+  },
+  spotlights: {
+    enabled: true, showEyebrow: true, eyebrow: "THE NAFFEEZ EDIT", showTitle: true, title: "A closer look",
+    showBody: true, body: "Selected pieces, without the noise.", showCta: false, ctaLabel: "", ctaHref: "/shop",
+    showMedia: true, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "",
+    finePrint: "", showFinePrint: false, textAlign: "left", backgroundEnabled: false, backgroundScope: "section",
+    backgroundColor: "#f5f5f5", textColor: "#111111", marginTopPx: 18, marginBottomPx: 18, items: []
+  },
+  productStudio: {
+    enabled: true, showEyebrow: true, eyebrow: "NAFFEEZ PRODUCT STUDIO", showTitle: true, title: "Look closer. Know every detail.",
+    showBody: true, body: "Explore available product angles, inspect fabric and stitching where high-resolution images are supplied, and choose the right variant.",
+    showCta: true, ctaLabel: "View featured product", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "Naffeez Product Studio",
+    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
+    backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
+    marginTopPx: 18, marginBottomPx: 18, items: []
+  },
+  editorialLeft: {
+    enabled: true, showEyebrow: true, eyebrow: "THE EVERYDAY EDIT", showTitle: true, title: "Made for the everyday",
+    showBody: true, body: "Versatile pieces, considered details and a comfortable fit for the rhythm of daily life.",
+    showCta: true, ctaLabel: "Explore the edit", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "Everyday Naffeez menswear",
+    videoUrl: "", posterUrl: "", productSlug: "sample-core-pullover-hoodie", mark: "", code: "", finePrint: "", showFinePrint: false,
+    textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4", textColor: "#111111",
+    marginTopPx: 18, marginBottomPx: 18, items: []
+  },
+  editorialRight: {
+    enabled: true, showEyebrow: true, eyebrow: "DETAILS THAT MATTER", showTitle: true, title: "Details worth noticing",
+    showBody: true, body: "Explore fabric, finish and the small design choices that make a piece your own.",
+    showCta: true, ctaLabel: "View the product", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "Naffeez product details",
+    videoUrl: "", posterUrl: "", productSlug: "sample-oxford-button-shirt", mark: "", code: "", finePrint: "", showFinePrint: false,
+    textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4", textColor: "#111111",
+    marginTopPx: 24, marginBottomPx: 24, items: []
+  },
+  journal: {
+    enabled: true, showEyebrow: true, eyebrow: "THE NAFFEEZ JOURNAL", showTitle: true, title: "Notes on modern dressing",
+    showBody: true, body: "Stories on fit, fabric and everyday style.", showCta: true, ctaLabel: "Explore journal", ctaHref: "/journal",
+    showMedia: true, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "",
+    showFinePrint: false, textAlign: "left", backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5",
+    textColor: "#111111", marginTopPx: 18, marginBottomPx: 18, items: []
+  }
+};
+
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+function textValue(value: unknown, fallback: string) {
+  return typeof value === "string" ? value : fallback;
+}
+function booleanValue(value: unknown, fallback: boolean) {
+  return typeof value === "boolean" ? value : fallback;
+}
+function numberValue(value: unknown, fallback: number) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(160, Math.round(value))) : fallback;
+}
+function colorValue(value: unknown, fallback: string) {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value) ? value : fallback;
+}
+function alignValue(value: unknown, fallback: HomepageBlock["textAlign"]): HomepageBlock["textAlign"] {
+  return value === "left" || value === "center" || value === "right" ? value : fallback;
+}
+function scopeValue(value: unknown, fallback: HomepageBlock["backgroundScope"]): HomepageBlock["backgroundScope"] {
+  return value === "section" || value === "text" ? value : fallback;
+}
+
+export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?: unknown): HomepageBlockRecord {
+  const experience = asRecord(experienceValue);
+  const sections = asRecord(sectionsValue);
+  const saved = asRecord(experience.blocks);
+  const legacy: Partial<Record<HomepageBlockId, Partial<HomepageBlock>>> = {
+    benefits: {},
+    categories: { enabled: sections.show_categories !== false },
+    selectedPieces: { enabled: sections.show_featured_products !== false },
+    community: {
+      enabled: booleanValue(experience.community_enabled, true),
+      eyebrow: textValue(experience.community_eyebrow, HOMEPAGE_BLOCK_DEFAULTS.community.eyebrow),
+      title: textValue(experience.community_title, HOMEPAGE_BLOCK_DEFAULTS.community.title),
+      body: textValue(experience.community_body, HOMEPAGE_BLOCK_DEFAULTS.community.body),
+      videoUrl: textValue(experience.community_video_url, ""),
+      posterUrl: textValue(experience.community_poster_url, ""),
+      ctaLabel: textValue(experience.community_cta_label, HOMEPAGE_BLOCK_DEFAULTS.community.ctaLabel),
+      ctaHref: textValue(experience.community_cta_href, "/about")
+    },
+    perksIntro: { enabled: booleanValue(experience.offers_enabled, true) },
+    voucherBanner: {
+      enabled: booleanValue(experience.offers_enabled, true),
+      title: textValue(experience.voucher_title, HOMEPAGE_BLOCK_DEFAULTS.voucherBanner.title),
+      body: textValue(experience.voucher_description, HOMEPAGE_BLOCK_DEFAULTS.voucherBanner.body),
+      code: textValue(experience.voucher_code, HOMEPAGE_BLOCK_DEFAULTS.voucherBanner.code),
+      ctaLabel: textValue(experience.voucher_cta_label, HOMEPAGE_BLOCK_DEFAULTS.voucherBanner.ctaLabel),
+      ctaHref: textValue(experience.voucher_cta_href, "/shop")
+    },
+    giftFeature: {
+      enabled: booleanValue(experience.offers_enabled, true),
+      title: textValue(experience.gift_title, HOMEPAGE_BLOCK_DEFAULTS.giftFeature.title),
+      body: textValue(experience.gift_description, HOMEPAGE_BLOCK_DEFAULTS.giftFeature.body),
+      ctaLabel: textValue(experience.gift_cta_label, HOMEPAGE_BLOCK_DEFAULTS.giftFeature.ctaLabel),
+      ctaHref: textValue(experience.gift_cta_href, "/shop")
+    },
+    spotlights: {
+      enabled: booleanValue(experience.spotlight_enabled, true),
+      eyebrow: textValue(experience.spotlight_eyebrow, HOMEPAGE_BLOCK_DEFAULTS.spotlights.eyebrow),
+      title: textValue(experience.spotlight_title, HOMEPAGE_BLOCK_DEFAULTS.spotlights.title)
+    },
+    productStudio: { enabled: sections.show_product_studio !== false },
+    editorialLeft: {
+      enabled: booleanValue(experience.editorial_enabled, true),
+      productSlug: textValue(experience.editorial_left_product_slug, HOMEPAGE_BLOCK_DEFAULTS.editorialLeft.productSlug),
+      title: textValue(experience.editorial_left_title, HOMEPAGE_BLOCK_DEFAULTS.editorialLeft.title),
+      body: textValue(experience.editorial_left_body, HOMEPAGE_BLOCK_DEFAULTS.editorialLeft.body),
+      ctaLabel: textValue(experience.editorial_left_cta_label, HOMEPAGE_BLOCK_DEFAULTS.editorialLeft.ctaLabel)
+    },
+    editorialRight: {
+      enabled: booleanValue(experience.editorial_enabled, true),
+      productSlug: textValue(experience.editorial_right_product_slug, HOMEPAGE_BLOCK_DEFAULTS.editorialRight.productSlug),
+      title: textValue(experience.editorial_right_title, HOMEPAGE_BLOCK_DEFAULTS.editorialRight.title),
+      body: textValue(experience.editorial_right_body, HOMEPAGE_BLOCK_DEFAULTS.editorialRight.body),
+      ctaLabel: textValue(experience.editorial_right_cta_label, HOMEPAGE_BLOCK_DEFAULTS.editorialRight.ctaLabel)
+    },
+    journal: { enabled: sections.show_journal !== false }
+  };
+
+  const output = {} as HomepageBlockRecord;
+  for (const id of HOMEPAGE_BLOCK_IDS) {
+    const base = HOMEPAGE_BLOCK_DEFAULTS[id];
+    const merged = { ...base, ...(legacy[id] ?? {}), ...asRecord(saved[id]) } as Record<string, unknown>;
+    const rawItems = Array.isArray(merged.items) ? merged.items : base.items;
+    const items = rawItems.slice(0, 4).map((raw, index) => {
+      const row = asRecord(raw);
+      const fallback = base.items[index] ?? item("", "");
+      return {
+        enabled: booleanValue(row.enabled, fallback.enabled),
+        title: textValue(row.title, fallback.title),
+        body: textValue(row.body, fallback.body)
+      };
+    });
+    while (items.length < 4 && id === "benefits") items.push(item("", ""));
+    output[id] = {
+      enabled: booleanValue(merged.enabled, base.enabled),
+      showEyebrow: booleanValue(merged.showEyebrow, base.showEyebrow),
+      eyebrow: textValue(merged.eyebrow, base.eyebrow),
+      showTitle: booleanValue(merged.showTitle, base.showTitle),
+      title: textValue(merged.title, base.title),
+      showBody: booleanValue(merged.showBody, base.showBody),
+      body: textValue(merged.body, base.body),
+      showCta: booleanValue(merged.showCta, base.showCta),
+      ctaLabel: textValue(merged.ctaLabel, base.ctaLabel),
+      ctaHref: textValue(merged.ctaHref, base.ctaHref),
+      showMedia: booleanValue(merged.showMedia, base.showMedia),
+      mediaUrl: textValue(merged.mediaUrl, base.mediaUrl),
+      mediaAlt: textValue(merged.mediaAlt, base.mediaAlt),
+      videoUrl: textValue(merged.videoUrl, base.videoUrl),
+      posterUrl: textValue(merged.posterUrl, base.posterUrl),
+      productSlug: textValue(merged.productSlug, base.productSlug),
+      mark: textValue(merged.mark, base.mark),
+      code: textValue(merged.code, base.code),
+      finePrint: textValue(merged.finePrint, base.finePrint),
+      showFinePrint: booleanValue(merged.showFinePrint, base.showFinePrint),
+      textAlign: alignValue(merged.textAlign, base.textAlign),
+      backgroundEnabled: booleanValue(merged.backgroundEnabled, base.backgroundEnabled),
+      backgroundScope: scopeValue(merged.backgroundScope, base.backgroundScope),
+      backgroundColor: colorValue(merged.backgroundColor, base.backgroundColor),
+      textColor: colorValue(merged.textColor, base.textColor),
+      marginTopPx: numberValue(merged.marginTopPx, base.marginTopPx),
+      marginBottomPx: numberValue(merged.marginBottomPx, base.marginBottomPx),
+      items
+    };
+  }
+  return output;
+}

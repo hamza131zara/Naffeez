@@ -1,5 +1,6 @@
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { AdminHeroCampaignManager, type HeroCampaignDraft } from "@/components/admin-hero-campaign-manager";
+import { AdminHomepageExperienceManager } from "@/components/admin-homepage-experience-manager";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -262,68 +263,23 @@ export default async function StoreSettingsPage({ searchParams }: {
 
     <section className="admin-settings-panel admin-homepage-experience">
       <div className="admin-panel-heading">
-        <div><p className="eyebrow">HOMEPAGE STORY & EDITORIAL</p><h2>Community, offers and featured edits</h2>
-          <p>Manage the homepage sections after Selected Pieces. These fields are isolated between Staging and Production.</p></div>
+        <div><p className="eyebrow">HOMEPAGE CONTROL CENTER</p><h2>Homepage section editor</h2>
+          <p>About Naffeez video and narration, headings, copy, images and every homepage section after the hero can be managed here. Switch blocks and individual text/media elements on or off, change copy and assets, control alignment and colors, and set the spacing before and after each section.</p></div>
         <span className={"admin-status-pill " + (content.homepage_experience?.is_published ? "is-published" : "")}>{content.homepage_experience?.is_published ? "Published" : "Draft"}</span>
       </div>
       <form action={saveHomepageExperience} className="admin-campaign-form">
+        <AdminHomepageExperienceManager initialExperience={experience} initialSections={sections} />
         <section className="admin-settings-panel">
-          <label className="admin-checkbox"><input type="checkbox" name="community_enabled" defaultChecked={value(experience, "community_enabled", true) as boolean} /> Show About / Community video section</label>
-          <h3>About Naffeez video and narration</h3>
-          <TextField label="Eyebrow" name="community_eyebrow" defaultValue={String(value(experience, "community_eyebrow", "MORE THAN FASHION"))} />
-          <TextField label="Heading" name="community_title" defaultValue={String(value(experience, "community_title", "A wardrobe. A community. A point of view."))} />
-          <TextArea label="Short paragraph" name="community_body" rows={3} maxLength={900} defaultValue={String(value(experience, "community_body", "Naffeez brings together considered everyday menswear, personal style and the people who make every story their own."))} />
-          <TextField label="Direct video URL (MP4/WebM with voice narration)" name="community_video_url" type="url" defaultValue={String(value(experience, "community_video_url", ""))} help="Use a direct MP4/WebM file. Add your voice-over to the video file itself. The visitor presses Play so the browser can play audio." />
-          <TextField label="Video poster image URL" name="community_poster_url" type="url" defaultValue={String(value(experience, "community_poster_url", ""))} />
-          <div className="admin-form-grid">
-            <TextField label="Button label" name="community_cta_label" defaultValue={String(value(experience, "community_cta_label", "Discover our story"))} />
-            <TextField label="Internal link" name="community_cta_href" defaultValue={String(value(experience, "community_cta_href", "/about"))} />
-          </div>
+          <h3>Three product spotlights</h3>
+          <TextArea label="Featured product slugs (up to three, one per line)" name="featured_product_slugs" rows={3}
+            defaultValue={Array.isArray(value(experience, "featured_product_slugs", [])) ? (value(experience, "featured_product_slugs", []) as string[]).join("\n") : ""}
+            help="These three image-and-name tiles appear before Product Studio. Prices are never shown in this section." />
         </section>
-
-        <section className="admin-settings-panel">
-          <label className="admin-checkbox"><input type="checkbox" name="offers_enabled" defaultChecked={value(experience, "offers_enabled", true) as boolean} /> Show voucher and gift offer cards</label>
-          <h3>Voucher / next-purchase concept</h3>
-          <TextField label="Voucher heading" name="voucher_title" defaultValue={String(value(experience, "voucher_title", "A little something for your next edit"))} />
-          <TextArea label="Voucher description" name="voucher_description" rows={2} defaultValue={String(value(experience, "voucher_description", "A preview of the kind of thank-you offer Naffeez may share with returning customers."))} />
-          <TextField label="Voucher code concept" name="voucher_code" defaultValue={String(value(experience, "voucher_code", "NAFFEEZ10"))} help="Display-only concept until coupon validation and redemption are implemented in checkout." />
-          <div className="admin-form-grid">
-            <TextField label="Button label" name="voucher_cta_label" defaultValue={String(value(experience, "voucher_cta_label", "Explore the collection"))} />
-            <TextField label="Internal link" name="voucher_cta_href" defaultValue={String(value(experience, "voucher_cta_href", "/shop"))} />
-          </div>
-          <h3>Gift / extra-perk concept</h3>
-          <TextField label="Gift heading" name="gift_title" defaultValue={String(value(experience, "gift_title", "A thoughtful extra"))} />
-          <TextArea label="Gift description" name="gift_description" rows={2} defaultValue={String(value(experience, "gift_description", "Preview a complimentary-delivery or gift-with-purchase message. Confirm the actual benefit before publishing."))} />
-          <div className="admin-form-grid">
-            <TextField label="Button label" name="gift_cta_label" defaultValue={String(value(experience, "gift_cta_label", "See what is new"))} />
-            <TextField label="Internal link" name="gift_cta_href" defaultValue={String(value(experience, "gift_cta_href", "/shop"))} />
-          </div>
-          <p className="form-note">Important: these cards are editorial offer previews. They do not apply a discount, add a gift or change delivery charges at checkout.</p>
+        <section className="admin-settings-panel admin-campaign-publish">
+          <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_experience?.is_published ?? true} /> Publish homepage content</label>
+          <p className="form-note">The saved section settings apply only to the Staging or Production environment shown at the top of this page. Uncheck the background option on any block to remove its custom color.</p>
+          <button className="button button--primary" type="submit">Save homepage content and layout</button>
         </section>
-
-        <section className="admin-settings-panel">
-          <label className="admin-checkbox"><input type="checkbox" name="spotlight_enabled" defaultChecked={value(experience, "spotlight_enabled", true) as boolean} /> Show three image-only product spotlights before Product Studio</label>
-          <TextField label="Eyebrow" name="spotlight_eyebrow" defaultValue={String(value(experience, "spotlight_eyebrow", "THE NAFFEEZ EDIT"))} />
-          <TextField label="Section heading" name="spotlight_title" defaultValue={String(value(experience, "spotlight_title", "A closer look"))} />
-          <TextArea label="Up to three product slugs (one per line)" name="featured_product_slugs" rows={3} defaultValue={Array.isArray(value(experience, "featured_product_slugs", [])) ? (value(experience, "featured_product_slugs", []) as string[]).join("\n") : ""} help="Example: sample-essential-cotton-tee. These tiles show image and product name only; no prices." />
-        </section>
-
-        <section className="admin-settings-panel">
-          <label className="admin-checkbox"><input type="checkbox" name="editorial_enabled" defaultChecked={value(experience, "editorial_enabled", true) as boolean} /> Show the four-column image / text editorial strip after Product Studio</label>
-          <h3>Left image and text</h3>
-          <TextField label="Product slug used for image" name="editorial_left_product_slug" defaultValue={String(value(experience, "editorial_left_product_slug", "sample-core-pullover-hoodie"))} />
-          <TextField label="Heading" name="editorial_left_title" defaultValue={String(value(experience, "editorial_left_title", "Made for the everyday"))} />
-          <TextArea label="Short text" name="editorial_left_body" rows={2} defaultValue={String(value(experience, "editorial_left_body", "Versatile pieces, considered details and a comfortable fit for the rhythm of daily life."))} />
-          <TextField label="Link label" name="editorial_left_cta_label" defaultValue={String(value(experience, "editorial_left_cta_label", "Explore the edit"))} />
-          <h3>Right image and text</h3>
-          <TextField label="Product slug used for image" name="editorial_right_product_slug" defaultValue={String(value(experience, "editorial_right_product_slug", "sample-oxford-button-shirt"))} />
-          <TextField label="Heading" name="editorial_right_title" defaultValue={String(value(experience, "editorial_right_title", "Details worth noticing"))} />
-          <TextArea label="Short text" name="editorial_right_body" rows={2} defaultValue={String(value(experience, "editorial_right_body", "Explore fabric, finish and the small design choices that make a piece your own."))} />
-          <TextField label="Link label" name="editorial_right_cta_label" defaultValue={String(value(experience, "editorial_right_cta_label", "View the product"))} />
-        </section>
-        <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_experience?.is_published ?? true} /> Publish homepage story, offer concepts and editorial blocks</label>
-        <p className="form-note">Saving this form updates only the environment shown at the top of this page.</p>
-        <button className="button button--primary" type="submit">Save homepage experience</button>
       </form>
     </section>
 

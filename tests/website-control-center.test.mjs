@@ -252,3 +252,50 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(read("src/components/category-size-guide-drawer.tsx").includes("size-guide-drawer"));
   assert.ok(read("src/components/product-recommendations.tsx").includes("naffeez-wishlist"));
 });
+
+
+test("homepage experience is section-editable with per-element visibility, spacing, alignment and backgrounds", () => {
+  const homepageBlocks = read("src/lib/storefront/homepage-experience.ts");
+  const editor = read("src/components/admin-homepage-experience-manager.tsx");
+  const homeActions = read("src/app/admin/(protected)/store-settings/actions.ts");
+  const homeSettings = read("src/app/admin/(protected)/store-settings/page.tsx");
+  for (const id of ["benefits", "categories", "selectedPieces", "community", "perksIntro", "voucherBanner", "giftFeature", "spotlights", "productStudio", "editorialLeft", "editorialRight", "journal"]) {
+    assert.ok(homepageBlocks.includes('"'+id+'"'), "Homepage block missing: " + id);
+  }
+  for (const field of ["showEyebrow", "showTitle", "showBody", "showCta", "showMedia", "showFinePrint", "textAlign", "backgroundEnabled", "backgroundScope", "backgroundColor", "textColor", "marginTopPx", "marginBottomPx"]) {
+    assert.ok(editor.includes(field), "Section editor is missing " + field);
+    assert.ok(homepageBlocks.includes(field), "Homepage settings model is missing " + field);
+  }
+  assert.ok(editor.includes('type="color"'));
+  assert.ok(editor.includes("homepage_blocks_json"));
+  assert.ok(homeActions.includes("homepage_blocks_json"));
+  assert.ok(homeActions.includes("HOMEPAGE_BLOCK_IDS"));
+  assert.ok(homeSettings.includes("AdminHomepageExperienceManager"));
+  assert.ok(homeSettings.includes("About Naffeez video and narration"));
+});
+
+test("voucher and gift sections match the full-width banner plus equal-column editorial feature layout", () => {
+  assert.ok(homepage.includes("homepage-voucher-banner"));
+  assert.ok(homepage.includes("homepage-gift-feature"));
+  assert.ok(css.includes("min-height: 72vh"));
+  assert.ok(css.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"));
+  assert.ok(css.includes("background: transparent; color: var(--text)"));
+  assert.ok(css.includes("homepage-voucher-banner__cta"));
+  assert.ok(css.includes("homepage-gift-feature__media"));
+  assert.ok(css.includes("--section-space: clamp(32px"));
+});
+
+test("product-detail recommendations use a five-position center-feature carousel with a 3-second cadence", () => {
+  const recommendations = read("src/components/product-recommendations.tsx");
+  const featureCarousel = read("src/components/product-feature-carousel.tsx");
+  assert.ok(recommendations.includes("ProductFeatureCarousel"));
+  assert.ok(recommendations.includes("slice(0, 5)"));
+  assert.ok(featureCarousel.includes("setInterval"));
+  assert.ok(featureCarousel.includes("}, 3000)"));
+  assert.ok(featureCarousel.includes("onPointerEnter"));
+  assert.ok(featureCarousel.includes("product-feature-carousel__item"));
+  assert.ok(css.includes("grid-template-columns: repeat(5, minmax(0,1fr))"));
+  assert.ok(css.includes("transform: scale(1.12)"));
+  assert.ok(css.includes("margin-bottom: 20px"));
+  assert.ok(css.includes(".site-footer { margin-top: 20px; }"));
+});
