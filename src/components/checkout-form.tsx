@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useState } from "react";
+import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
 import { formatPKR } from "@/lib/format";
 import {
   previewCheckoutQuote,
@@ -46,7 +46,58 @@ type PaymentMethod = {
 };
 
 const CART_KEY = "naffeez-cart-v1";
+const SERVER_CART_SNAPSHOT = "__naffeez_cart_server_snapshot__";
 const initialState: CheckoutActionState = { status: "idle", message: "" };
+
+function subscribeToCart(onChange: () => void) {
+  window.addEventListener("naffeez:cart-updated", onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener("naffeez:cart-updated", onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function getCartSnapshot(): string {
+  try {
+    return window.localStorage.getItem(CART_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
+
+function getServerCartSnapshot() {
+  return SERVER_CART_SNAPSHOT;
+}
+
+function isCartLine(value: unknown): value is CartLine {
+  if (!value || typeof value !== "object") return false;
+  const line = value as Record<string, unknown>;
+  return typeof line.productId === "string" &&
+    typeof line.slug === "string" &&
+    typeof line.title === "string" &&
+    typeof line.variantId === "string" &&
+    (line.sizeLabel === null || typeof line.sizeLabel === "string") &&
+    (line.colorName === null || typeof line.colorName === "string") &&
+    typeof line.unitPriceMinor === "number" &&
+    Number.isSafeInteger(line.unitPriceMinor) &&
+    line.unitPriceMinor >= 0 &&
+    typeof line.quantity === "number" &&
+    Number.isInteger(line.quantity) &&
+    line.quantity >= 1 &&
+    line.quantity <= 10 &&
+    (line.image === null || typeof line.image === "string");
+}
+
+function parseCartSnapshot(snapshot: string): CartLine[] {
+  if (snapshot === SERVER_CART_SNAPSHOT) return [];
+  try {
+    const parsed: unknown = JSON.parse(snapshot);
+    return Array.isArray(parsed) ? parsed.filter(isCartLine) : [];
+  } catch {
+    return [];
+  }
+}
 
 export function CheckoutForm({
   addresses,
@@ -57,8 +108,13 @@ export function CheckoutForm({
   methods: PaymentMethod[];
   idempotencyKey: string;
 }) {
-  const [lines, setLines] = useState<CartLine[]>([]);
-  const [ready, setReady] = useState(false);
+  const cartSnapshot = useSyncExternalStore(
+    subscribeToCart,
+    getCartSnapshot,
+    getServerCartSnapshot
+  );
+  const lines = useMemo(() => parseCartSnapshot(cartSnapshot), [cartSnapshot]);
+  const ready = cartSnapshot !== SERVER_CART_SNAPSHOT;
   const [addressId, setAddressId] = useState(addresses[0]?.id ?? "");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod["method_code"]>(
     methods[0]?.method_code ?? "cod"
@@ -69,28 +125,6 @@ export function CheckoutForm({
     previewCheckoutQuote,
     initialState
   );
-
-  useEffect(() => {
-    try {
-      const raw: unknown = JSON.parse(window.localStorage.getItem(CART_KEY) ?? "[]");
-      if (Array.isArray(raw)) {
-        const filtered = raw.filter((item): item is CartLine =>
-          Boolean(item) &&
-          typeof item === "object" &&
-          typeof item.variantId === "string" &&
-          typeof item.title === "string" &&
-          typeof item.quantity === "number" &&
-          Number.isInteger(item.quantity) &&
-          item.quantity >= 1 &&
-          typeof item.image !== "undefined"
-        );
-        setLines(filtered);
-      }
-    } catch {
-      setLines([]);
-    }
-    setReady(true);
-  }, []);
 
   const itemsJson = useMemo(
     () => JSON.stringify(lines.map((line) => ({
@@ -118,9 +152,12 @@ export function CheckoutForm({
   const selectedMethod = methods.find((method) => method.method_code === paymentMethod);
 
   function saveCart(next: CartLine[]) {
-    setLines(next);
-    window.localStorage.setItem(CART_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event("naffeez:cart-updated"));
+    try {
+      window.localStorage.setItem(CART_KEY, JSON.stringify(next));
+      window.dispatchEvent(new Event("naffeez:cart-updated"));
+    } catch {
+      // The server still performs authoritative validation; storage is only the local bag.
+    }
   }
 
   function updateQuantity(variantId: string, quantity: number) {
