@@ -1,8 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { SectionHeading } from "@/components/section-heading";
-import { ProductGrid } from "@/components/product-grid";
-import { getPublishedProducts } from "@/lib/catalog/queries";
+import { ProductCarousel } from "@/components/product-carousel";
+import { getPublishedProducts, getActiveCategories } from "@/lib/catalog/queries";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { StoreIcon } from "@/components/store-icon";
 import { getPublishedStorefrontContent, safePublicHttpsUrl, safePublicVideoUrl } from "@/lib/storefront/content";
@@ -10,8 +10,8 @@ import { getPublishedJournalArticles } from "@/lib/journal/queries";
 import { HeroCampaignCarousel, type HeroCampaignSlide } from "@/components/hero-campaign-carousel";
 
 export default async function HomePage() {
-  const [catalog, campaign, sections, journalArticles] = await Promise.all([
-    getPublishedProducts({ limit: 8 }),
+  const [catalog, campaign, sections, journalArticles, activeCategories] = await Promise.all([
+    getPublishedProducts({ limit: 24 }),
     getPublishedStorefrontContent("homepage_campaign", {
       slides: [] as unknown[],
       eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
@@ -33,8 +33,16 @@ export default async function HomePage() {
       show_product_studio: true,
       show_journal: true
     }),
-    getPublishedJournalArticles(3)
+    getPublishedJournalArticles(3),
+    getActiveCategories()
   ]);
+
+  const categoryCards = LAUNCH_CATEGORIES.map((category) => {
+    const configuredCategory = activeCategories.find((item) => item.slug === category.slug);
+    const sampleProduct = catalog.products.find((product) => product.categoryId === configuredCategory?.id && product.images[0]);
+    return { ...category, image: sampleProduct?.images[0] ?? null };
+  });
+  const studioProduct = catalog.products.find((product) => product.images[0]);
 
 
   const rawCampaignSlides = Array.isArray(campaign.slides) ? campaign.slides : [campaign];
@@ -75,7 +83,17 @@ export default async function HomePage() {
       posterUrl,
       mediaAlt: typeof slide.hero_media_alt === "string" ? slide.hero_media_alt : "Naffeez campaign",
       mediaNote: typeof slide.hero_media_note === "string" ? slide.hero_media_note : "",
-      showMediaNote: flag("show_media_note", false)
+      showMediaNote: flag("show_media_note", false),
+      letterSpacing: {
+        eyebrow: typeof slide.letter_spacing_eyebrow === "number" ? slide.letter_spacing_eyebrow : 0,
+        headline: typeof slide.letter_spacing_headline === "number" ? slide.letter_spacing_headline : 0,
+        subheading: typeof slide.letter_spacing_subheading === "number" ? slide.letter_spacing_subheading : 0,
+        primaryCta: typeof slide.letter_spacing_primary_cta === "number" ? slide.letter_spacing_primary_cta : 0,
+        secondaryCta: typeof slide.letter_spacing_secondary_cta === "number" ? slide.letter_spacing_secondary_cta : 0
+      },
+      textHighlights: typeof slide.text_highlights === "string" ? slide.text_highlights : "",
+      overlayColor: typeof slide.hero_overlay_color === "string" && /^#[0-9a-fA-F]{6}$/.test(slide.hero_overlay_color) ? slide.hero_overlay_color : "#000000",
+      overlayOpacity: typeof slide.hero_overlay_opacity === "number" ? Math.max(0, Math.min(100, slide.hero_overlay_opacity)) : 16
     }];
   });
 
@@ -98,7 +116,11 @@ export default async function HomePage() {
     posterUrl: safePublicHttpsUrl(process.env.NEXT_PUBLIC_HERO_POSTER_URL),
     mediaAlt: "Naffeez seasonal menswear campaign",
     mediaNote: "01 / THE SEASONAL EDIT",
-    showMediaNote: true
+    showMediaNote: true,
+    letterSpacing: { eyebrow: 0, headline: 0, subheading: 0, primaryCta: 0, secondaryCta: 0 },
+    textHighlights: "",
+    overlayColor: "#000000",
+    overlayOpacity: 16
   }];
   const displayedHeroSlides = heroSlides.length ? heroSlides : fallbackHeroSlides;
 
@@ -117,10 +139,12 @@ export default async function HomePage() {
       {sections.show_categories !== false && <section className="container page-section">
         <SectionHeading eyebrow="THE COLLECTION" title="Shop by category" description="Explore the Naffeez launch collection." />
         <div className="category-grid">
-          {LAUNCH_CATEGORIES.map((category) => (
+          {categoryCards.map((category) => (
             <Link className="category-tile" href={"/shop?category=" + category.slug} key={category.slug}>
+              {category.image && <Image className="category-tile__image" src={category.image.src} alt={category.image.alt || category.label} fill sizes="(max-width: 767px) 50vw, 20vw" unoptimized />}
+              <span className="category-tile__shade" aria-hidden="true" />
               <strong>{category.label}</strong>
-              <span>{category.group} <span aria-hidden="true">↗</span></span>
+              <span className="category-tile__group">{category.group} <span aria-hidden="true">↗</span></span>
             </Link>
           ))}
         </div>
@@ -134,7 +158,7 @@ export default async function HomePage() {
           action={<Link href="/shop" className="text-link">View all →</Link>}
         />
         {catalog.products.length > 0 ? (
-          <ProductGrid products={catalog.products} />
+          <ProductCarousel products={catalog.products} />
         ) : (
           <div className="empty-state">
             <p className="eyebrow">{catalog.configured ? (catalog.unavailable ? "CATALOG UNAVAILABLE" : "CATALOG PREPARATION") : "STORE SETUP"}</p>
@@ -150,12 +174,13 @@ export default async function HomePage() {
           <p className="eyebrow">NAFFEEZ PRODUCT STUDIO</p>
           <h2>Look closer.<br />Know every detail.</h2>
           <p>Explore available product angles, inspect fabric and stitching where high-resolution images are supplied, and choose the right variant.</p>
-          <Link className="button button--primary" href="/shop">Explore the collection <StoreIcon name="arrow-right" size={16} /></Link>
+          <Link className="button button--primary" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>{studioProduct ? "View sample product" : "Explore the collection"} <StoreIcon name="arrow-right" size={16} /></Link>
         </div>
-        <div className="studio-feature__media circle-reveal">
+        <Link className="studio-feature__media studio-feature__media--sample" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>
+          {studioProduct?.images[0] && <Image src={studioProduct.images[0].src} alt={studioProduct.images[0].alt || studioProduct.title} fill sizes="(max-width: 900px) 100vw, 55vw" unoptimized />}
           <span>PRODUCT STUDIO</span>
-          <small>Product imagery will appear from the published catalog.</small>
-        </div>
+          <small>{studioProduct ? "Preview · " + studioProduct.title : "Product imagery will appear from the published catalogue."}</small>
+        </Link>
       </section>}
 
       {sections.show_journal !== false && <section className="container page-section journal-teaser">

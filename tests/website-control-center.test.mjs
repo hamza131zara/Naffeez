@@ -201,6 +201,12 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   }
   assert.ok(carousel.includes("onEnded={advanceToNext}"));
   assert.ok(carousel.includes("Choose a campaign"));
+  assert.ok(!carousel.includes("campaign-carousel__count"));
+  assert.ok(carousel.includes("textHighlights"));
+  assert.ok(carousel.includes("letterSpacing"));
+  assert.ok(manager.includes("letter_spacing_headline"));
+  assert.ok(manager.includes("text_highlights"));
+  assert.ok(manager.includes("hero_overlay_opacity"));
   assert.ok(!carousel.includes("Previous campaign"));
   assert.ok(!carousel.includes("Next campaign"));
   assert.ok(!carousel.includes("Pause campaign carousel"));
@@ -209,4 +215,11 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(css.includes("align-items: center;"));
   assert.ok(css.includes("justify-content: center;"));
   assert.ok(css.includes("object-fit: cover;"));
+  assert.ok(css.includes("product-carousel__track"));
+  assert.ok(css.includes("bottom: 20px"));
+  assert.ok(css.includes("quick-view__image-control"));
+  assert.ok(productCard.includes("quickViewIndex"));
+  assert.ok(!productCard.includes('aria-label="Toggle wishlist"'));
+  assert.ok(homepage.includes("category-tile__image"));
+  assert.ok(homepage.includes("ProductCarousel"));
 });;
