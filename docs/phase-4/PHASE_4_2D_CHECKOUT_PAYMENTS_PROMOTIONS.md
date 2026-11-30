@@ -1,6 +1,6 @@
 # Phase 4.2D — Customer Checkout, Payments and Promotions
 
-**Status:** Implementation on the feature branch; Staging acceptance and owner configuration pending.  
+**Status:** Deployed to Render Staging; CI and database hardening are verified. Browser acceptance, owner configuration and migration-ledger timestamp reconciliation remain pending.  
 **Branch:** `phase-4-2d-checkout-payments-promotions`  
 **Base:** Phase 4.2C merge commit `1fc02cb9476360872a7053d0b5bf64a3867c6585`.
 
@@ -68,7 +68,25 @@ Gift cards hold a PKR balance. The full random code is shown once when an admin 
 
 The Supabase `pg_cron` extension could not be enabled because the managed project reported dependent grants in its existing `cron` schema. No Cron job was created. The current implementation invokes expiry cleanup during catalogue browsing and checkout quote/order requests; it is not a guaranteed minute-by-minute background sweep while the store is idle. A scheduled worker remains a follow-up before treating expiry as fully autonomous.
 
-## 7. Required acceptance tests
+## 7. Deployment verification and migration-ledger reconciliation
+
+- Existing Render service `naffeez-staging` now tracks `phase-4-2d-checkout-payments-promotions`.
+- Successful Staging deployment: `dep-dc6vvok9v7es73f20tl0`, commit `23e7b7f6547d94b59347423d4385340a75642208`. Render build and service startup succeeded; Next.js reported Ready and includes the `/checkout` route.
+- GitHub Actions passed on that commit: TypeScript, ESLint, 99/99 unit tests and Next.js production build.
+- The three follow-on hardening SQL files were applied successfully to Supabase project `tglnolhzjapcbkzdwybe`. The migration tool recorded generated ledger versions `20261130231552`, `20261130231555` and `20261130231557`, using the same migration names as the source files.
+- The repository's corresponding source-file versions are `20261201000500`, `20261201001000` and `20261201002000`. Supabase compares migration timestamps, so the generated ledger entries and source filenames must be reconciled before a future `db push`. After linking the local repository to this project, run:
+
+```bash
+supabase migration repair 20261130231552 20261130231555 20261130231557 --status reverted
+supabase migration repair 20261201000500 20261201001000 20261201002000 --status applied
+supabase migration list
+```
+
+- Confirm the three source versions appear as applied and the three generated versions no longer appear before running `supabase db push`. This repair changes migration history only; it does not alter the SQL already applied.
+- Current runtime safety state is unchanged: Staging and Production checkout remain disabled; COD, Easypaisa and bank transfer remain inactive in both environments; there are no delivery zones or payment account/QR details. No production checkout test was run.
+- Browser-level Staging acceptance remains open. The public `/checkout` page intentionally displays “Checkout is being prepared” until owner configuration is completed. Render build logs prove startup, but do not substitute for a signed-in browser test.
+
+## 8. Required acceptance tests
 
 - Sign-in required; customer cannot use another customer's address/order.
 - Product and variant IDs, current price, active status and quantity validated server-side.
