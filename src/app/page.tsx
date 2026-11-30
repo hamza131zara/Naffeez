@@ -10,7 +10,7 @@ import { getPublishedJournalArticles } from "@/lib/journal/queries";
 import { HeroCampaignCarousel, type HeroCampaignSlide } from "@/components/hero-campaign-carousel";
 
 export default async function HomePage() {
-  const [catalog, campaign, sections, journalArticles, activeCategories] = await Promise.all([
+  const [catalog, campaign, sections, journalArticles, activeCategories, experienceContent] = await Promise.all([
     getPublishedProducts({ limit: 24 }),
     getPublishedStorefrontContent("homepage_campaign", {
       slides: [] as unknown[],
@@ -34,7 +34,14 @@ export default async function HomePage() {
       show_journal: true
     }),
     getPublishedJournalArticles(3),
-    getActiveCategories()
+    getActiveCategories(),
+    getPublishedStorefrontContent("homepage_experience", {
+      community_enabled: true,
+      offers_enabled: true,
+      spotlight_enabled: true,
+      editorial_enabled: true,
+      featured_product_slugs: [] as string[]
+    })
   ]);
 
   const categoryCards = LAUNCH_CATEGORIES.map((category) => {
@@ -43,6 +50,24 @@ export default async function HomePage() {
     return { ...category, image: sampleProduct?.images[0] ?? null };
   });
   const studioProduct = catalog.products.find((product) => product.images[0]);
+  const experience = experienceContent as Record<string, unknown>;
+  const experienceText = (key: string, fallback: string) => typeof experience[key] === "string" ? experience[key] as string : fallback;
+  const experienceFlag = (key: string, fallback: boolean) => typeof experience[key] === "boolean" ? experience[key] as boolean : fallback;
+  const experiencePath = (key: string, fallback: string) => {
+    const value = experienceText(key, fallback);
+    return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+  };
+  const featuredSlugs = Array.isArray(experience.featured_product_slugs)
+    ? experience.featured_product_slugs.filter((slug): slug is string => typeof slug === "string").slice(0, 3)
+    : [];
+  const configuredSpotlight = featuredSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product));
+  const spotlightProducts = (configuredSpotlight.length ? configuredSpotlight : catalog.products.slice(0, 3)).slice(0, 3);
+  const editorialLeftProduct = catalog.products.find((product) => product.slug === experienceText("editorial_left_product_slug", "")) ?? catalog.products[0];
+  const editorialRightProduct = catalog.products.find((product) => product.slug === experienceText("editorial_right_product_slug", "") && product.id !== editorialLeftProduct?.id)
+    ?? catalog.products.find((product) => product.id !== editorialLeftProduct?.id)
+    ?? editorialLeftProduct;
+  const communityVideoUrl = safePublicVideoUrl(experience.community_video_url);
+  const communityPosterUrl = safePublicHttpsUrl(experience.community_poster_url) ?? studioProduct?.images[0]?.src ?? null;
 
 
   const rawCampaignSlides = Array.isArray(campaign.slides) ? campaign.slides : [campaign];
@@ -170,6 +195,67 @@ export default async function HomePage() {
         )}
       </section>}
 
+      {experienceFlag("community_enabled", true) && <section className="container page-section homepage-community">
+        <div className="homepage-community__media">
+          {communityVideoUrl ? (
+            <video controls playsInline preload="metadata" poster={communityPosterUrl ?? undefined}>
+              <source src={communityVideoUrl} type={communityVideoUrl.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} />
+              Your browser does not support the Naffeez community video.
+            </video>
+          ) : communityPosterUrl ? (
+            <div className="homepage-community__poster">
+              <Image src={communityPosterUrl} alt="Naffeez community story preview" fill sizes="(max-width: 900px) 100vw, 50vw" unoptimized />
+              <span>ABOUT NAFFEEZ · VIDEO PREVIEW</span>
+              <small>Add a direct MP4/WebM with voice narration in Admin → Store Settings.</small>
+            </div>
+          ) : <div className="image-empty"><strong>NAFFEEZ</strong><small>Add a narrated brand film in Store Settings.</small></div>}
+        </div>
+        <div className="homepage-community__copy">
+          <p className="eyebrow">{experienceText("community_eyebrow", "MORE THAN FASHION")}</p>
+          <h2>{experienceText("community_title", "A wardrobe. A community. A point of view.")}</h2>
+          <p>{experienceText("community_body", "Naffeez brings together considered everyday menswear, personal style and the people who make every story their own.")}</p>
+          <Link className="text-link" href={experiencePath("community_cta_href", "/about")}>{experienceText("community_cta_label", "Discover our story")} ↗</Link>
+        </div>
+      </section>}
+
+      {experienceFlag("offers_enabled", true) && <section className="container page-section homepage-perks">
+        <div className="homepage-perks__heading">
+          <p className="eyebrow">THE NAFFEEZ EXPERIENCE</p>
+          <h2>Perks, just for you.</h2>
+          <p>Thoughtful extras and future offers, presented with clarity.</p>
+        </div>
+        <div className="homepage-perks__grid">
+          <article className="homepage-perk homepage-perk--voucher">
+            <span className="homepage-perk__eyebrow">NEXT-PURCHASE OFFER</span>
+            <h3>{experienceText("voucher_title", "A little something for your next edit")}</h3>
+            <p>{experienceText("voucher_description", "A preview of the kind of thank-you offer Naffeez may share with returning customers.")}</p>
+            {experienceText("voucher_code", "") && <span className="homepage-perk__code">{experienceText("voucher_code", "")}</span>}
+            <Link href={experiencePath("voucher_cta_href", "/shop")} className="homepage-perk__link">{experienceText("voucher_cta_label", "Explore the collection")} ↗</Link>
+            <small>Preview only · Voucher redemption is not connected to checkout.</small>
+          </article>
+          <article className="homepage-perk homepage-perk--gift">
+            <span className="homepage-perk__eyebrow">A THOUGHTFUL EXTRA</span>
+            <h3>{experienceText("gift_title", "A thoughtful extra")}</h3>
+            <p>{experienceText("gift_description", "Preview a complimentary-delivery or gift-with-purchase message. Confirm the actual benefit before publishing.")}</p>
+            <Link href={experiencePath("gift_cta_href", "/shop")} className="homepage-perk__link">{experienceText("gift_cta_label", "See what is new")} ↗</Link>
+            <small>Preview only · No gift or delivery benefit is currently applied.</small>
+          </article>
+        </div>
+      </section>}
+
+      {experienceFlag("spotlight_enabled", true) && spotlightProducts.length > 0 && <section className="container page-section homepage-spotlight">
+        <SectionHeading eyebrow={experienceText("spotlight_eyebrow", "THE NAFFEEZ EDIT")} title={experienceText("spotlight_title", "A closer look")} description="Selected pieces, without the noise." />
+        <div className="homepage-spotlight__grid">
+          {spotlightProducts.map((product) => <Link className="homepage-spotlight__card" href={"/products/" + product.slug} key={product.id}>
+            <div className="homepage-spotlight__image">
+              {product.images[0] && <Image src={product.images[0].src} alt={product.images[0].alt || product.title} fill sizes="(max-width: 767px) 100vw, 33vw" unoptimized />}
+              {product.slug.startsWith("sample-") && <span className="sample-content-badge">STAGING SAMPLE · NOT FOR SALE</span>}
+            </div>
+            <strong>{product.title}</strong>
+          </Link>)}
+        </div>
+      </section>}
+
       {sections.show_product_studio !== false && <section className="container studio-feature">
         <div className="studio-feature__copy">
           <p className="eyebrow">NAFFEEZ PRODUCT STUDIO</p>
@@ -182,6 +268,27 @@ export default async function HomePage() {
           <span>PRODUCT STUDIO</span>
           <small>{studioProduct ? "Preview · " + studioProduct.title : "Product imagery will appear from the published catalogue."}</small>
         </Link>
+      </section>}
+
+      {experienceFlag("editorial_enabled", true) && <section className="container homepage-editorial-strip" aria-label="Naffeez editorial highlights">
+        <Link className="homepage-editorial-strip__image" href={editorialLeftProduct ? "/products/" + editorialLeftProduct.slug : "/shop"}>
+          {editorialLeftProduct?.images[0] && <Image src={editorialLeftProduct.images[0].src} alt={editorialLeftProduct.images[0].alt || editorialLeftProduct.title} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />}
+        </Link>
+        <article className="homepage-editorial-strip__copy">
+          <p className="eyebrow">THE EVERYDAY EDIT</p>
+          <h3>{experienceText("editorial_left_title", "Made for the everyday")}</h3>
+          <p>{experienceText("editorial_left_body", "Versatile pieces, considered details and a comfortable fit for the rhythm of daily life.")}</p>
+          <Link href={editorialLeftProduct ? "/products/" + editorialLeftProduct.slug : "/shop"}>{experienceText("editorial_left_cta_label", "Explore the edit")} ↗</Link>
+        </article>
+        <Link className="homepage-editorial-strip__image" href={editorialRightProduct ? "/products/" + editorialRightProduct.slug : "/shop"}>
+          {editorialRightProduct?.images[0] && <Image src={editorialRightProduct.images[0].src} alt={editorialRightProduct.images[0].alt || editorialRightProduct.title} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />}
+        </Link>
+        <article className="homepage-editorial-strip__copy">
+          <p className="eyebrow">DETAILS THAT MATTER</p>
+          <h3>{experienceText("editorial_right_title", "Details worth noticing")}</h3>
+          <p>{experienceText("editorial_right_body", "Explore fabric, finish and the small design choices that make a piece your own.")}</p>
+          <Link href={editorialRightProduct ? "/products/" + editorialRightProduct.slug : "/shop"}>{experienceText("editorial_right_cta_label", "View the product")} ↗</Link>
+        </article>
       </section>}
 
       {sections.show_journal !== false && <section className="container page-section journal-teaser">
