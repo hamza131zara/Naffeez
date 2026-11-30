@@ -415,3 +415,8 @@ Phase 4.2C Operational Order Management implementation is complete and deployed 
 - No Production deployment was performed. The owner should complete the interactive Staging screen walkthrough before any Production release.
 
 **Next phase:** 4.2D — signed-in customer checkout, server-calculated quote, COD/QR payment selection, private receipt submission and admin payment review. Checkout remains blocked on confirmed delivery/payment settings and the stock reservation policy.
+
+
+## Phase 4.2D — Customer Checkout, Payments and Promotions (in progress)
+
+The D branch now contains the customer checkout, server quote/order workflow, COD and manual QR/bank payment review, private payment-proof handling, admin delivery/payment settings, voucher campaigns and stored-value gift cards. Checkout remains disabled in both environments until the owner configures actual delivery fees/coverage and real payment account/QR details and approves the reservation windows. See `docs/phase-4/PHASE_4_2D_CHECKOUT_PAYMENTS_PROMOTIONS.md`.
