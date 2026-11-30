@@ -1,4 +1,4 @@
-import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { saveCheckoutPaymentMethod, saveCheckoutSettings, saveDeliveryZone } from "./actions";
@@ -8,28 +8,38 @@ export const metadata = { title: "Checkout Settings" };
 export default async function AdminCheckoutSettingsPage({ searchParams }: {
   searchParams: Promise<{ error?: string; updated?: string }>;
 }) {
-  await requireAdminPermission("payments.settings");
+  const access = await requireAdminPermission("delivery.settings");
+  const canManagePayments = hasAdminPermission(access.role, "payments.settings");
   const environment = await getDeploymentEnvironment();
   const params = await searchParams;
   const admin = createSupabaseAdminClient();
 
-  const [{ data: settings }, { data: zones }, { data: methods }] = await Promise.all([
-    admin.from("checkout_settings").select("*")
-      .eq("deployment_environment", environment).maybeSingle(),
-    admin.from("delivery_zones").select("*")
-      .eq("deployment_environment", environment).order("city_name"),
-    admin.from("checkout_payment_methods").select("*")
-      .eq("deployment_environment", environment).order("sort_order")
-  ]);
+  const settingsQuery = canManagePayments
+    ? admin.from("checkout_settings").select("*")
+        .eq("deployment_environment", environment).maybeSingle()
+    : Promise.resolve({ data: null });
+  const zonesQuery = admin.from("delivery_zones").select("*")
+    .eq("deployment_environment", environment).order("city_name");
+  const methodsQuery = canManagePayments
+    ? admin.from("checkout_payment_methods").select("*")
+        .eq("deployment_environment", environment).order("sort_order")
+    : Promise.resolve({ data: [] });
 
-  const methodRows = await Promise.all((methods || []).map(async (method) => {
+  const [settingsResult, zonesResult, methodsResult] = await Promise.all([
+    settingsQuery, zonesQuery, methodsQuery
+  ]);
+  const settings = settingsResult.data;
+  const zones = zonesResult.data || [];
+  const methods = methodsResult.data || [];
+
+  const methodRows = canManagePayments ? await Promise.all(methods.map(async (method) => {
     let qrUrl: string | null = null;
     if (method.qr_storage_path) {
       const { data } = await admin.storage.from("payment-qr").createSignedUrl(method.qr_storage_path, 60 * 10);
       qrUrl = data?.signedUrl || null;
     }
     return { ...method, qrUrl };
-  }));
+  })) : [];
 
   return <div className="admin-content">
     <header className="admin-page-heading">
@@ -38,9 +48,11 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         <h1>Checkout settings</h1>
         <p>Configure delivery coverage, actual delivery charges and payment instructions for {environment}.</p>
       </div>
-      <span className={"admin-status-pill " + (settings?.checkout_enabled ? "is-published" : "")}>
-        {settings?.checkout_enabled ? "Checkout enabled" : "Checkout disabled"}
-      </span>
+      {canManagePayments
+        ? <span className={"admin-status-pill " + (settings?.checkout_enabled ? "is-published" : "")}>
+            {settings?.checkout_enabled ? "Checkout enabled" : "Checkout disabled"}
+          </span>
+        : <span className="admin-status-pill">Delivery manager</span>}
     </header>
 
     {params.error && <p className="auth-message auth-message--error" role="alert">
@@ -48,7 +60,7 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
     </p>}
     {params.updated && <p className="auth-message auth-message--success" role="status">Checkout settings updated.</p>}
 
-    <section className="admin-settings-panel">
+    {canManagePayments && <section className="admin-settings-panel">
       <div className="admin-panel-heading">
         <div>
           <p className="eyebrow">CHECKOUT CONTROL</p>
@@ -81,7 +93,7 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         </p>
         <button className="button button--primary" type="submit">Save checkout controls</button>
       </form>
-    </section>
+    </section>}
 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading">
@@ -131,7 +143,7 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
       </form>
     </section>
 
-    <section className="admin-settings-panel">
+    {canManagePayments && <section className="admin-settings-panel">
       <div className="admin-panel-heading">
         <div>
           <p className="eyebrow">PAYMENT METHODS</p>
@@ -164,10 +176,10 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         </label>}
         <button className="button button--secondary" type="submit">Save {method.display_name}</button>
       </form>)}
-    </section>
-    <p className="form-note">
+    </section>}
+    {canManagePayments && <p className="form-note">
       Easypaisa and bank transfer are manual payments: customers transfer funds and submit a receipt; authorized staff verify or reject it.
       This phase does not connect a paid gateway or automate bank verification.
-    </p>
+    </p>}
   </div>;
 }
