@@ -1,5 +1,6 @@
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { AdminHeroCampaignManager, type HeroCampaignDraft } from "@/components/admin-hero-campaign-manager";
+import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -182,6 +183,8 @@ export default async function StoreSettingsPage({ searchParams }: {
   const campaign = content.homepage_campaign?.value_json;
   const heroCampaigns = getCampaignDrafts(campaign);
   const sections = content.homepage_sections?.value_json;
+  const sizeGuideSetting = content.category_size_guides?.value_json;
+  const sizeGuides = value(sizeGuideSetting, "guides", {}) as Record<string, Record<string, unknown>>;
   const socialSetting = content.social_links?.value_json;
   const socialLinks = Array.isArray(socialSetting?.links) ? socialSetting.links as Array<Record<string, unknown>> : [];
   const socialFor = (platform: string) => socialLinks.find((link) => link.platform === platform);
@@ -249,6 +252,34 @@ export default async function StoreSettingsPage({ searchParams }: {
           <input type="checkbox" name={String(key)} defaultChecked={value(sections, String(key), fallback) as boolean} /> {String(label)}
         </label>)}
         <button className="button button--primary" type="submit">Save homepage sections</button>
+      </form>
+    </section>
+
+    <section className="admin-settings-panel admin-size-guide-manager">
+      <div className="admin-panel-heading">
+        <div><p className="eyebrow">PRODUCT CATALOGUE</p><h2>Category size guides</h2>
+          <p>Save one chart per category. Every product assigned to that category will use the same guide, regardless of the selected colour.</p></div>
+        <span className="admin-status-pill">Category-wide</span>
+      </div>
+      <form action={saveCategorySizeGuides} className="admin-campaign-form">
+        {LAUNCH_CATEGORIES.map((category) => {
+          const guide = sizeGuides[category.slug] || {};
+          return <section className="admin-settings-panel admin-size-guide-card" key={category.slug}>
+            <div className="admin-panel-heading">
+              <div><p className="eyebrow">{category.group.toUpperCase()}</p><h3>{category.label}</h3>
+                <p>One chart is shared by all products in this category.</p></div>
+              <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_enabled"} defaultChecked={guide.enabled !== false} /> Enable size guide</label>
+            </div>
+            <div className="admin-form-grid">
+              <TextField label="Customer-facing chart title" name={"guide_" + category.slug + "_title"} defaultValue={String(guide.title ?? (category.label + " Size Guide"))} />
+              <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_sample"} defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>
+              <TextArea label="Size chart (first line = column headings; use | between cells)" name={"guide_" + category.slug + "_chart"} rows={6} maxLength={6000} defaultValue={String(guide.chart ?? "")} help="Example: Size | Chest (in) | Body length (in), followed by one row per size." />
+              <TextArea label="Customer note" name={"guide_" + category.slug + "_note"} rows={2} maxLength={500} defaultValue={String(guide.note ?? "")} />
+            </div>
+          </section>;
+        })}
+        <p className="form-note">Size charts are saved separately for the current environment. Staging values do not affect Production.</p>
+        <button className="button button--primary" type="submit">Save category size guides</button>
       </form>
     </section>
 

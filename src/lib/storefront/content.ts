@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import type { Json } from "@/lib/supabase/database.types";
 
-export type StorefrontContentKey = "announcement" | "homepage_campaign" | "social_links" | "homepage_sections";
+export type StorefrontContentKey = "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides";
 
 export async function getPublishedStorefrontContent<T extends Record<string, unknown>>(
   key: StorefrontContentKey,

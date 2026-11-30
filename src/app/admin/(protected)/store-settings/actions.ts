@@ -7,6 +7,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 
 const optionalHttpsUrl = z.string().trim().max(2048).refine((value) => {
   if (!value) return true;
@@ -33,7 +34,7 @@ function checkbox(formData: FormData, key: string) {
 
 async function savePublicContent(
   actorId: string,
-  key: "announcement" | "homepage_campaign" | "social_links" | "homepage_sections",
+  key: "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides",
   value: Record<string, unknown>,
   published: boolean
 ) {
@@ -180,6 +181,37 @@ export async function saveHomepageCampaign(formData: FormData) {
     redirect("/admin/store-settings?error=save");
   }
   redirect("/admin/store-settings?updated=campaign");
+}
+
+export async function saveCategorySizeGuides(formData: FormData) {
+  const { user } = await requireAdminPermission("storefront.manage");
+  const rows = LAUNCH_CATEGORIES.map((category) => ({
+    slug: category.slug,
+    enabled: checkbox(formData, "guide_" + category.slug + "_enabled"),
+    title: text(formData, "guide_" + category.slug + "_title"),
+    note: text(formData, "guide_" + category.slug + "_note"),
+    chart: String(formData.get("guide_" + category.slug + "_chart") ?? "").trim(),
+    is_sample: checkbox(formData, "guide_" + category.slug + "_sample")
+  }));
+  const schema = z.array(z.object({
+    slug: z.string().regex(/^[a-z0-9-]+$/),
+    enabled: z.boolean(),
+    title: z.string().trim().min(2).max(120),
+    note: z.string().max(500),
+    chart: z.string().max(6000),
+    is_sample: z.boolean()
+  })).length(LAUNCH_CATEGORIES.length);
+  const parsed = schema.safeParse(rows);
+  if (!parsed.success || parsed.data.some((guide) => guide.enabled && guide.chart.split(/\\r?\\n/).filter((line) => line.trim()).length < 2)) {
+    redirect("/admin/store-settings?error=size-guide");
+  }
+  const guides = Object.fromEntries(parsed.data.map(({ slug, ...guide }) => [slug, guide]));
+  try {
+    await savePublicContent(user.id, "category_size_guides", { guides }, true);
+  } catch {
+    redirect("/admin/store-settings?error=save");
+  }
+  redirect("/admin/store-settings?updated=size-guides");
 }
 
 export async function saveSocialLinks(formData: FormData) {
