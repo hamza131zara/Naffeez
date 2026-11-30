@@ -32,6 +32,7 @@ type RawProduct = {
   title: string;
   description: string | null;
   base_price_minor: number;
+  compare_at_price_minor: number | null;
   category_id: string | null;
   material: string | null;
   fit: string | null;
@@ -116,6 +117,7 @@ async function mapProduct(
     title: row.title,
     description: row.description,
     basePriceMinor: row.base_price_minor,
+    compareAtPriceMinor: row.compare_at_price_minor,
     categoryId: row.category_id,
     material: row.material,
     fit: row.fit,
@@ -126,7 +128,7 @@ async function mapProduct(
 }
 
 const PRODUCT_SELECT = `
-  id, slug, title, description, base_price_minor, category_id, material, fit, season,
+  id, slug, title, description, base_price_minor, compare_at_price_minor, category_id, material, fit, season,
   product_media(id, storage_path, alt_text, sort_order, media_role, variant_id, zoom_storage_path, detail_label),
   product_variants(
     id, sku, size_label, color_name, color_code, price_override_minor, is_active,
