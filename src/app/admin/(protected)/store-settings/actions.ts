@@ -277,6 +277,8 @@ export async function saveCategorySizeGuides(formData: FormData) {
     title: text(formData, "guide_" + category.slug + "_title"),
     note: text(formData, "guide_" + category.slug + "_note"),
     chart: String(formData.get("guide_" + category.slug + "_chart") ?? "").trim(),
+    diagram_url: text(formData, "guide_" + category.slug + "_diagram_url"),
+    measurement_guide: text(formData, "guide_" + category.slug + "_measurement_guide"),
     is_sample: checkbox(formData, "guide_" + category.slug + "_sample")
   }));
   const schema = z.array(z.object({
@@ -285,6 +287,8 @@ export async function saveCategorySizeGuides(formData: FormData) {
     title: z.string().trim().min(2).max(120),
     note: z.string().max(500),
     chart: z.string().max(6000),
+    diagram_url: optionalHttpsUrl,
+    measurement_guide: z.string().max(2000),
     is_sample: z.boolean()
   })).length(LAUNCH_CATEGORIES.length);
   const parsed = schema.safeParse(rows);

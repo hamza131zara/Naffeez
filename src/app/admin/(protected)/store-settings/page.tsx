@@ -347,6 +347,8 @@ export default async function StoreSettingsPage({ searchParams }: {
               <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_sample"} defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>
               <TextArea label="Size chart (first line = column headings; use | between cells)" name={"guide_" + category.slug + "_chart"} rows={6} maxLength={6000} defaultValue={String(guide.chart ?? "")} help="Example: Size | Chest (in) | Body length (in), followed by one row per size." />
               <TextArea label="Customer note" name={"guide_" + category.slug + "_note"} rows={2} maxLength={500} defaultValue={String(guide.note ?? "")} />
+              <TextField label="Measurement diagram image URL (optional)" name={"guide_" + category.slug + "_diagram_url"} type="url" defaultValue={String(guide.diagram_url ?? "")} help="Optional image showing garment measurement points. Leave empty to use the built-in reference illustration." />
+              <TextArea label="Measurement instructions (one line per point)" name={"guide_" + category.slug + "_measurement_guide"} rows={3} maxLength={2000} defaultValue={String(guide.measurement_guide ?? "")} help="Example: Chest — measure straight across from underarm to underarm." />
             </div>
           </section>;
         })}

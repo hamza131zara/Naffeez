@@ -36,7 +36,9 @@ export default async function ProductStudioPage({ params }: { params: Params }) 
     title: typeof guideRecord.title === "string" ? guideRecord.title : (category?.name ?? "Product") + " Size Guide",
     note: typeof guideRecord.note === "string" ? guideRecord.note : "",
     chart: typeof guideRecord.chart === "string" ? guideRecord.chart : "",
-    isSample: guideRecord.is_sample === true
+    isSample: guideRecord.is_sample === true,
+    diagramUrl: typeof guideRecord.diagram_url === "string" ? guideRecord.diagram_url : "",
+    measurementGuide: typeof guideRecord.measurement_guide === "string" ? guideRecord.measurement_guide : ""
   } : null;
 
   return (
