@@ -95,7 +95,7 @@ export async function saveCheckoutSettings(formData: FormData) {
 }
 
 export async function saveDeliveryZone(formData: FormData) {
-  const { user } = await requireAdminPermission("payments.settings");
+  const { user } = await requireAdminPermission("delivery.settings");
   const environment = await getDeploymentEnvironment();
   const id = field(formData, "zone_id");
   const zoneName = field(formData, "zone_name");
