@@ -29,7 +29,6 @@ const promotionActions = read("src/app/admin/(protected)/promotions/actions.ts")
 const paymentReviewPage = read("src/app/admin/(protected)/payments/page.tsx");
 const permissionMap = read("src/lib/supabase/permissions.ts");
 const adminNavigation = read("src/components/admin-shell.tsx");
-const adminNavigation = read("src/components/admin-shell.tsx");
 const catalogQueries = read("src/lib/catalog/queries.ts");
 const databaseTypes = read("src/lib/supabase/database.types.ts");
 
