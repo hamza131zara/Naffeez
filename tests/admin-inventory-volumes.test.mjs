@@ -96,9 +96,10 @@ test("legacy inventory can be adjusted before its first FIFO reservation", () =>
   assert.match(adjustmentMigration, /Purchase-volume available stock exceeds the inventory control total/);
 });
 
-test("CI covers Phase 4.2E branch pushes and its stacked pull request base", () => {
-  assert.match(workflow, /pull_request:[\s\S]*branches: \[main, phase-4-2d-checkout-payments-promotions\]/);
+test("CI covers Phase 4.2E and Phase 4.2F staging pull request bases and branch pushes", () => {
+  assert.match(workflow, /pull_request:[\s\S]*phase-4-2d-checkout-payments-promotions[\s\S]*phase-4-2e-admin-inventory-media/);
   assert.match(workflow, /phase-4-2e-\*/);
+  assert.match(workflow, /phase-4-2f-\*/);
 });
 
 test("product gallery accepts image and video uploads with server-side signature and size validation", () => {
