@@ -4,6 +4,7 @@ import {
   detectMediaFile,
   googleDriveConfirmationUrl,
   googleDriveDownloadUrl,
+  isProviderPage,
   respondToPinnedLookup,
   resolveProviderPageMediaUrl
 } from "../src/lib/media/import.ts";
@@ -31,6 +32,21 @@ test("returns the standard Node dns.lookup callback shape when all is not reques
   });
   assert.equal(result, "8.8.8.8");
   assert.equal(family, 4);
+});
+
+test("treats Pixabay download endpoints as direct media URLs, not provider pages", () => {
+  assert.equal(
+    isProviderPage(new URL("https://pixabay.com/images/download/u_p7mp6qzbbr-man-10597228_1920.jpg")),
+    null
+  );
+  assert.equal(
+    isProviderPage(new URL("https://pixabay.com/videos/download/example-12345.mp4")),
+    null
+  );
+});
+
+test("continues to recognize Pixabay photo pages as provider pages", () => {
+  assert.equal(isProviderPage(new URL("https://pixabay.com/photos/example-12345/")), "pixabay");
 });
 
 test("recognizes the supported image signatures", () => {
