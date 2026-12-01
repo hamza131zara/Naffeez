@@ -174,7 +174,16 @@ async function requestHttps(url: URL, maxBytes: number, extraHeaders: RequestHea
       }
       if (status < 200 || status >= 300) {
         response.resume();
-        finish(() => reject(new Error("The public media URL could not be downloaded. Check its sharing permissions.")));
+        const message = status === 401 || status === 403
+          ? (isGoogleDriveDownloadHost(url.hostname)
+            ? "Google Drive denied this download. Set General access to Anyone with the link and permission to Viewer."
+            : "The media host denied this download (HTTP " + String(status) + "). Use a publicly downloadable file URL.")
+          : status === 404
+            ? "The media file was not found (HTTP 404). Check that the link points to an existing file."
+            : status === 429
+              ? "The media host is temporarily rate-limiting downloads (HTTP 429). Try again later or use a direct CDN file URL."
+              : "The media host returned HTTP " + String(status) + " and did not provide the file.";
+        finish(() => reject(new Error(message)));
         return;
       }
 
@@ -377,8 +386,17 @@ async function getGoogleDriveResponse(start: URL, maxBytes: number): Promise<{ u
   throw new Error(lastMessage);
 }
 
-function isProviderPage(url: URL): "pixabay" | "pexels" | null {
+export function isProviderPage(url: URL): "pixabay" | "pexels" | null {
   const host = url.hostname.toLowerCase();
+
+  // Pixabay's /images/download/ and /videos/download/ endpoints are file
+  // download routes, not content pages. Let the normal HTTPS downloader
+  // follow their redirects and validate the returned media signature.
+  if ((host === "pixabay.com" || host === "www.pixabay.com")
+    && /^\/(?:images|videos)\/download(?:\/|$)/i.test(url.pathname)) {
+    return null;
+  }
+
   if (host === "pixabay.com" || host === "www.pixabay.com") return "pixabay";
   if (host === "pexels.com" || host === "www.pexels.com") return "pexels";
   return null;
