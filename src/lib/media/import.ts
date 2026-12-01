@@ -18,7 +18,7 @@ const IMAGE_LIMIT_BYTES = 8 * 1024 * 1024;
 const VIDEO_LIMIT_BYTES = 25 * 1024 * 1024;
 const PAGE_LIMIT_BYTES = 2 * 1024 * 1024;
 const MAX_REDIRECTS = 5;
-const REQUEST_TIMEOUT_MS = 25_000;
+const REQUEST_TIMEOUT_MS = 60_000;
 
 type DetectedMedia = Pick<ImportedMedia, "mediaType" | "mimeType" | "extension">;
 
@@ -79,15 +79,26 @@ async function resolvePublicIpv4(hostname: string): Promise<string> {
   return publicAddress.address;
 }
 
+type HttpCookie = { value: string; host: string };
 type HttpResult = {
   status: number;
   location: string | null;
   contentType: string;
   contentLength: number | null;
   body: Buffer;
+  cookies: HttpCookie[];
 };
 
-async function requestHttps(url: URL, maxBytes: number): Promise<HttpResult> {
+type RequestHeaders = Record<string, string>;
+
+function isGoogleDriveDownloadHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === "drive.google.com"
+    || host === "drive.usercontent.google.com"
+    || host.endsWith(".googleusercontent.com");
+}
+
+async function requestHttps(url: URL, maxBytes: number, extraHeaders: RequestHeaders = {}): Promise<HttpResult> {
   if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) {
     throw new Error("Only public HTTPS media URLs on the standard port are supported.");
   }
@@ -109,7 +120,8 @@ async function requestHttps(url: URL, maxBytes: number): Promise<HttpResult> {
       headers: {
         accept: "image/avif,image/webp,image/*,video/mp4,video/webm,*/*;q=0.5",
         "accept-encoding": "identity",
-        "user-agent": "NaffeezMediaImporter/1.0"
+        "user-agent": "NaffeezMediaImporter/1.0",
+        ...extraHeaders
       },
       lookup: ((_hostname: string, _options: unknown, callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void) => {
         callback(null, address, 4);
@@ -122,10 +134,11 @@ async function requestHttps(url: URL, maxBytes: number): Promise<HttpResult> {
       const contentType = String(response.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase();
       const rawLength = Number(response.headers["content-length"] ?? 0);
       const contentLength = Number.isFinite(rawLength) && rawLength > 0 ? rawLength : null;
+      const cookies = (response.headers["set-cookie"] ?? []).map((value) => ({ value, host: url.hostname.toLowerCase() }));
 
       if ([301, 302, 303, 307, 308].includes(status)) {
         response.resume();
-        finish(() => resolve({ status, location, contentType, contentLength, body: Buffer.alloc(0) }));
+        finish(() => resolve({ status, location, contentType, contentLength, body: Buffer.alloc(0), cookies }));
         return;
       }
       if (contentLength !== null && contentLength > maxBytes) {
@@ -153,7 +166,7 @@ async function requestHttps(url: URL, maxBytes: number): Promise<HttpResult> {
         chunks.push(part);
       });
       response.on("end", () => {
-        finish(() => resolve({ status, location: null, contentType, contentLength, body: Buffer.concat(chunks) }));
+        finish(() => resolve({ status, location: null, contentType, contentLength, body: Buffer.concat(chunks), cookies }));
       });
       response.on("error", (error) => finish(() => reject(error)));
     });
@@ -164,14 +177,29 @@ async function requestHttps(url: URL, maxBytes: number): Promise<HttpResult> {
   });
 }
 
-async function getHttpsResponse(start: URL, maxBytes: number): Promise<{ url: URL; response: HttpResult }> {
+async function getHttpsResponse(
+  start: URL,
+  maxBytes: number,
+  requestHeaders: RequestHeaders = {}
+): Promise<{ url: URL; response: HttpResult; cookies: HttpCookie[] }> {
   let current = start;
+  let headers = { ...requestHeaders };
+  const cookies: HttpCookie[] = [];
   for (let attempt = 0; attempt <= MAX_REDIRECTS; attempt += 1) {
-    const response = await requestHttps(current, maxBytes);
-    if (![301, 302, 303, 307, 308].includes(response.status)) return { url: current, response };
+    const response = await requestHttps(current, maxBytes, headers);
+    cookies.push(...response.cookies);
+    if (![301, 302, 303, 307, 308].includes(response.status)) {
+      return { url: current, response, cookies };
+    }
     if (!response.location) throw new Error("The media host returned an incomplete redirect.");
-    current = new URL(response.location, current);
-    if (current.protocol !== "https:") throw new Error("Media redirects must remain on HTTPS.");
+    const next = new URL(response.location, current);
+    if (next.protocol !== "https:") throw new Error("Media redirects must remain on HTTPS.");
+    // Never forward Google confirmation cookies to a non-Google redirect target.
+    if (headers.cookie && (!isGoogleDriveDownloadHost(current.hostname) || !isGoogleDriveDownloadHost(next.hostname))) {
+      const { cookie: _cookie, ...safeHeaders } = headers;
+      headers = safeHeaders;
+    }
+    current = next;
   }
   throw new Error("The media URL redirected too many times.");
 }
@@ -180,16 +208,145 @@ export function googleDriveDownloadUrl(rawUrl: string): URL | null {
   try {
     const url = new URL(rawUrl);
     if (url.protocol !== "https:" || url.hostname.toLowerCase() !== "drive.google.com" || (url.port && url.port !== "443")) return null;
-    const match = url.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]{10,})(?:\/|$)/);
-    const id = match?.[1] ?? url.searchParams.get("id");
+
+    // Support the common Drive share URL forms: /file/d/ID/view, /open?id=ID and /uc?id=ID.
+    if (/^\/drive\/folders\//.test(url.pathname)) return null;
+    const pathMatch = url.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]{10,})(?:\/|$)/);
+    const id = pathMatch?.[1] ?? url.searchParams.get("id");
     if (!id || !/^[A-Za-z0-9_-]{10,}$/.test(id)) return null;
-    const direct = new URL("https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id));
+
+    const direct = new URL("https://drive.google.com/uc");
+    direct.searchParams.set("export", "download");
+    direct.searchParams.set("id", id);
     const resourceKey = url.searchParams.get("resourcekey");
     if (resourceKey) direct.searchParams.set("resourcekey", resourceKey);
     return direct;
   } catch {
     return null;
   }
+}
+
+function readHtmlAttribute(attributes: string, name: string): string | null {
+  const match = attributes.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(?:\\"([^\\"]*)\\"|'([^']*)'|([^\\s>]+))", "i"));
+  const value = match?.[1] ?? match?.[2] ?? match?.[3];
+  return value === undefined ? null : decodeHtml(value);
+}
+
+/** Resolve Google's large-file confirmation page into its actual download request. */
+export function googleDriveConfirmationUrl(html: string, pageUrl: string): URL | null {
+  let page: URL;
+  try { page = new URL(pageUrl); } catch { return null; }
+  if (!isGoogleDriveDownloadHost(page.hostname)) return null;
+
+  for (const form of html.matchAll(/<form\\b([^>]*)>([\\s\\S]*?)<\\/form>/gi)) {
+    const attributes = form[1] ?? "";
+    const body = form[2] ?? "";
+    const actionValue = readHtmlAttribute(attributes, "action");
+    if (!actionValue) continue;
+    const identity = [
+      readHtmlAttribute(attributes, "id") ?? "",
+      readHtmlAttribute(attributes, "name") ?? "",
+      readHtmlAttribute(attributes, "class") ?? "",
+      actionValue
+    ].join(" ");
+    const hasConfirmInput = /name\\s*=\\s*["']confirm["']/i.test(body);
+    if (!/download/i.test(identity) && !hasConfirmInput) continue;
+
+    let target: URL;
+    try { target = new URL(actionValue, page); } catch { continue; }
+    if (target.protocol !== "https:" || !isGoogleDriveDownloadHost(target.hostname)) continue;
+
+    for (const input of body.matchAll(/<input\\b([^>]*)>/gi)) {
+      const inputAttributes = input[1] ?? "";
+      const name = readHtmlAttribute(inputAttributes, "name");
+      const value = readHtmlAttribute(inputAttributes, "value");
+      if (name && value !== null) target.searchParams.set(name, value);
+    }
+    const originalId = page.searchParams.get("id");
+    if (!target.searchParams.has("id") && originalId) target.searchParams.set("id", originalId);
+    const resourceKey = page.searchParams.get("resourcekey");
+    if (!target.searchParams.has("resourcekey") && resourceKey) target.searchParams.set("resourcekey", resourceKey);
+    if (!target.searchParams.has("export")) target.searchParams.set("export", "download");
+    if (!target.searchParams.has("confirm")) target.searchParams.set("confirm", "t");
+    return target;
+  }
+
+  for (const anchor of html.matchAll(/<a\\b([^>]*)>/gi)) {
+    const href = readHtmlAttribute(anchor[1] ?? "", "href");
+    if (!href) continue;
+    let target: URL;
+    try { target = new URL(href, page); } catch { continue; }
+    if (target.protocol === "https:"
+      && isGoogleDriveDownloadHost(target.hostname)
+      && (target.searchParams.has("confirm") || target.searchParams.get("export") === "download")) return target;
+  }
+  return null;
+}
+
+function googleCookieHeader(cookies: HttpCookie[], targetHost: string): string | null {
+  const pairs = new Map<string, string>();
+  for (const cookie of cookies) {
+    const pair = cookie.value.split(";", 1)[0]?.trim();
+    if (!pair || !pair.includes("=")) continue;
+    const domainMatch = cookie.value.match(/;\\s*domain=([^;]+)/i);
+    const domain = domainMatch?.[1]?.trim().replace(/^\\./, "").toLowerCase();
+    const host = targetHost.toLowerCase();
+    const applies = domain
+      ? host === domain || host.endsWith("." + domain)
+      : host === cookie.host.toLowerCase();
+    if (applies) pairs.set(pair.split("=", 1)[0], pair);
+  }
+  return pairs.size ? [...pairs.values()].join("; ") : null;
+}
+
+function googleDriveFailureMessage(html: string): string {
+  const normalized = html.toLowerCase();
+  if (/download quota|quota exceeded|too many users have viewed|too many users have downloaded/.test(normalized)) {
+    return "Google Drive reports that this file has reached its download limit. Wait for the limit to reset or use another public file link.";
+  }
+  if (/you need access|request access|sign in to continue|accounts\\.google\\.com|access denied/.test(normalized)) {
+    return "Google Drive did not allow public download. Set General access to Anyone with the link and permission to Viewer, then try again.";
+  }
+  return "Google Drive returned a webpage instead of the media file. Check that the file is public, downloadable, and not blocked by a download limit.";
+}
+
+async function getGoogleDriveResponse(start: URL, maxBytes: number): Promise<{ url: URL; response: HttpResult }> {
+  const fileId = start.searchParams.get("id");
+  const resourceKey = start.searchParams.get("resourcekey");
+  const candidates = [start];
+  if (fileId) {
+    const modern = new URL("https://drive.usercontent.google.com/download");
+    modern.searchParams.set("id", fileId);
+    modern.searchParams.set("export", "download");
+    modern.searchParams.set("confirm", "t");
+    if (resourceKey) modern.searchParams.set("resourcekey", resourceKey);
+    candidates.push(modern);
+  }
+
+  let lastMessage = "Google Drive could not provide this file as a direct download.";
+  for (const candidate of candidates) {
+    try {
+      let result = await getHttpsResponse(candidate, maxBytes);
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        if (detectMediaFile(result.response.body)) return { url: result.url, response: result.response };
+        const confirmation = googleDriveConfirmationUrl(result.response.body.toString("utf8"), result.url.toString());
+        if (!confirmation) {
+          lastMessage = googleDriveFailureMessage(result.response.body.toString("utf8"));
+          break;
+        }
+        const cookie = googleCookieHeader(result.cookies, confirmation.hostname);
+        result = await getHttpsResponse(confirmation, maxBytes, {
+          referer: result.url.toString(),
+          ...(cookie ? { cookie } : {})
+        });
+      }
+      if (detectMediaFile(result.response.body)) return { url: result.url, response: result.response };
+      lastMessage = googleDriveFailureMessage(result.response.body.toString("utf8"));
+    } catch (error) {
+      lastMessage = error instanceof Error ? error.message : lastMessage;
+    }
+  }
+  throw new Error(lastMessage);
 }
 
 function isProviderPage(url: URL): "pixabay" | "pexels" | null {
@@ -295,7 +452,10 @@ export async function importPublicMediaUrl(rawUrl: string, expected?: MediaKind)
   if (target.hostname.toLowerCase() === "drive.google.com" && !drive) {
     throw new Error("Use an individual Google Drive file-sharing link, not a Drive folder link.");
   }
-  const downloaded = await getHttpsResponse(target, expected === "video" ? VIDEO_LIMIT_BYTES : expected === "image" ? IMAGE_LIMIT_BYTES : VIDEO_LIMIT_BYTES);
+  const maxBytes = expected === "video" ? VIDEO_LIMIT_BYTES : expected === "image" ? IMAGE_LIMIT_BYTES : VIDEO_LIMIT_BYTES;
+  const downloaded = drive
+    ? await getGoogleDriveResponse(target, maxBytes)
+    : await getHttpsResponse(target, maxBytes);
   const detected = detectMediaFile(downloaded.response.body);
   if (!detected) throw new Error("The link did not return a supported JPEG, PNG, WebP, AVIF, MP4 or WebM file.");
   if (expected && detected.mediaType !== expected) throw new Error("The linked file type does not match the selected media field.");
