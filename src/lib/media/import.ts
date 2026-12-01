@@ -238,7 +238,7 @@ export function googleDriveConfirmationUrl(html: string, pageUrl: string): URL |
   try { page = new URL(pageUrl); } catch { return null; }
   if (!isGoogleDriveDownloadHost(page.hostname)) return null;
 
-  for (const form of html.matchAll(/<form\\b([^>]*)>([\\s\\S]*?)<\\/form>/gi)) {
+  for (const form of html.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
     const attributes = form[1] ?? "";
     const body = form[2] ?? "";
     const actionValue = readHtmlAttribute(attributes, "action");
@@ -256,7 +256,7 @@ export function googleDriveConfirmationUrl(html: string, pageUrl: string): URL |
     try { target = new URL(actionValue, page); } catch { continue; }
     if (target.protocol !== "https:" || !isGoogleDriveDownloadHost(target.hostname)) continue;
 
-    for (const input of body.matchAll(/<input\\b([^>]*)>/gi)) {
+    for (const input of body.matchAll(/<input\b([^>]*)>/gi)) {
       const inputAttributes = input[1] ?? "";
       const name = readHtmlAttribute(inputAttributes, "name");
       const value = readHtmlAttribute(inputAttributes, "value");
@@ -271,7 +271,7 @@ export function googleDriveConfirmationUrl(html: string, pageUrl: string): URL |
     return target;
   }
 
-  for (const anchor of html.matchAll(/<a\\b([^>]*)>/gi)) {
+  for (const anchor of html.matchAll(/<a\b([^>]*)>/gi)) {
     const href = readHtmlAttribute(anchor[1] ?? "", "href");
     if (!href) continue;
     let target: URL;
@@ -288,8 +288,8 @@ function googleCookieHeader(cookies: HttpCookie[], targetHost: string): string |
   for (const cookie of cookies) {
     const pair = cookie.value.split(";", 1)[0]?.trim();
     if (!pair || !pair.includes("=")) continue;
-    const domainMatch = cookie.value.match(/;\\s*domain=([^;]+)/i);
-    const domain = domainMatch?.[1]?.trim().replace(/^\\./, "").toLowerCase();
+    const domainMatch = cookie.value.match(/;\s*domain=([^;]+)/i);
+    const domain = domainMatch?.[1]?.trim().replace(/^\./, "").toLowerCase();
     const host = targetHost.toLowerCase();
     const applies = domain
       ? host === domain || host.endsWith("." + domain)
@@ -304,7 +304,7 @@ function googleDriveFailureMessage(html: string): string {
   if (/download quota|quota exceeded|too many users have viewed|too many users have downloaded/.test(normalized)) {
     return "Google Drive reports that this file has reached its download limit. Wait for the limit to reset or use another public file link.";
   }
-  if (/you need access|request access|sign in to continue|accounts\\.google\\.com|access denied/.test(normalized)) {
+  if (/you need access|request access|sign in to continue|accounts\.google\.com|access denied/.test(normalized)) {
     return "Google Drive did not allow public download. Set General access to Anyone with the link and permission to Viewer, then try again.";
   }
   return "Google Drive returned a webpage instead of the media file. Check that the file is public, downloadable, and not blocked by a download limit.";
