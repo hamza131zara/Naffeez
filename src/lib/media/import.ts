@@ -196,7 +196,8 @@ async function getHttpsResponse(
     if (next.protocol !== "https:") throw new Error("Media redirects must remain on HTTPS.");
     // Never forward Google confirmation cookies to a non-Google redirect target.
     if (headers.cookie && (!isGoogleDriveDownloadHost(current.hostname) || !isGoogleDriveDownloadHost(next.hostname))) {
-      const { cookie: _cookie, ...safeHeaders } = headers;
+      const safeHeaders = { ...headers };
+      delete safeHeaders.cookie;
       headers = safeHeaders;
     }
     current = next;
