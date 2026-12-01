@@ -35,6 +35,10 @@ Volume cost is stored in paisa. New online checkout reservations and catalog-bac
 
 Manual custom order lines without a catalog variant do not affect tracked inventory.
 
+## Stock adjustments and legacy balances
+
+The existing absolute-quantity stock adjustment screen remains compatible with historical stock that has not yet been assigned to a purchase volume. Before a reduction, untracked available quantity is adopted into an explicitly uncosted opening lot, then the reduction is applied FIFO as a write-off. If the existing volume ledger is already greater than the inventory control total, the adjustment fails safely instead of creating a negative or inconsistent balance.
+
 ## Reporting definitions and limitations
 
 - Gross merchandise sales: dispatched/delivered catalog sales before product voucher discounts.
@@ -54,12 +58,14 @@ The sidebar groups Orders, Products, Inventory and Store items into role-filtere
 
 ## Deployment and migration gates
 
-1. Review the SQL migrations in version order:
-   - \`20261201170000_inventory_volumes_costing_and_product_media.sql\`
-   - \`20261201171000_inventory_volume_lazy_opening_balances.sql\`
-   - \`20261201172000_manual_sales_inventory_allocation.sql\`
-2. Reconcile the existing local/remote Supabase migration ledger before any push.
-3. Apply first in Staging only after approval; validate stock conservation, FIFO dispatch, cancellation release, voucher attribution, batch cost and media imports.
-4. Do not apply to Production or deploy the new branch to Render until Staging acceptance is complete.
+Review and apply the SQL migrations in version order:
+1. \`20261201170000_inventory_volumes_costing_and_product_media.sql\`
+2. \`20261201171000_inventory_volume_lazy_opening_balances.sql\`
+3. \`20261201172000_manual_sales_inventory_allocation.sql\`
+4. \`20261201173000_inventory_adjustment_legacy_balance.sql\`
+
+Reconcile the existing local/remote Supabase migration ledger before any push. Apply first in Staging only after approval; validate stock conservation, FIFO dispatch, cancellation release, stock adjustments against legacy balances, voucher attribution, batch cost and media imports. Do not apply to Production or deploy the new branch to Render until Staging acceptance is complete.
+
+The GitHub Actions workflow covers this stacked pull-request base and the Phase 4.2E branch push pattern. CI must pass before the PR can move beyond Draft.
 
 Phase 4.2D checkout PR #9 remains independent, Draft and unmerged.

@@ -7,6 +7,8 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 const migration = read("supabase/migrations/20261201170000_inventory_volumes_costing_and_product_media.sql");
 const lazyMigration = read("supabase/migrations/20261201171000_inventory_volume_lazy_opening_balances.sql");
 const manualMigration = read("supabase/migrations/20261201172000_manual_sales_inventory_allocation.sql");
+const adjustmentMigration = read("supabase/migrations/20261201173000_inventory_adjustment_legacy_balance.sql");
+const workflow = read(".github/workflows/ci.yml");
 const checkoutMigration = read("supabase/migrations/20261130214559_customer_checkout_payments_promotions.sql");
 const productActions = read("src/app/admin/(protected)/products/actions.ts");
 const productPage = read("src/app/admin/(protected)/products/page.tsx");
@@ -85,6 +87,19 @@ test("manual catalog orders reserve stock and enter the same FIFO allocation led
   assert.match(manualMigration, /Custom\/manual order lines without a catalog variant remain non-stock-tracked/);
 });
 
+test("legacy inventory can be adjusted before its first FIFO reservation", () => {
+  assert.match(adjustmentMigration, /v_previous_available integer := 0/);
+  assert.match(adjustmentMigration, /v_tracked_available/);
+  assert.match(adjustmentMigration, /Legacy stock adopted before an inventory reduction/);
+  assert.match(adjustmentMigration, /quantity_written_off = quantity_written_off \+ v_take/);
+  assert.match(adjustmentMigration, /Purchase-volume available stock exceeds the inventory control total/);
+});
+
+test("CI covers Phase 4.2E branch pushes and its stacked pull request base", () => {
+  assert.match(workflow, /pull_request:[\s\S]*branches: \[main, phase-4-2d-checkout-payments-promotions\]/);
+  assert.match(workflow, /phase-4-2e-\*/);
+});
+
 test("product gallery supports multi-file upload with server-side validation", () => {
   assert.match(productDetail, /name="files"[^>]*multiple/);
   assert.match(productActions, /formData\.getAll\("files"\)/);
@@ -156,4 +171,6 @@ test("generated Supabase types describe new inventory entities and RPC", () => {
   assert.match(databaseTypes, /admin_receive_inventory_volume: \{/);
   assert.match(databaseTypes, /voucher_discount_minor: number/);
   assert.match(databaseTypes, /cost_of_goods_minor: number \| null/);
+  assert.match(databaseTypes, /referencedRelation: "inventory_volumes"/);
+  assert.match(databaseTypes, /referencedRelation: "inventory_volume_items"/);
 });
