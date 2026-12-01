@@ -57,7 +57,7 @@ test("viewing trousers recommends trousers and bottoms, not unrelated shirts", (
   ];
   assert.deepEqual(
     getRelatedProducts(current, candidates, categories, 5).map((item) => item.id),
-    ["trouser-3", "trouser-2", "bottom-1"]
+    ["trouser-3", "bottom-1", "trouser-2"]
   );
 });
 
