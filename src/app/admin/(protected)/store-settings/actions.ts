@@ -28,6 +28,12 @@ function checkbox(formData: FormData, key: string) {
   return formData.get(key) === "on";
 }
 
+function safeMediaImportReason(error: unknown): string {
+  const raw = error instanceof Error ? error.message : "The media file could not be imported.";
+  const safe = raw.replace(/https?:\/\/\S+/gi, "the supplied media link").replace(/[\r\n]+/g, " ").trim();
+  return safe.slice(0, 220) || "The media file could not be imported. Check its sharing permissions, format and size.";
+}
+
 async function savePublicContent(
   actorId: string,
   key: "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides" | "homepage_experience",
@@ -174,31 +180,48 @@ export async function saveHomepageCampaign(formData: FormData) {
   }
 
   const enabledSlides = parsed.data.filter((slide) => slide.enabled);
-  if (enabledSlides.length === 0 || enabledSlides.some((slide) => !slide.hero_video_url && !slide.hero_image_url && !slide.hero_poster_url)) {
-    redirect("/admin/store-settings?error=campaign-media");
+  if (enabledSlides.length === 0) {
+    redirect("/admin/store-settings?error=campaign-none-enabled");
   }
-  if (enabledSlides.some((slide) => slide.hero_video_url && !slide.hero_poster_url && !slide.hero_image_url)) {
-    redirect("/admin/store-settings?error=campaign-poster");
+  const missingMediaIndex = parsed.data.findIndex((slide) => slide.enabled
+    && !slide.hero_video_url && !slide.hero_image_url && !slide.hero_poster_url);
+  if (missingMediaIndex >= 0) {
+    redirect("/admin/store-settings?error=campaign-media&campaign=" + String(missingMediaIndex + 1));
+  }
+  const missingPosterIndex = parsed.data.findIndex((slide) => slide.enabled
+    && slide.hero_video_url && !slide.hero_poster_url && !slide.hero_image_url);
+  if (missingPosterIndex >= 0) {
+    redirect("/admin/store-settings?error=campaign-poster&campaign=" + String(missingPosterIndex + 1));
   }
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   let importedSlides: typeof parsed.data;
   try {
-    importedSlides = await Promise.all(parsed.data.map(async (slide) => ({
-      ...slide,
-      hero_video_url: slide.hero_video_url
-        ? await importStorefrontMediaUrl(admin, slide.hero_video_url, "video", environment)
-        : "",
-      hero_image_url: slide.hero_image_url
-        ? await importStorefrontMediaUrl(admin, slide.hero_image_url, "image", environment)
-        : "",
-      hero_poster_url: slide.hero_poster_url
-        ? await importStorefrontMediaUrl(admin, slide.hero_poster_url, "image", environment)
-        : ""
-    })));
-  } catch {
-    redirect("/admin/store-settings?error=campaign-media-import");
+    importedSlides = await Promise.all(parsed.data.map(async (slide, index) => {
+      const importField = async (url: string, kind: "image" | "video", label: string) => {
+        if (!url) return "";
+        try {
+          return await importStorefrontMediaUrl(admin, url, kind, environment);
+        } catch (error) {
+          throw new Error("Campaign " + String(index + 1) + " · " + label + ": " + safeMediaImportReason(error));
+        }
+      };
+      const [heroVideoUrl, heroImageUrl, heroPosterUrl] = await Promise.all([
+        importField(slide.hero_video_url, "video", "Hero video"),
+        importField(slide.hero_image_url, "image", "Hero image"),
+        importField(slide.hero_poster_url, "image", "Video poster")
+      ]);
+      return {
+        ...slide,
+        hero_video_url: heroVideoUrl,
+        hero_image_url: heroImageUrl,
+        hero_poster_url: heroPosterUrl
+      };
+    }));
+  } catch (error) {
+    const reason = safeMediaImportReason(error);
+    redirect("/admin/store-settings?error=campaign-media-import&mediaReason=" + encodeURIComponent(reason));
   }
 
   try {
