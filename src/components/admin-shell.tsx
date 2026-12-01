@@ -37,7 +37,7 @@ const NAVIGATION: NavEntry[] = [
     items: [
       { label: "All products", href: "/admin/products", roles: CONTENT_ROLES },
       { label: "Collections", href: "/admin/collections", roles: CONTENT_ROLES },
-      { label: "Journal & pages", href: "/admin/journal", roles: CONTENT_ROLES }
+      { label: "Journal & Pages", href: "/admin/journal", roles: CONTENT_ROLES }
     ]
   },
   {
@@ -52,11 +52,11 @@ const NAVIGATION: NavEntry[] = [
   {
     label: "Store",
     items: [
-      { label: "Store settings", href: "/admin/store-settings", roles: ["super_admin"] },
-      { label: "Checkout settings", href: "/admin/checkout-settings", roles: ["super_admin"] }
+      { label: "Store Settings", href: "/admin/store-settings", roles: ["super_admin"] },
+      { label: "Checkout Settings", href: "/admin/checkout-settings", roles: ADMIN_ROLES }
     ]
   },
-  { label: "Promotions & gift cards", href: "/admin/promotions", roles: ADMIN_ROLES }
+  { label: "Promotions & Gift Cards", href: "/admin/promotions", roles: ADMIN_ROLES }
 ];
 
 function isGroup(entry: NavEntry): entry is NavGroup {

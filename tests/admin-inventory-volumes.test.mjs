@@ -64,7 +64,7 @@ test("voucher discounts are allocated to eligible order items and free delivery 
   assert.match(migration, /voucher_discount_minor = v_share/);
   assert.match(reportPage, /No voucher/);
   assert.match(reportPage, /VOUCHER PERFORMANCE/);
-  assert.match(reportPage, /voucher\.percent_off \+ "% off"/);
+  assert.match(reportPage, /voucher\.percent_off \+ "% off · "/);
 });
 
 test("manual order status transitions release on cancellation and deduct on dispatch", () => {
@@ -84,7 +84,7 @@ test("manual catalog orders reserve stock and enter the same FIFO allocation led
   assert.match(manualMigration, /'reserved',null/);
   assert.match(manualMigration, /stock_allocation_status=case when v_tracked_items>0 then 'reserved' else 'not_applied' end/);
   assert.match(manualMigration, /Insufficient available stock/);
-  assert.match(manualMigration, /Custom\/manual order lines without a catalog variant remain non-stock-tracked/);
+  assert.match(manualMigration, /Custom non-catalog lines[\s\S]*remain untracked/);
 });
 
 test("legacy inventory can be adjusted before its first FIFO reservation", () => {

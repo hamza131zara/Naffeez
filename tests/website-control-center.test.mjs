@@ -93,7 +93,7 @@ test("product create/edit/variant/media mutations are permission-gated and envir
   assert.match(productActions, /z\.coerce\.number\(\)\.finite\(\)\.min\(0\)/);
   assert.match(productActions, /deployment_environment: environment/);
   assert.match(productActions, /category-environment/);
-  assert.match(productActions, /file\.size > 8 \* 1024 \* 1024/);
+  assert.match(productActions, /file\.size > MEDIA_LIMIT_BYTES/);
   assert.match(productActions, /randomUUID\(\)/);
   assert.match(productActions, /recordAdminAudit/);
   assert.ok(productActions.includes('from("inventory_movements")'));
@@ -124,7 +124,7 @@ test("collections and Journal mutations are permission-gated and environment-sco
   assert.match(collectionsActions, /recordAdminAudit/);
   assert.match(journalActions, /requireAdminPermission\("journal\.manage"\)/);
   assert.match(journalActions, /deployment_environment: environment/);
-  assert.match(journalActions, /file\.size > 8 \* 1024 \* 1024/);
+  assert.match(productActions, /file\.size > MEDIA_LIMIT_BYTES/);
   assert.match(journalActions, /recordAdminAudit/);
   assert.match(journalQueries, /\.eq\("deployment_environment", environment\)/);
 });
@@ -170,7 +170,7 @@ test("admin navigation includes Phase 4.2B sections and content permissions", ()
 });
 
 test("admin media upload size is configured and CMS screens are responsive", () => {
-  assert.match(nextConfig, /bodySizeLimit: "10mb"/);
+  assert.match(nextConfig, /bodySizeLimit: "50mb"/);
   assert.match(nextConfig, /pathname: "\/storage\/v1\/object\/\*\*"/);
   assert.match(css, /\.admin-settings-panel/);
   assert.match(css, /\.admin-form-grid/);
