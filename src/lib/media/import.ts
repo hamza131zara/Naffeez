@@ -36,7 +36,8 @@ export function detectMediaFile(bytes: Buffer): DetectedMedia | null {
     && ["avif", "avis"].includes(bytes.toString("ascii", 8, 12))) {
     return { mediaType: "image", mimeType: "image/avif", extension: "avif" };
   }
-  if (bytes.length >= 12 && bytes.toString("ascii", 4, 8) === "ftyp") {
+  if (bytes.length >= 12 && bytes.toString("ascii", 4, 8) === "ftyp"
+    && ["isom", "iso2", "mp41", "mp42", "avc1", "M4V ", "dash", "MSNV"].includes(bytes.toString("ascii", 8, 12))) {
     return { mediaType: "video", mimeType: "video/mp4", extension: "mp4" };
   }
   if (bytes.length >= 4 && bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]))) {
@@ -52,7 +53,7 @@ function isPublicIpv4(value: string): boolean {
   if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
   if (a === 169 && b === 254) return false;
   if (a === 172 && b >= 16 && b <= 31) return false;
-  if (a === 192 && (b === 168 || (b === 0 && c === 0) || (b === 0 && c === 2) || (b === 88 && c === 99))) return false;
+  if (a === 192 && (b === 168 || b === 0 || (b === 88 && c === 99))) return false;
   if (a === 100 && b >= 64 && b <= 127) return false;
   if (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) return false;
   if (a === 203 && b === 0 && c === 113) return false;
@@ -182,7 +183,10 @@ export function googleDriveDownloadUrl(rawUrl: string): URL | null {
     const match = url.pathname.match(/^\/file\/d\/([A-Za-z0-9_-]{10,})(?:\/|$)/);
     const id = match?.[1] ?? url.searchParams.get("id");
     if (!id || !/^[A-Za-z0-9_-]{10,}$/.test(id)) return null;
-    return new URL("https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id));
+    const direct = new URL("https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id));
+    const resourceKey = url.searchParams.get("resourcekey");
+    if (resourceKey) direct.searchParams.set("resourcekey", resourceKey);
+    return direct;
   } catch {
     return null;
   }
@@ -213,7 +217,7 @@ function readMetaValues(html: string): string[] {
     const contentMatch = tag.match(/content\s*=\s*["']([^"']+)["']/i);
     if (!keyMatch || !contentMatch) continue;
     const key = keyMatch[1].toLowerCase();
-    if (["og:image", "og:image:secure_url", "og:video", "og:video:secure_url", "twitter:image", "twitter:player:stream"].includes(key)) {
+    if (["og:image", "og:image:secure_url", "og:video", "og:video:url", "og:video:secure_url", "twitter:image", "twitter:player:stream"].includes(key)) {
       values.push(decodeHtml(contentMatch[1]));
     }
   }
