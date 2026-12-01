@@ -4,7 +4,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { isVariantSoldOut } from "./availability.mjs";
-import type { Category, Collection, Product, ProductImage, ProductVariant } from "./types";
+import type { Category, Collection, Product, ProductImage, ProductMedia, ProductVariant } from "./types";
 
 async function releaseExpiredCheckoutHolds(environment: string) {
   try {
@@ -24,6 +24,9 @@ type RawImage = {
   alt_text: string | null;
   sort_order: number | null;
   media_role: string | null;
+  media_type: "image" | "video" | null;
+  poster_storage_path: string | null;
+  source_provider: string | null;
   zoom_storage_path: string | null;
   detail_label: string | null;
   variant_id: string | null;
@@ -78,37 +81,55 @@ async function mapProduct(
     .slice()
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 
-  const signedImages = await Promise.all(
-    media.map(async (image): Promise<ProductImage | null> => {
-      if (isStockPhotoUrl(image.storage_path)) return null;
+  const signedMedia = await Promise.all(
+    media.map(async (entry): Promise<ProductMedia | null> => {
+      if (isStockPhotoUrl(entry.storage_path)) return null;
       const storage = client.storage.from("product-media");
-      const { data: imageData, error: imageError } = await storage.createSignedUrl(image.storage_path, 60 * 60);
-      if (imageError || !imageData?.signedUrl) {
-        console.error("[catalog] Product media signing failed");
+      const { data: mediaData, error: mediaError } = await storage.createSignedUrl(entry.storage_path, 60 * 60);
+      if (mediaError || !mediaData?.signedUrl) {
+        console.error("[catalog] Product media signing failed", { mediaType: entry.media_type ?? "image" });
         return null;
       }
-      const imageSrc = imageData.signedUrl;
 
       let zoomSrc: string | null = null;
-      if (image.zoom_storage_path && !isStockPhotoUrl(image.zoom_storage_path)) {
-        const { data: zoomData, error: zoomError } = await storage.createSignedUrl(image.zoom_storage_path, 60 * 60);
+      if (entry.zoom_storage_path && !isStockPhotoUrl(entry.zoom_storage_path)) {
+        const { data: zoomData, error: zoomError } = await storage.createSignedUrl(entry.zoom_storage_path, 60 * 60);
         if (!zoomError && zoomData?.signedUrl) zoomSrc = zoomData.signedUrl;
+      }
+      let posterSrc: string | null = null;
+      if (entry.poster_storage_path) {
+        const { data: posterData, error: posterError } = await storage.createSignedUrl(entry.poster_storage_path, 60 * 60);
+        if (!posterError && posterData?.signedUrl) posterSrc = posterData.signedUrl;
       }
 
       return {
-        id: image.id,
-        src: imageSrc,
-        alt: image.alt_text || row.title,
-        sortOrder: image.sort_order ?? 0,
-        mediaRole: image.media_role,
-        variantId: image.variant_id,
+        id: entry.id,
+        src: mediaData.signedUrl,
+        alt: entry.alt_text || row.title,
+        sortOrder: entry.sort_order ?? 0,
+        mediaRole: entry.media_role,
+        variantId: entry.variant_id,
         zoomSrc,
-        detailLabel: image.detail_label
+        detailLabel: entry.detail_label,
+        mediaType: entry.media_type === "video" ? "video" : "image",
+        posterSrc
       };
     })
   );
 
-  const images = signedImages.filter((image): image is ProductImage => image !== null);
+  const gallery = signedMedia.filter((entry): entry is ProductMedia => entry !== null);
+  const images: ProductImage[] = gallery
+    .filter((entry) => entry.mediaType === "image")
+    .map((entry) => ({
+      id: entry.id,
+      src: entry.src,
+      alt: entry.alt,
+      sortOrder: entry.sortOrder,
+      mediaRole: entry.mediaRole,
+      variantId: entry.variantId,
+      zoomSrc: entry.zoomSrc,
+      detailLabel: entry.detailLabel
+    }));
 
   const variants: ProductVariant[] = (row.product_variants ?? []).map((variant) => {
     const level = variant.inventory_levels?.[0];
@@ -138,13 +159,14 @@ async function mapProduct(
     fit: row.fit,
     season: row.season,
     images,
+    gallery,
     variants
   };
 }
 
 const PRODUCT_SELECT = `
   id, slug, title, description, base_price_minor, compare_at_price_minor, category_id, material, fit, season,
-  product_media(id, storage_path, alt_text, sort_order, media_role, variant_id, zoom_storage_path, detail_label),
+  product_media(id, storage_path, alt_text, sort_order, media_role, media_type, poster_storage_path, source_provider, variant_id, zoom_storage_path, detail_label),
   product_variants(
     id, sku, size_label, color_name, color_code, price_override_minor, is_active,
     inventory_levels(is_in_stock,quantity_available)
