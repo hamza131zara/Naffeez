@@ -71,7 +71,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       <Link className="button button--secondary" href="/admin/products">Back to products</Link>
     </header>
 
-    {queryParams.error && <p className="auth-message auth-message--error" role="alert">The last operation could not be completed ({queryParams.error}).</p>}
+    {queryParams.error && <p className="auth-message auth-message--error" role="alert">{queryParams.error === "media-import" ? "One or more media links could not be imported. Make sure Google Drive files are shared as Anyone with the link, use a public HTTPS direct media URL or a Pixabay/Pexels page exposing a downloadable file, and choose JPEG, PNG, WebP, AVIF, MP4 or WebM." : queryParams.error === "media-size" ? "Media size limit exceeded: images up to 8 MB, videos up to 25 MB, and up to 40 MB total per batch." : queryParams.error === "media-type" ? "Unsupported media. Use JPEG, PNG, WebP, AVIF, MP4 or WebM files." : queryParams.error === "media-save" ? "The files were validated but could not be saved to Naffeez storage. Please retry or contact the administrator." : queryParams.error === "media-links" ? "Add between 1 and 10 public media URLs, one per line." : queryParams.error === "media" ? "Select between 1 and 10 supported image or video files." : "The last operation could not be completed (" + queryParams.error + ")."}</p>}
     {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["media-added"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
 
     <section className="admin-settings-panel">
