@@ -15,7 +15,6 @@ const CONTENT_ROLES: AdminRole[] = ["super_admin", "admin", "content_manager"];
 const INVENTORY_ROLES: AdminRole[] = ["super_admin", "admin"];
 const ORDER_ROLES: AdminRole[] = ["super_admin", "admin", "fulfillment"];
 const ADMIN_ROLES: AdminRole[] = ["super_admin", "admin"];
-const OWNER_ROLES: AdminRole[] = ["super_admin"];
 
 const NAVIGATION: NavItem[] = [
   { label: "Overview", href: "/admin" },
