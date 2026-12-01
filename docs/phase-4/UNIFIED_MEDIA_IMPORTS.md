@@ -5,7 +5,8 @@
 Naffeez admins can add image and video media to product galleries and supported homepage media fields using:
 
 - Device uploads.
-- Individual public Google Drive file-sharing links. The Google Drive permission must be **Anyone with the link**.
+- Individual public Google Drive file-sharing links in the `/file/d/{id}/view`, `/open?id={id}` or `/uc?id={id}` form. The Google Drive permission must be **Anyone with the link**.
+- Google Drive downloads try both the classic `drive.google.com/uc` endpoint and the newer `drive.usercontent.google.com/download` endpoint. If Google returns a large-file confirmation page, the importer follows its download form/link and applicable confirmation cookies before validating the media bytes.
 - Direct public HTTPS image/video file URLs from Pixabay, Pexels, or another public host.
 - Public Pixabay/Pexels photo or video detail pages when their HTML metadata exposes a direct downloadable asset.
 
@@ -24,7 +25,7 @@ Product gallery batches accept up to 10 files and 40 MB total. The upload checks
 
 ## Link limitations
 
-- Google Drive folder links are not supported. Add individual file-sharing links, one per line.
+- Google Drive folder links are not supported. Add individual file-sharing links, one per line. Files that require a Google sign-in, do not allow download, or have exceeded Google's download quota cannot be imported; Naffeez does not bypass Google permissions or quota restrictions.
 - Pixabay/Pexels page extraction is best-effort: a public page must expose a direct downloadable media file. Provider page layout, access controls, or region restrictions can prevent extraction. Direct file URLs are the most reliable option.
 - A webpage URL is not a video stream. The importer resolves supported provider pages and copies the resulting media file into Naffeez storage.
 - Only HTTPS URLs on public hosts are accepted. Redirects are revalidated to prevent private/local network access.
