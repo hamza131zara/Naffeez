@@ -79,6 +79,32 @@ async function resolvePublicIpv4(hostname: string): Promise<string> {
   return publicAddress.address;
 }
 
+type PinnedLookupResult = string | Array<{ address: string; family: number }>;
+type PinnedLookupCallback = (
+  error: NodeJS.ErrnoException | null,
+  address: PinnedLookupResult,
+  family?: number
+) => void;
+
+/**
+ * Node's custom dns.lookup callback has two different signatures:
+ * - default: callback(error, address, family)
+ * - with options.all=true: callback(error, [{ address, family }])
+ *
+ * Keep the pinned public IPv4 lookup compatible with both forms.
+ */
+export function respondToPinnedLookup(
+  address: string,
+  all: boolean,
+  callback: PinnedLookupCallback
+): void {
+  if (all) {
+    callback(null, [{ address, family: 4 }]);
+    return;
+  }
+  callback(null, address, 4);
+}
+
 type HttpCookie = { value: string; host: string };
 type HttpResult = {
   status: number;
@@ -123,8 +149,8 @@ async function requestHttps(url: URL, maxBytes: number, extraHeaders: RequestHea
         "user-agent": "NaffeezMediaImporter/1.0",
         ...extraHeaders
       },
-      lookup: ((_hostname: string, _options: unknown, callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void) => {
-        callback(null, address, 4);
+      lookup: ((_hostname: string, options: { all?: boolean }, callback: PinnedLookupCallback) => {
+        respondToPinnedLookup(address, options?.all === true, callback);
       }) as never,
       ...(isIP(url.hostname) ? {} : { servername: url.hostname }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)

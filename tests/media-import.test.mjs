@@ -4,8 +4,34 @@ import {
   detectMediaFile,
   googleDriveConfirmationUrl,
   googleDriveDownloadUrl,
+  respondToPinnedLookup,
   resolveProviderPageMediaUrl
 } from "../src/lib/media/import.ts";
+
+
+test("returns the Node dns.lookup all-address callback shape for pinned IPv4 hosts", () => {
+  let result;
+  let callbackFamily;
+  respondToPinnedLookup("8.8.8.8", true, (error, addresses, family) => {
+    assert.equal(error, null);
+    result = addresses;
+    callbackFamily = family;
+  });
+  assert.deepEqual(result, [{ address: "8.8.8.8", family: 4 }]);
+  assert.equal(callbackFamily, undefined);
+});
+
+test("returns the standard Node dns.lookup callback shape when all is not requested", () => {
+  let result;
+  let family;
+  respondToPinnedLookup("8.8.8.8", false, (error, address, addressFamily) => {
+    assert.equal(error, null);
+    result = address;
+    family = addressFamily;
+  });
+  assert.equal(result, "8.8.8.8");
+  assert.equal(family, 4);
+});
 
 test("recognizes the supported image signatures", () => {
   assert.equal(detectMediaFile(Buffer.from([0xff, 0xd8, 0xff, 0x00]))?.mimeType, "image/jpeg");
