@@ -54,6 +54,7 @@ export type HomepageBlock = {
   videoUrl: string;
   posterUrl: string;
   productSlug: string;
+  productSlugs: string[];
   mark: string;
   code: string;
   finePrint: string;
@@ -360,6 +361,14 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       videoUrl: textValue(merged.videoUrl, base.videoUrl),
       posterUrl: textValue(merged.posterUrl, base.posterUrl),
       productSlug: textValue(merged.productSlug, base.productSlug),
+      productSlugs: Array.from(new Set(
+        (Array.isArray(merged.productSlugs)
+          ? merged.productSlugs
+          : id === "spotlights" && Array.isArray(experience.featured_product_slugs)
+            ? experience.featured_product_slugs
+            : [])
+          .filter((value): value is string => typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))
+      )).slice(0, id === "spotlights" ? 3 : 8),
       mark: textValue(merged.mark, base.mark),
       code: textValue(merged.code, base.code),
       finePrint: textValue(merged.finePrint, base.finePrint),
