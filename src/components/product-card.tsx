@@ -25,8 +25,9 @@ export function ProductCard({ product, showMedia = true }: Props) {
   const [quickView, setQuickView] = useState(false);
   const [quickViewIndex, setQuickViewIndex] = useState(0);
   const primary = product.images[0];
+  const primaryVideo = !primary ? product.gallery.find((media) => media.mediaType === "video") : undefined;
   const secondary = product.images.find((image) => image.id !== primary?.id && image.mediaRole !== "zoom");
-  const quickViewImage = product.images[quickViewIndex] ?? primary;
+  const quickViewMedia = product.gallery[quickViewIndex] ?? product.gallery[0];
   const compareAtPrice = product.compareAtPriceMinor && product.compareAtPriceMinor > product.basePriceMinor ? product.compareAtPriceMinor : null;
 
   useEffect(() => {
@@ -89,6 +90,13 @@ export function ProductCard({ product, showMedia = true }: Props) {
                 <Image className="product-card__image product-card__image--primary" src={primary.src} alt={primary.alt} fill sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw" unoptimized />
                 {secondary && <Image className="product-card__image product-card__image--secondary" src={secondary.src} alt={secondary.alt} fill sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw" unoptimized />}
               </>
+            ) : primaryVideo ? (
+              <>
+                <video className="product-card__image product-card__image--primary" muted playsInline preload="metadata" aria-label={primaryVideo.alt || product.title}>
+                  <source src={primaryVideo.src} type={primaryVideo.src.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} />
+                </video>
+                <span className="product-card__video-badge" aria-hidden="true">▶ VIDEO</span>
+              </>
             ) : (
               <span className="image-empty"><span>NAFFEEZ</span><small>Product photography will appear here</small></span>
             )}
@@ -114,11 +122,19 @@ export function ProductCard({ product, showMedia = true }: Props) {
           <section className="quick-view dialog-panel" role="dialog" aria-modal="true" aria-labelledby={"quick-view-" + product.id}>
             <button className="dialog-close" type="button" onClick={() => setQuickView(false)} aria-label="Close quick view"><StoreIcon name="close" size={18} /></button>
             <div className="quick-view__image">
-              {quickViewImage ? <Image key={quickViewImage.id} src={quickViewImage.src} alt={quickViewImage.alt} fill sizes="(max-width: 720px) 95vw, 58vw" unoptimized /> : <span className="image-empty">NAFFEEZ</span>}
-              {product.images.length > 1 && <>
-                <button type="button" className="quick-view__image-control quick-view__image-control--previous" onClick={() => setQuickViewIndex((current) => (current - 1 + product.images.length) % product.images.length)} aria-label="Previous product image">‹</button>
-                <button type="button" className="quick-view__image-control quick-view__image-control--next" onClick={() => setQuickViewIndex((current) => (current + 1) % product.images.length)} aria-label="Next product image">›</button>
-                <span className="quick-view__image-count">{quickViewIndex + 1} / {product.images.length}</span>
+              {quickViewMedia ? (
+                quickViewMedia.mediaType === "video" ? (
+                  <video key={quickViewMedia.id} controls autoPlay playsInline preload="metadata" aria-label={quickViewMedia.alt || product.title}>
+                    <source src={quickViewMedia.src} type={quickViewMedia.src.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} />
+                  </video>
+                ) : (
+                  <Image key={quickViewMedia.id} src={quickViewMedia.src} alt={quickViewMedia.alt} fill sizes="(max-width: 720px) 95vw, 58vw" unoptimized />
+                )
+              ) : <span className="image-empty">NAFFEEZ</span>}
+              {product.gallery.length > 1 && <>
+                <button type="button" className="quick-view__image-control quick-view__image-control--previous" onClick={() => setQuickViewIndex((current) => (current - 1 + product.gallery.length) % product.gallery.length)} aria-label="Previous product media">‹</button>
+                <button type="button" className="quick-view__image-control quick-view__image-control--next" onClick={() => setQuickViewIndex((current) => (current + 1) % product.gallery.length)} aria-label="Next product media">›</button>
+                <span className="quick-view__image-count">{quickViewIndex + 1} / {product.gallery.length}</span>
               </>}
             </div>
             <div className="quick-view__details">
