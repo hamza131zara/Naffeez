@@ -33,6 +33,16 @@ test("does not treat a Google Drive folder as a media file", () => {
   assert.equal(googleDriveDownloadUrl("https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUv"), null);
 });
 
+test("preserves the Google Drive resource key for restricted shared files", () => {
+  const target = googleDriveDownloadUrl("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view?resourcekey=0-abc123");
+  assert.equal(target?.searchParams.get("resourcekey"), "0-abc123");
+});
+
+test("does not mistake a provider video page for an image asset", () => {
+  const html = '<meta property="og:video" content="https://videos.pexels.com/video-files/12345/12345-hd_1920_1080_30fps.mp4">';
+  assert.equal(resolveProviderPageMediaUrl("https://www.pexels.com/video/example-12345/", html, "image"), null);
+});
+
 test("resolves public Pexels video pages to direct MP4 assets when metadata provides one", () => {
   const html = '<meta property="og:video" content="https://videos.pexels.com/video-files/12345/12345-hd_1920_1080_30fps.mp4">';
   assert.equal(
