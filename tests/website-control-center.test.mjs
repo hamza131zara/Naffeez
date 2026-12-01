@@ -379,12 +379,11 @@ test("WhatsApp support sits above Customer Support and social icons receive resp
   assert.ok(css.includes(".footer-social-card__link:nth-child(4)"));
   assert.ok(css.includes("@media (max-width: 520px)"));
   assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"));
-  assert.ok(homepage.includes('getDeploymentEnvironment'));
-  assert.ok(homepage.includes("CUSTOMER REVIEW SLOT 0"));
-  assert.ok(homepage.includes("REPLACE WITH A CUSTOMER PHOTO"));
-  assert.ok(homepage.includes("Staging layout preview · This is not a real customer review."));
-  assert.ok(homepage.includes("Staging product-photo preview · These are not customer-submitted photographs."));
-  assert.ok(homepage.includes("STAGING PREVIEW · NOT A REAL REVIEW"));
+  assert.ok(homepage.includes("const reviewCards = homeBlocks.reviews.cards"));
+  assert.ok(homepage.includes("const customerPhotoCards = homeBlocks.customerGallery.cards"));
+  assert.ok(!homepage.includes("CUSTOMER REVIEW SLOT 0"));
+  assert.ok(!homepage.includes("CUSTOMER PHOTO SLOT 0"));
+  assert.ok(!homepage.includes("STAGING PREVIEW"));
   assert.ok(read("src/lib/storefront/homepage-experience.ts").includes("function readableColor"));
   assert.ok(read("src/lib/storefront/homepage-experience.ts").includes("base.tickerItems"));
   assert.ok(css.includes("FINAL CONTRAST FIX"));

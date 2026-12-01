@@ -9,11 +9,9 @@ import { getPublishedJournalArticles } from "@/lib/journal/queries";
 import { HeroCampaignCarousel, type HeroCampaignSlide } from "@/components/hero-campaign-carousel";
 import { normalizeHomepageBlocks, type HomepageBlock } from "@/lib/storefront/homepage-experience";
 import type { CSSProperties } from "react";
-import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 
 export default async function HomePage() {
-  const [deploymentEnvironment, catalog, campaign, sections, journalArticles, activeCategories, experienceContent] = await Promise.all([
-    getDeploymentEnvironment(),
+  const [catalog, campaign, sections, journalArticles, activeCategories, experienceContent] = await Promise.all([
     getPublishedProducts({ limit: 24 }),
     getPublishedStorefrontContent("homepage_campaign", {
       slides: [] as unknown[],
@@ -49,13 +47,12 @@ export default async function HomePage() {
 
   const categoryCards = LAUNCH_CATEGORIES.map((category) => {
     const configuredCategory = activeCategories.find((item) => item.slug === category.slug);
-    const sampleProduct = catalog.products.find((product) => product.categoryId === configuredCategory?.id && product.images[0]);
-    return { ...category, image: sampleProduct?.images[0] ?? null };
+    const categoryProduct = catalog.products.find((product) => product.categoryId === configuredCategory?.id && product.images[0]);
+    return { ...category, image: categoryProduct?.images[0] ?? null };
   });
   const studioProduct = catalog.products.find((product) => product.images[0]);
   const experience = experienceContent as Record<string, unknown>;
   const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
-  const isStaging = deploymentEnvironment === "staging";
   const blockHref = (value: string, fallback: string) => value.startsWith("/") && !value.startsWith("//") ? value : fallback;
   const blockThemeStyle = (block: HomepageBlock) => ({
     "--homepage-text-light": block.textColorLight,
@@ -98,7 +95,7 @@ export default async function HomePage() {
     </div>
   );
   const featuredSlugs = Array.isArray(experience.featured_product_slugs)
-    ? experience.featured_product_slugs.filter((slug): slug is string => typeof slug === "string").slice(0, 3)
+    ? experience.featured_product_slugs.filter((slug): slug is string => typeof slug === "string" && !slug.toLowerCase().startsWith("sample-")).slice(0, 3)
     : [];
   const configuredSpotlight = featuredSlugs.map((slug) => catalog.products.find((product) => product.slug === slug))
     .filter((product): product is (typeof catalog.products)[number] => Boolean(product));
@@ -109,58 +106,16 @@ export default async function HomePage() {
     ?? editorialLeftProduct;
   const studioImageUrl = safePublicHttpsUrl(homeBlocks.productStudio.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
   const communityVideoUrl = safePublicVideoUrl(homeBlocks.community.videoUrl);
-  const communityPosterUrl = safePublicHttpsUrl(homeBlocks.community.posterUrl) ?? studioProduct?.images[0]?.src ?? null;
-  const giftImageUrl = safePublicHttpsUrl(homeBlocks.giftFeature.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
+  const communityPosterUrl = safePublicHttpsUrl(homeBlocks.community.posterUrl);
+  const giftImageUrl = safePublicHttpsUrl(homeBlocks.giftFeature.mediaUrl);
   const editorialLeftImageUrl = safePublicHttpsUrl(homeBlocks.editorialLeft.mediaUrl) ?? editorialLeftProduct?.images[0]?.src ?? null;
   const editorialRightImageUrl = safePublicHttpsUrl(homeBlocks.editorialRight.mediaUrl) ?? editorialRightProduct?.images[0]?.src ?? null;
-  const configuredReviewCards = homeBlocks.reviews.cards.filter((card) => card.enabled && card.title.trim() && card.body.trim()).slice(0, 10);
-  const isReviewPreview = configuredReviewCards.length === 0 && isStaging;
-  const reviewCards = configuredReviewCards.length > 0
-    ? configuredReviewCards
-    : isStaging
-      ? [1, 2, 3].map((slot) => ({
-          enabled: true,
-          title: "CUSTOMER REVIEW SLOT 0" + slot,
-          body: "Add an approved customer comment here. Keep the feedback genuine and permission-cleared before publishing.",
-          imageUrl: "",
-          imageAlt: "",
-          href: "",
-          meta: "STAGING PREVIEW · NOT A REAL REVIEW"
-        }))
-      : [];
-  const configuredCustomerPhotoCards = homeBlocks.customerGallery.cards
+  const reviewCards = homeBlocks.reviews.cards
+    .filter((card) => card.enabled && card.title.trim() && card.body.trim())
+    .slice(0, 10);
+  const customerPhotoCards = homeBlocks.customerGallery.cards
     .filter((card) => card.enabled && safePublicHttpsUrl(card.imageUrl))
     .slice(0, 10);
-  const isCustomerPhotoPreview = configuredCustomerPhotoCards.length === 0 && isStaging;
-  const customerPhotoCards = configuredCustomerPhotoCards.length > 0
-    ? configuredCustomerPhotoCards
-    : isStaging
-      ? (() => {
-          const collectionPhotoCards = catalog.products.flatMap((product) => {
-            const imageUrl = safePublicHttpsUrl(product.images[0]?.src);
-            return imageUrl ? [{
-              enabled: true,
-              title: product.title,
-              body: "",
-              imageUrl,
-              imageAlt: product.images[0]?.alt || product.title,
-              href: "/products/" + product.slug,
-              meta: "STAGING PREVIEW · REPLACE WITH A CUSTOMER PHOTO"
-            }] : [];
-          }).slice(0, 8);
-          return collectionPhotoCards.length > 0
-            ? collectionPhotoCards
-            : [1, 2, 3, 4].map((slot) => ({
-                enabled: true,
-                title: "CUSTOMER PHOTO SLOT 0" + slot,
-                body: "",
-                imageUrl: "",
-                imageAlt: "Add a customer outfit photo",
-                href: "",
-                meta: "STAGING PREVIEW · ADD A PERMISSION-CLEARED PHOTO"
-              }));
-        })()
-      : [];
   const tickerItems = homeBlocks.ticker.tickerItems.filter((item) => item.enabled && item.text.trim() && blockHref(item.href, "/shop")).slice(0, 12);
 
   const rawCampaignSlides = Array.isArray(campaign.slides) ? campaign.slides : [campaign];
@@ -300,8 +255,8 @@ export default async function HomePage() {
         )}
       </section>}
 
-      {homeBlocks.community.enabled && <section className={"container page-section homepage-community homepage-managed-section" + (homeBlocks.community.showMedia ? "" : " homepage-community--no-media")} style={blockSectionStyle(homeBlocks.community)}>
-        {homeBlocks.community.showMedia && <div className="homepage-community__media">
+      {homeBlocks.community.enabled && <section className={"container page-section homepage-community homepage-managed-section" + (homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) ? "" : " homepage-community--no-media")} style={blockSectionStyle(homeBlocks.community)}>
+        {homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) && <div className="homepage-community__media">
           {communityVideoUrl ? (
             <video controls playsInline preload="metadata" poster={communityPosterUrl ?? undefined}>
               <source src={communityVideoUrl} type={communityVideoUrl.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} />
@@ -313,7 +268,7 @@ export default async function HomePage() {
               <span>ABOUT NAFFEEZ · VIDEO PREVIEW</span>
               <small>Add a direct MP4/WebM with voice narration in Admin → Store Settings.</small>
             </div>
-          ) : <div className="image-empty"><strong>NAFFEEZ</strong><small>Add a narrated brand film in Store Settings.</small></div>}
+          ) : null}
         </div>}
         <div className="homepage-community__copy" style={blockCopyStyle(homeBlocks.community)}>
           {homeBlocks.community.showEyebrow && homeBlocks.community.eyebrow && <p className="eyebrow">{homeBlocks.community.eyebrow}</p>}
@@ -351,7 +306,7 @@ export default async function HomePage() {
             {homeBlocks.giftFeature.showCta && homeBlocks.giftFeature.ctaLabel && <Link className="button button--primary" href={blockHref(homeBlocks.giftFeature.ctaHref, "/shop")}>{homeBlocks.giftFeature.ctaLabel}</Link>}
             {homeBlocks.giftFeature.showFinePrint && homeBlocks.giftFeature.finePrint && <small>{homeBlocks.giftFeature.finePrint}</small>}
           </div>
-          {homeBlocks.giftFeature.showMedia && <Link className="homepage-gift-feature__media" href={blockHref(homeBlocks.giftFeature.ctaHref, "/shop")} aria-label={homeBlocks.giftFeature.mediaAlt || "Explore the Naffeez gift feature"}>
+          {homeBlocks.giftFeature.showMedia && giftImageUrl && <Link className="homepage-gift-feature__media" href={blockHref(homeBlocks.giftFeature.ctaHref, "/shop")} aria-label={homeBlocks.giftFeature.mediaAlt || "Explore the Naffeez gift feature"}>
             {giftImageUrl && <Image src={giftImageUrl} alt={homeBlocks.giftFeature.mediaAlt || "Naffeez featured gift image"} fill sizes="(max-width: 900px) 100vw, 50vw" unoptimized />}
           </Link>}
         </section>}
@@ -363,24 +318,24 @@ export default async function HomePage() {
           {spotlightProducts.map((product) => <Link className="homepage-spotlight__card" href={"/products/" + product.slug} key={product.id}>
             <div className="homepage-spotlight__image">
               {homeBlocks.spotlights.showMedia && product.images[0] && <Image src={product.images[0].src} alt={product.images[0].alt || product.title} fill sizes="(max-width: 767px) 100vw, 33vw" unoptimized />}
-              {product.slug.startsWith("sample-") && <span className="sample-content-badge">STAGING SAMPLE · NOT FOR SALE</span>}
+
             </div>
             <strong>{product.title}</strong>
           </Link>)}
         </div>
       </section>}
 
-      {homeBlocks.productStudio.enabled && <section className={"container studio-feature homepage-managed-section" + (homeBlocks.productStudio.showMedia ? "" : " studio-feature--no-media")} style={blockSectionStyle(homeBlocks.productStudio)}>
+      {homeBlocks.productStudio.enabled && <section className={"container studio-feature homepage-managed-section" + (homeBlocks.productStudio.showMedia && studioImageUrl ? "" : " studio-feature--no-media")} style={blockSectionStyle(homeBlocks.productStudio)}>
         <div className="studio-feature__copy" style={blockCopyStyle(homeBlocks.productStudio)}>
           {homeBlocks.productStudio.showEyebrow && homeBlocks.productStudio.eyebrow && <p className="eyebrow">{homeBlocks.productStudio.eyebrow}</p>}
           {homeBlocks.productStudio.showTitle && homeBlocks.productStudio.title && <h2>{homeBlocks.productStudio.title}</h2>}
           {homeBlocks.productStudio.showBody && homeBlocks.productStudio.body && <p>{homeBlocks.productStudio.body}</p>}
           {homeBlocks.productStudio.showCta && homeBlocks.productStudio.ctaLabel && <Link className="button button--primary" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>{homeBlocks.productStudio.ctaLabel} <StoreIcon name="arrow-right" size={16} /></Link>}
         </div>
-        {homeBlocks.productStudio.showMedia && <Link className="studio-feature__media studio-feature__media--sample" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>
+        {homeBlocks.productStudio.showMedia && studioImageUrl && <Link className="studio-feature__media studio-feature__media--has-image" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>
           {studioImageUrl && <Image src={studioImageUrl} alt={homeBlocks.productStudio.mediaAlt || (studioProduct?.images[0]?.alt ?? "Naffeez Product Studio")} fill sizes="(max-width: 900px) 100vw, 55vw" unoptimized />}
           <span>PRODUCT STUDIO</span>
-          <small>{studioProduct ? "Preview · " + studioProduct.title : "Product imagery will appear from the published catalogue."}</small>
+          {studioProduct && <small>{studioProduct.title}</small>}
         </Link>}
       </section>}
 
@@ -400,9 +355,9 @@ export default async function HomePage() {
 
       {(homeBlocks.editorialLeft.enabled || homeBlocks.editorialRight.enabled) && <section className="container homepage-editorial-strip homepage-managed-section" aria-label="Naffeez editorial highlights" style={blockSectionStyle(homeBlocks.editorialLeft)}>
         {homeBlocks.editorialLeft.enabled && <>
-          <Link className="homepage-editorial-strip__image" href={editorialLeftProduct ? "/products/" + editorialLeftProduct.slug : "/shop"}>
-            {homeBlocks.editorialLeft.showMedia && editorialLeftImageUrl && <Image src={editorialLeftImageUrl} alt={homeBlocks.editorialLeft.mediaAlt || editorialLeftProduct?.images[0]?.alt || "Naffeez everyday edit"} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />}
-          </Link>
+          {homeBlocks.editorialLeft.showMedia && editorialLeftImageUrl && <Link className="homepage-editorial-strip__image" href={editorialLeftProduct ? "/products/" + editorialLeftProduct.slug : "/shop"}>
+            <Image src={editorialLeftImageUrl} alt={homeBlocks.editorialLeft.mediaAlt || editorialLeftProduct?.images[0]?.alt || "Naffeez everyday edit"} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />
+          </Link>}
           <article className="homepage-editorial-strip__copy" style={blockCopyStyle(homeBlocks.editorialLeft)}>
             {homeBlocks.editorialLeft.showEyebrow && homeBlocks.editorialLeft.eyebrow && <p className="eyebrow">{homeBlocks.editorialLeft.eyebrow}</p>}
             {homeBlocks.editorialLeft.showTitle && homeBlocks.editorialLeft.title && <h3>{homeBlocks.editorialLeft.title}</h3>}
@@ -411,9 +366,9 @@ export default async function HomePage() {
           </article>
         </>}
         {homeBlocks.editorialRight.enabled && <>
-          <Link className="homepage-editorial-strip__image" href={editorialRightProduct ? "/products/" + editorialRightProduct.slug : "/shop"}>
-            {homeBlocks.editorialRight.showMedia && editorialRightImageUrl && <Image src={editorialRightImageUrl} alt={homeBlocks.editorialRight.mediaAlt || editorialRightProduct?.images[0]?.alt || "Naffeez product details"} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />}
-          </Link>
+          {homeBlocks.editorialRight.showMedia && editorialRightImageUrl && <Link className="homepage-editorial-strip__image" href={editorialRightProduct ? "/products/" + editorialRightProduct.slug : "/shop"}>
+            <Image src={editorialRightImageUrl} alt={homeBlocks.editorialRight.mediaAlt || editorialRightProduct?.images[0]?.alt || "Naffeez product details"} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />
+          </Link>}
           <article className="homepage-editorial-strip__copy" style={blockCopyStyle(homeBlocks.editorialRight)}>
             {homeBlocks.editorialRight.showEyebrow && homeBlocks.editorialRight.eyebrow && <p className="eyebrow">{homeBlocks.editorialRight.eyebrow}</p>}
             {homeBlocks.editorialRight.showTitle && homeBlocks.editorialRight.title && <h3>{homeBlocks.editorialRight.title}</h3>}
@@ -425,12 +380,11 @@ export default async function HomePage() {
 
       {homeBlocks.reviews.enabled && reviewCards.length > 0 && <section className="container page-section homepage-managed-section homepage-reviews" style={blockSectionStyle(homeBlocks.reviews)}>
         {renderBlockHeading(homeBlocks.reviews)}
-        {isReviewPreview && <p className="homepage-preview-note">Staging layout preview · This is not a real customer review. Add verified customer feedback in Admin → Store Settings.</p>}
         <div className="homepage-marquee homepage-marquee--reviews" aria-label="Customer reviews carousel">
           <div className="homepage-marquee__track">
             {[0, 1].map((copy) => <div className="homepage-marquee__group" aria-hidden={copy === 1} key={copy}>
               {reviewCards.map((card, index) => (
-                <article className={"homepage-review-card" + (isReviewPreview ? " homepage-review-card--preview" : "")} key={index}>
+                <article className="homepage-review-card" key={index}>
                   <span className="homepage-review-card__quote" aria-hidden="true">“</span>
                   <p>{card.body}</p>
                   <div className="homepage-review-card__byline">
@@ -445,18 +399,14 @@ export default async function HomePage() {
       </section>}
 
       {homeBlocks.customerGallery.enabled && customerPhotoCards.length > 0 && <section className="container page-section homepage-managed-section homepage-customer-gallery" style={blockSectionStyle(homeBlocks.customerGallery)}>
-        {renderBlockHeading(isCustomerPhotoPreview ? {
-          ...homeBlocks.customerGallery,
-          body: "Staging layout preview. Replace these collection photos with customer outfit photographs shared with permission."
-        } : homeBlocks.customerGallery)}
-        {isCustomerPhotoPreview && <p className="homepage-preview-note">Staging product-photo preview · These are not customer-submitted photographs.</p>}
+        {renderBlockHeading(homeBlocks.customerGallery)}
         <div className="homepage-marquee homepage-marquee--photos" aria-label="Customer style photographs carousel">
           <div className="homepage-marquee__track">
             {[0, 1].map((copy) => <div className="homepage-marquee__group" aria-hidden={copy === 1} key={copy}>
               {customerPhotoCards.map((card, index) => {
                 const imageUrl = safePublicHttpsUrl(card.imageUrl);
                 const photo = (
-                  <article className={"homepage-customer-photo" + (isCustomerPhotoPreview ? " homepage-customer-photo--preview" : "")} key={index}>
+                  <article className="homepage-customer-photo" key={index}>
                     {imageUrl && <Image src={imageUrl} alt={card.imageAlt || card.title || "Naffeez customer style"} fill sizes="(max-width: 620px) 70vw, 24vw" unoptimized />}
                     {(card.title || card.meta) && <div className="homepage-customer-photo__caption">
                       {card.title && <strong>{card.title}</strong>}

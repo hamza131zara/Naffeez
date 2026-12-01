@@ -55,6 +55,21 @@ type RawProduct = {
   product_variants?: RawVariant[] | null;
 };
 
+function isSampleProductSlug(slug: string): boolean {
+  return slug.toLowerCase().startsWith("sample-");
+}
+
+function isStockPhotoUrl(value: string | null): boolean {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase();
+    return url.protocol === "https:" && (host === "unsplash.com" || host.endsWith(".unsplash.com"));
+  } catch {
+    return false;
+  }
+}
+
 async function mapProduct(
   client: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>,
   row: RawProduct
@@ -63,37 +78,21 @@ async function mapProduct(
     .slice()
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 
-  function safeSampleImageUrl(value: string | null): string | null {
-    if (!value) return null;
-    try {
-      const url = new URL(value);
-      return url.protocol === "https:" && url.hostname === "images.unsplash.com" ? url.toString() : null;
-    } catch {
-      return null;
-    }
-  }
-
   const signedImages = await Promise.all(
     media.map(async (image): Promise<ProductImage | null> => {
+      if (isStockPhotoUrl(image.storage_path)) return null;
       const storage = client.storage.from("product-media");
-      const externalSource = safeSampleImageUrl(image.storage_path);
-      let imageSrc = externalSource;
-      if (!imageSrc) {
-        const { data: imageData, error: imageError } = await storage.createSignedUrl(image.storage_path, 60 * 60);
-        if (imageError || !imageData?.signedUrl) {
-          console.error("[catalog] Product media signing failed");
-          return null;
-        }
-        imageSrc = imageData.signedUrl;
+      const { data: imageData, error: imageError } = await storage.createSignedUrl(image.storage_path, 60 * 60);
+      if (imageError || !imageData?.signedUrl) {
+        console.error("[catalog] Product media signing failed");
+        return null;
       }
+      const imageSrc = imageData.signedUrl;
 
       let zoomSrc: string | null = null;
-      if (image.zoom_storage_path) {
-        zoomSrc = safeSampleImageUrl(image.zoom_storage_path);
-        if (!zoomSrc) {
-          const { data: zoomData, error: zoomError } = await storage.createSignedUrl(image.zoom_storage_path, 60 * 60);
-          if (!zoomError && zoomData?.signedUrl) zoomSrc = zoomData.signedUrl;
-        }
+      if (image.zoom_storage_path && !isStockPhotoUrl(image.zoom_storage_path)) {
+        const { data: zoomData, error: zoomError } = await storage.createSignedUrl(image.zoom_storage_path, 60 * 60);
+        if (!zoomError && zoomData?.signedUrl) zoomSrc = zoomData.signedUrl;
       }
 
       return {
@@ -167,6 +166,7 @@ export async function getPublishedProducts(options?: {
     .select(PRODUCT_SELECT)
     .eq("status", "published")
     .eq("deployment_environment", environment)
+    .not("slug", "like", "sample-%")
     .limit(options?.limit ?? 24);
 
   const sort = options?.sort ?? "newest";
@@ -198,8 +198,9 @@ export async function getPublishedProducts(options?: {
     return { products: [], configured: true, unavailable: true };
   }
 
+  const mappedProducts = await Promise.all((data as unknown as RawProduct[]).map((row) => mapProduct(client, row)));
   return {
-    products: await Promise.all((data as unknown as RawProduct[]).map((row) => mapProduct(client, row))),
+    products: mappedProducts.filter((product) => product.images.length > 0),
     configured: true,
     unavailable: false
   };
@@ -270,18 +271,21 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
   const rows = data as unknown as Array<{ products: RawProduct | RawProduct[] | null }>;
   const productRows = rows.flatMap((row) => {
     if (!row.products) return [];
-    return Array.isArray(row.products) ? row.products : [row.products];
+    const products = Array.isArray(row.products) ? row.products : [row.products];
+    return products.filter((product) => !isSampleProductSlug(product.slug));
   });
 
+  const mappedProducts = await Promise.all(productRows.map((row) => mapProduct(client, row)));
   return {
     collection: collection as Collection,
-    products: await Promise.all(productRows.map((row) => mapProduct(client, row))),
+    products: mappedProducts.filter((product) => product.images.length > 0),
     configured: true,
     unavailable: false
   };
 }
 
 export async function getPublishedProductBySlug(slug: string): Promise<Product | null> {
+  if (isSampleProductSlug(slug)) return null;
   const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return null;
   await releaseExpiredCheckoutHolds(environment);
@@ -299,7 +303,9 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
     return null;
   }
 
-  return data ? await mapProduct(client, data as unknown as RawProduct) : null;
+  if (!data) return null;
+  const product = await mapProduct(client, data as unknown as RawProduct);
+  return product.images.length > 0 ? product : null;
 }
 
 export async function getActiveCategories(): Promise<Category[]> {
@@ -339,6 +345,7 @@ export async function getPublishedProductsByIds(ids: string[]): Promise<Product[
     .select(PRODUCT_SELECT)
     .eq("status", "published")
     .eq("deployment_environment", environment)
+    .not("slug", "like", "sample-%")
     .in("id", safeIds);
 
   if (error || !data) {
@@ -346,5 +353,6 @@ export async function getPublishedProductsByIds(ids: string[]): Promise<Product[
     return [];
   }
 
-  return Promise.all((data as unknown as RawProduct[]).map((row) => mapProduct(client, row)));
+  const mappedProducts = await Promise.all((data as unknown as RawProduct[]).map((row) => mapProduct(client, row)));
+  return mappedProducts.filter((product) => product.images.length > 0);
 }

@@ -231,10 +231,10 @@ img { display: block; max-width: 100%; }
 .studio-feature__media { position: relative; min-height: 330px; display: grid; place-items: center; overflow: hidden; border-radius: 14px; background: var(--surface-soft); text-align: center; }
 .studio-feature__media::before { content: ""; width: 58%; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--text) 6%, transparent); }
 .studio-feature__media span, .studio-feature__media small { position: absolute; z-index: 2; }
-.studio-feature__media--sample { color: #fff; text-decoration: none; }
-.studio-feature__media--sample::before { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; border-radius: 0; background: linear-gradient(0deg, rgba(0,0,0,.65), rgba(0,0,0,.08)); content: ""; }
-.studio-feature__media--sample img { z-index: 0; object-fit: cover; transition: transform .9s cubic-bezier(.16, 1, .3, 1); }
-.studio-feature__media--sample:hover img { transform: scale(1.035); }
+.studio-feature__media--has-image { color: #fff; text-decoration: none; }
+.studio-feature__media--has-image::before { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; border-radius: 0; background: linear-gradient(0deg, rgba(0,0,0,.65), rgba(0,0,0,.08)); content: ""; }
+.studio-feature__media--has-image img { z-index: 0; object-fit: cover; transition: transform .9s cubic-bezier(.16, 1, .3, 1); }
+.studio-feature__media--has-image:hover img { transform: scale(1.035); }
 .studio-feature__media span { font-family: "Space Grotesk", Inter, sans-serif; font-size: 15px; letter-spacing: .2em; }
 .studio-feature__media small { bottom: 18px; color: rgba(255,255,255,.9); font-size: 10px; }
 .journal-teaser__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -3685,3 +3685,43 @@ body:has(.auth-admin-context) .site-footer { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .admin-nav__chevron { transition: none; }
 }
+
+/* Photography and image-bearing frames use square corners throughout the storefront. */
+img,
+picture,
+video {
+  border-radius: 0 !important;
+}
+
+:where(
+  .hero__media,
+  .campaign-carousel__media,
+  .category-tile,
+  .collection-card,
+  .product-card__media,
+  .quick-view__image,
+  .product-gallery__stage,
+  .gallery-thumb,
+  .product-gallery__tile,
+  .cart-line__image,
+  .studio-feature__media,
+  .homepage-community__media,
+  .homepage-spotlight__image,
+  .homepage-editorial-strip__image,
+  .homepage-customer-photo,
+  .homepage-gift-feature__media,
+  .product-feature-carousel__item,
+  .product-feature-carousel__image,
+  .product-lightbox__image,
+  .product-lightbox__filmstrip button,
+  .journal-article-card,
+  .journal-article-card__media,
+  .journal-teaser-card__media,
+  .journal-article-page__cover,
+  .admin-journal-cover,
+  .journal-teaser-card,
+  .store-page__figure
+) {
+  border-radius: 0 !important;
+}
+

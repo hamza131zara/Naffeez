@@ -18,17 +18,24 @@ export type JournalArticle = {
   cover_url: string | null;
 };
 
+function isSampleArticleSlug(slug: string): boolean {
+  return slug.toLowerCase().startsWith("sample-");
+}
+
 function withCoverUrl(client: NonNullable<Awaited<ReturnType<typeof createSupabaseServerClient>>>, article: Omit<JournalArticle, "cover_url">): JournalArticle {
   let coverUrl: string | null = null;
-  if (article.cover_storage_path) {
+  const storagePath = article.cover_storage_path;
+  if (storagePath) {
+    let isStockPhoto = false;
     try {
-      const url = new URL(article.cover_storage_path);
-      if (url.protocol === "https:" && url.hostname === "images.unsplash.com") coverUrl = url.toString();
+      const url = new URL(storagePath);
+      const host = url.hostname.toLowerCase();
+      isStockPhoto = url.protocol === "https:" && (host === "unsplash.com" || host.endsWith(".unsplash.com"));
     } catch {
-      coverUrl = client.storage.from("journal-media").getPublicUrl(article.cover_storage_path).data.publicUrl;
+      // Supabase Storage paths are not absolute URLs.
     }
-    if (!coverUrl && !article.cover_storage_path.startsWith("https://")) {
-      coverUrl = client.storage.from("journal-media").getPublicUrl(article.cover_storage_path).data.publicUrl;
+    if (!isStockPhoto && !storagePath.startsWith("https://")) {
+      coverUrl = client.storage.from("journal-media").getPublicUrl(storagePath).data.publicUrl;
     }
   }
   return { ...article, cover_url: coverUrl };
@@ -42,6 +49,7 @@ export async function getPublishedJournalArticles(limit = 24): Promise<JournalAr
     .select("id,title,slug,excerpt,body_markdown,category,cover_storage_path,cover_alt_text,author_name,is_featured,published_at")
     .eq("deployment_environment", environment)
     .eq("status", "published")
+    .not("slug", "like", "sample-%")
     .not("published_at", "is", null)
     .order("is_featured", { ascending: false })
     .order("published_at", { ascending: false })
@@ -54,6 +62,7 @@ export async function getPublishedJournalArticles(limit = 24): Promise<JournalAr
 }
 
 export async function getPublishedJournalArticle(slug: string): Promise<JournalArticle | null> {
+  if (isSampleArticleSlug(slug)) return null;
   const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return null;
   const { data, error } = await client
