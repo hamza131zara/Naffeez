@@ -227,7 +227,7 @@ export function googleDriveDownloadUrl(rawUrl: string): URL | null {
 }
 
 function readHtmlAttribute(attributes: string, name: string): string | null {
-  const match = attributes.match(new RegExp("(?:^|\\\\s)" + name + "\\\\s*=\\\\s*([^\\\\s>]+)", "i"));
+  const match = attributes.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\"'])(.*?)\\1", "i"));
   const token = match?.[1];
   if (!token) return null;
   return decodeHtml(token.replace(/^[\"']|[\"']$/g, ""));
