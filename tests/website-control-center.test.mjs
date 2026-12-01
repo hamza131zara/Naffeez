@@ -130,7 +130,10 @@ test("collections and Journal mutations are permission-gated and environment-sco
   assert.match(collectionsActions, /recordAdminAudit/);
   assert.match(journalActions, /requireAdminPermission\("journal\.manage"\)/);
   assert.match(journalActions, /deployment_environment: environment/);
-  assert.match(productActions, /file\.size > MEDIA_LIMIT_BYTES/);
+  assert.match(productActions, /bytes\.length > limit/);
+  assert.match(productActions, /MEDIA_IMAGE_LIMIT_BYTES/);
+  assert.match(productActions, /MEDIA_VIDEO_LIMIT_BYTES/);
+  assert.match(mediaImporter, /detectMediaFile/);
   assert.match(journalActions, /recordAdminAudit/);
   assert.match(journalQueries, /\.eq\("deployment_environment", environment\)/);
 });
