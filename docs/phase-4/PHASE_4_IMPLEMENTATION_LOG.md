@@ -137,3 +137,13 @@ Supabase migrations are applied through `20261130221809`. The expiry function is
 - CI run #438 passed TypeScript, ESLint, unit tests and production build. Render is deploying the new branch head; browser-level order/receipt acceptance remains open.
 
 - Delivery pricing permissions now separate from payment controls: Admin and Super Admin can manage delivery zones/fees, while payment account/QR and master checkout settings remain Super Admin-only.
+
+
+## Staging Easypaisa QR activation — 2026-12-01
+
+- Verified the owner-uploaded JPEG is stored in the private `payment-qr` bucket (95,537 bytes) and the active Staging Easypaisa method points to it.
+- Corrected the COD method after Easypaisa details had been entered on the COD form: COD is now inactive and its copied Easypaisa details were cleared. The correction is audited.
+- Activated Easypaisa only and enabled Staging checkout. COD/bank transfer remain inactive; Production checkout and all Production payment methods remain disabled.
+- Render deployment `dep-dc70sjvrohcs73dk1s10` on `bde3ed83bf847a91830fc2e64f2a3ca6130f387e` reached Live; GitHub Actions run #446 passed all checks.
+- Receipt/order acceptance remains blocked by the current catalogue/user setup: all five published products have sample slugs and are intentionally rejected by checkout; there are zero saved customer addresses. A genuine Staging product with stock and a customer account/address are needed for an end-to-end test.
+- The national shipping fee for orders at/below PKR 5,000 remains unset; Lahore and qualifying nationwide orders may proceed. Production untouched.
