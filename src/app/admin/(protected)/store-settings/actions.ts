@@ -240,6 +240,7 @@ export async function saveHomepageExperience(formData: FormData) {
     videoUrl: optionalDirectVideoUrl,
     posterUrl: optionalHttpsUrl,
     productSlug: z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    productSlugs: z.array(z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(8),
     mark: z.string().trim().max(12),
     code: z.string().trim().max(32).regex(/^[A-Za-z0-9_-]*$/),
     finePrint: z.string().trim().max(240),
@@ -271,17 +272,56 @@ export async function saveHomepageExperience(formData: FormData) {
   const expectedKeys = [...HOMEPAGE_BLOCK_IDS].sort();
   const completeBlockSet = keys.length === expectedKeys.length && keys.every((key, index) => key === expectedKeys[index]);
 
-  const featuredSlugs = String(formData.get("featured_product_slugs") ?? "")
-    .split(/[\r\n,]+/)
-    .map((slug) => slug.trim())
-    .filter(Boolean);
+  const featuredSlugs = parsed.success && completeBlockSet
+    ? parsed.data.spotlights.productSlugs.filter(Boolean)
+    : [];
   const validSlugs = z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(3).safeParse(featuredSlugs);
+  const validProductPlacements = parsed.success && completeBlockSet && Object.entries(parsed.data).every(([id, block]) => {
+    const selected = block.productSlugs.filter(Boolean);
+    const limit = id === "selectedPieces" ? 8 : id === "spotlights" ? 3 : 0;
+    return selected.length <= limit && new Set(selected).size === selected.length;
+  });
 
-  if (!parsed.success || !completeBlockSet || !validSlugs.success || new Set(featuredSlugs).size !== featuredSlugs.length) {
+  if (!parsed.success || !completeBlockSet || !validSlugs.success || !validProductPlacements) {
     redirect("/admin/store-settings?error=homepage-experience");
   }
 
-  const value = { blocks: parsed.data, featured_product_slugs: validSlugs.data };
+  const requestedProductSlugs = Array.from(new Set(
+    Object.values(parsed.data).flatMap((block) => [...block.productSlugs, block.productSlug].filter(Boolean))
+  ));
+  if (requestedProductSlugs.length) {
+    const admin = createSupabaseAdminClient();
+    const environment = await getDeploymentEnvironment();
+    const { data: availableProducts, error: productError } = await admin
+      .from("products")
+      .select("slug,product_media(storage_path)")
+      .eq("deployment_environment", environment)
+      .eq("status", "published")
+      .not("slug", "like", "sample-%")
+      .in("slug", requestedProductSlugs);
+    const validProductSlugs = new Set((availableProducts || [])
+      .filter((product) => Array.isArray(product.product_media) && product.product_media.some((media) => {
+        const path = typeof media.storage_path === "string" ? media.storage_path : "";
+        if (!path) return false;
+        if (!path.startsWith("https://")) return true;
+        try {
+          const host = new URL(path).hostname.toLowerCase();
+          return !["unsplash.com", "pixabay.com", "pexels.com"].some((domain) => host === domain || host.endsWith("." + domain));
+        } catch {
+          return false;
+        }
+      }))
+      .map((product) => product.slug));
+    if (productError || requestedProductSlugs.some((slug) => !validProductSlugs.has(slug))) {
+      redirect("/admin/store-settings?error=homepage-products");
+    }
+  }
+
+  const normalizedBlocks = Object.fromEntries(Object.entries(parsed.data).map(([id, block]) => [
+    id,
+    { ...block, productSlugs: block.productSlugs.filter(Boolean) }
+  ]));
+  const value = { blocks: normalizedBlocks, featured_product_slugs: validSlugs.data };
   try {
     await savePublicContent(user.id, "homepage_experience", value, checkbox(formData, "published"));
   } catch {

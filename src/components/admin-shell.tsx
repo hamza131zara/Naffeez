@@ -4,54 +4,99 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { AdminRole } from "@/lib/supabase/authorization";
 
-type NavItem = {
+type NavLink = {
   label: string;
-  href?: string;
-  phase?: string;
+  href: string;
   roles?: AdminRole[];
 };
+type NavGroup = {
+  label: string;
+  items: NavLink[];
+  roles?: AdminRole[];
+};
+type NavEntry = NavLink | NavGroup;
 
 const CONTENT_ROLES: AdminRole[] = ["super_admin", "admin", "content_manager"];
 const INVENTORY_ROLES: AdminRole[] = ["super_admin", "admin"];
 const ORDER_ROLES: AdminRole[] = ["super_admin", "admin", "fulfillment"];
+const ADMIN_ROLES: AdminRole[] = ["super_admin", "admin"];
 
-const NAVIGATION: NavItem[] = [
+const NAVIGATION: NavEntry[] = [
   { label: "Overview", href: "/admin" },
-  { label: "Orders", href: "/admin/orders", roles: ORDER_ROLES },
-  { label: "Products", href: "/admin/products", roles: CONTENT_ROLES },
-  { label: "Inventory", href: "/admin/inventory", roles: INVENTORY_ROLES },
-  { label: "Customers", href: "/admin/customers", roles: ORDER_ROLES },
-  { label: "Collections", href: "/admin/collections", roles: CONTENT_ROLES },
-  { label: "Journal & Pages", href: "/admin/journal", roles: CONTENT_ROLES },
-  { label: "Store Settings", href: "/admin/store-settings", roles: CONTENT_ROLES },
-  { label: "Payments", phase: "4.2D" },
-  { label: "Notifications", phase: "4.2E" },
-  { label: "Staff & Permissions", phase: "4.2A+" },
-  { label: "Activity Log", phase: "4.2A+" }
+  {
+    label: "Orders",
+    items: [
+      { label: "All orders", href: "/admin/orders", roles: ORDER_ROLES },
+      { label: "Create manual order", href: "/admin/orders/new", roles: ADMIN_ROLES },
+      { label: "Payment review", href: "/admin/payments", roles: ADMIN_ROLES },
+      { label: "Customers", href: "/admin/customers", roles: ORDER_ROLES }
+    ]
+  },
+  {
+    label: "Products",
+    items: [
+      { label: "All products", href: "/admin/products", roles: CONTENT_ROLES },
+      { label: "Collections", href: "/admin/collections", roles: CONTENT_ROLES },
+      { label: "Journal & Pages", href: "/admin/journal", roles: CONTENT_ROLES }
+    ]
+  },
+  {
+    label: "Inventory",
+    items: [
+      { label: "Stock overview", href: "/admin/inventory", roles: INVENTORY_ROLES },
+      { label: "Purchase volumes", href: "/admin/inventory/volumes", roles: INVENTORY_ROLES },
+      { label: "Sales & profit", href: "/admin/inventory/reports", roles: INVENTORY_ROLES }
+    ],
+    roles: INVENTORY_ROLES
+  },
+  {
+    label: "Store",
+    items: [
+      { label: "Store Settings", href: "/admin/store-settings", roles: ["super_admin"] },
+      { label: "Checkout Settings", href: "/admin/checkout-settings", roles: ADMIN_ROLES }
+    ]
+  },
+  { label: "Promotions & Gift Cards", href: "/admin/promotions", roles: ADMIN_ROLES }
 ];
+
+function isGroup(entry: NavEntry): entry is NavGroup {
+  return "items" in entry;
+}
 
 export function AdminShell({ children, email, role }: { children: React.ReactNode; email: string; role: AdminRole }) {
   const pathname = usePathname();
-  const navigation = NAVIGATION.filter((item) => !item.roles || item.roles.includes(role));
+  const visibleNavigation = NAVIGATION.filter((entry) => !entry.roles || entry.roles.includes(role));
+
+  function renderLink(item: NavLink) {
+    const active = item.href === "/admin"
+      ? pathname === "/admin"
+      : pathname === item.href || pathname.startsWith(item.href + "/");
+    return <Link
+      className={"admin-nav__item" + (active ? " admin-nav__item--active" : "")}
+      href={item.href}
+      key={item.label}
+      aria-current={active ? "page" : undefined}
+    >{item.label}</Link>;
+  }
 
   return <div className="admin-layout">
     <aside className="admin-sidebar">
       <Link className="admin-brand" href="/">NAFFEEZ <span>ADMIN</span></Link>
       <p className="admin-sidebar__eyebrow">WORKSPACE</p>
       <nav className="admin-nav" aria-label="Admin navigation">
-        {navigation.map((item) => {
-          if (!item.href) {
-            return <span className="admin-nav__item admin-nav__item--disabled" key={item.label}>{item.label}<small>{item.phase}</small></span>;
-          }
-          const active = item.href === "/admin"
+        {visibleNavigation.map((entry) => {
+          if (!isGroup(entry)) return renderLink(entry);
+          const links = entry.items.filter((item) => !item.roles || item.roles.includes(role));
+          if (!links.length) return null;
+          const groupActive = links.some((item) => item.href === "/admin"
             ? pathname === "/admin"
-            : pathname === item.href || pathname.startsWith(item.href + "/");
-          return <Link
-            className={"admin-nav__item" + (active ? " admin-nav__item--active" : "")}
-            href={item.href}
-            key={item.label}
-            aria-current={active ? "page" : undefined}
-          >{item.label}</Link>;
+            : pathname === item.href || pathname.startsWith(item.href + "/"));
+          return <details className="admin-nav__group" key={entry.label} open={groupActive}>
+            <summary className="admin-nav__group-summary">
+              <span>{entry.label}</span><span className="admin-nav__chevron" aria-hidden="true" />
+            </summary>
+            <div className="admin-nav__submenu">{links.map(renderLink)}</div>
+          </details>;
         })}
       </nav>
       <div className="admin-sidebar__account">

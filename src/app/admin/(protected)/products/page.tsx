@@ -46,7 +46,9 @@ export default async function AdminProductsPage({ searchParams }: {
         <label className="admin-field"><span>Category</span><select name="categoryId" defaultValue=""><option value="">No category</option>{(categories || []).filter((category) => category.is_active).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
         <label className="admin-field"><span>Material / fabric</span><input name="material" maxLength={120} /></label>
         <label className="admin-field"><span>Fit</span><input name="fit" maxLength={120} placeholder="Regular, slim, relaxed…" /></label>
-        <label className="admin-field"><span>Season</span><input name="season" maxLength={120} placeholder="All season, summer, winter…" /></label>
+        <label className="admin-field"><span>Season</span><input name="season" list="naffeez-season-options" maxLength={120} placeholder="Winter, summer, seasonal…" /></label>
+        <datalist id="naffeez-season-options"><option value="Winter" /><option value="Summer" /><option value="Seasonal" /><option value="All season" /><option value="Spring" /><option value="Autumn" /></datalist>
+        <label className="admin-field"><span>Audience</span><select name="audience" defaultValue="men"><option value="men">Men</option><option value="unisex">Unisex</option><option value="women">Women</option><option value="kids">Kids</option><option value="all">All audiences</option></select></label>
         <label className="admin-field"><span>Initial status</span><select name="status" defaultValue="draft"><option value="draft">Save as draft</option><option value="published">Publish immediately</option></select></label>
         <label className="admin-field admin-field--wide"><span>Description</span><textarea name="description" rows={3} maxLength={12000} /></label>
         <button className="button button--primary" type="submit">Create product</button>

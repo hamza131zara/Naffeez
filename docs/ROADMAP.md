@@ -5,7 +5,7 @@
 **Technical baseline:** Phase 2 documentation approved and merged  
 **Repository:** https://github.com/hamza131zara/Naffeez  
 **Production domain:** https://naffeez.com  
-**Current phase:** Phase 4 — MVP Development (4.2A, 4.2B and 4.2C complete; 4.2D next)
+**Current phase:** Phase 4 — MVP Development (4.2A–4.2C complete; Phase 4.2D implementation in review on PR #9)
 
 ## Project delivery principles
 
@@ -29,7 +29,7 @@
 | 1 | Product definition and UI/UX baseline | Accepted | Product scope and initial user experience |
 | 2 | Technical documentation and architecture | Approved and merged into main | PRD, logical architecture, data/API/security/workflow/notification contracts |
 | 3 | Visual design, website templates and detailed frontend architecture | In progress; design pack prepared for review | Final screen designs, theme, components, flows and frontend handoff |
-| 4 | MVP development | In progress — 4.2A–4.2C complete; 4.2D next | Working storefront, admin, commerce and notifications |
+| 4 | MVP development | In progress — 4.2A–4.2C complete; 4.2D implementation in review | Working storefront, admin, commerce and notifications |
 | 5 | QA, security, accessibility and performance | Planned | Verified release candidate with evidence |
 | 6 | Deployment, operations and maintenance | Planned | Live naffeez.com and operational runbooks |
 | Later | AI Style Studio, virtual try-on and advanced 3D | Deferred | Optional modules after provider/privacy/commercial review |
@@ -415,3 +415,8 @@ Phase 4.2C Operational Order Management implementation is complete and deployed 
 - No Production deployment was performed. The owner should complete the interactive Staging screen walkthrough before any Production release.
 
 **Next phase:** 4.2D — signed-in customer checkout, server-calculated quote, COD/QR payment selection, private receipt submission and admin payment review. Checkout remains blocked on confirmed delivery/payment settings and the stock reservation policy.
+
+
+## Phase 4.2D — Customer Checkout, Payments and Promotions (in progress)
+
+The D branch now contains the customer checkout, server quote/order workflow, COD and manual QR/bank payment review, private payment-proof handling, admin delivery/payment settings, voucher campaigns and stored-value gift cards. Checkout remains disabled in both environments until the owner configures actual delivery fees/coverage and real payment account/QR details and approves the reservation windows. See `docs/phase-4/PHASE_4_2D_CHECKOUT_PAYMENTS_PROMOTIONS.md`.

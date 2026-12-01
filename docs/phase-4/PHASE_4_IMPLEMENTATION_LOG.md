@@ -105,3 +105,45 @@ Latest GitHub Actions validation run #106, on commit `6531996e57c125935e5f66fceb
 - Open owner decision: reservation timing, hold expiry and release/adjustment policy. No automatic reservation/deduction is applied by 4.2C.
 - Production remains untouched. Screen-by-screen owner review on Staging is still recommended before Production release.
 - Next: Phase 4.2D — signed-in customer checkout, server quote, COD/QR, payment-proof submission and admin review.
+
+
+## Phase 4.2D started — Customer Checkout, Payments and Promotions
+
+The feature branch `phase-4-2d-checkout-payments-promotions` adds signed-in checkout, server-side quote/final-order validation, delivery-zone fees, COD and manual QR/bank payments, private receipt uploads, admin payment review, atomic stock holds, voucher campaigns and stored-value gift cards. PR #9 is open as a draft; CI and Staging acceptance remain pending.
+
+Supabase migrations are applied through `20261130221809`. The expiry function is invoked during catalogue browsing and checkout quote/order requests; no background Cron scheduler is configured. Checkout is disabled for both environments by default. No delivery charges or payment details are invented. Proposed hold defaults are QR 30 minutes and COD 24 hours; owner approval is still required before enabling checkout. See `PHASE_4_2D_CHECKOUT_PAYMENTS_PROMOTIONS.md`.
+
+
+## Phase 4.2D Staging deployment and database verification — 2026-12-01
+
+- Existing Render Staging service `naffeez-staging` switched to `phase-4-2d-checkout-payments-promotions`.
+- Deployment `dep-dc6vvok9v7es73f20tl0` for commit `23e7b7f6547d94b59347423d4385340a75642208` completed successfully. Build logs show the `/checkout` route and Next.js server reported Ready.
+- GitHub Actions CI passed for that commit: TypeScript, ESLint, 99/99 unit tests and production build.
+- Applied the three Phase 4.2D follow-on hardening migrations to Supabase. The management migration tool generated remote history versions `20261130231552`, `20261130231555` and `20261130231557`; repository filenames retain versions `20261201000500`, `20261201001000` and `20261201002000`. Run `supabase migration repair` to replace the generated history entries with the matching source-file versions, then verify using `supabase migration list` before any future `db push`. Exact commands are documented in `PHASE_4_2D_CHECKOUT_PAYMENTS_PROMOTIONS.md`.
+- Post-apply checks confirmed both environments remain `checkout_enabled=false`; all three payment methods remain inactive in both environments; QR/COD/proof-review windows are 30 minutes / 24 hours / 48 hours; there are no delivery zones, existing orders or active inventory reservations.
+- Function permission checks confirmed customer-facing checkout/payment privileged RPCs remain inaccessible to `anon` and `authenticated`, with server `service_role` execution retained.
+- Supabase issues currently include two warnings: leaked-password protection is disabled and the private admin-membership SELECT policies generate one duplicate-permissive-policy performance notice. The checks completed; no critical issue was returned.
+- Render build/startup and database state are verified. Live signed-in browser acceptance for quote/order/receipt/admin-review/promotion flows remains pending; the connected browser was not available for remote interaction and the store still lacks owner-supplied delivery/payment configuration. Checkout remains disabled and Production has not been used for tests.
+
+
+## Phase 4.2D Staging delivery coverage rules — 2026-12-01
+
+- Added a countrywide delivery-zone fallback while retaining exact-city zones as higher priority.
+- Added Staging Lahore free delivery (PKR 0) and All Pakistan free delivery only when merchandise subtotal is strictly greater than PKR 5,000.
+- Nationwide fee below/equal to PKR 5,000 remains unset. Checkout quote blocks until owner/super-admin/admin sets the actual PKR charge in Checkout Settings; no fee was guessed.
+- Staging zone rows were audited. COD/prepaid coverage is allowed at the zone level, but payment methods and checkout remain disabled.
+- Easypaisa wallet details are saved in Staging; private receiver QR upload is pending. Production checkout, payment methods, delivery zones and account details remain untouched.
+- Migration source `20261201050000_countrywide_delivery_rules.sql` was applied; Supabase generated remote version `20261130235631`. Migration repair instructions are updated in the Phase 4.2D document.
+- CI run #438 passed TypeScript, ESLint, unit tests and production build. Render is deploying the new branch head; browser-level order/receipt acceptance remains open.
+
+- Delivery pricing permissions now separate from payment controls: Admin and Super Admin can manage delivery zones/fees, while payment account/QR and master checkout settings remain Super Admin-only.
+
+
+## Staging Easypaisa QR activation — 2026-12-01
+
+- Verified the owner-uploaded JPEG is stored in the private `payment-qr` bucket (95,537 bytes) and the active Staging Easypaisa method points to it.
+- Corrected the COD method after Easypaisa details had been entered on the COD form: COD is now inactive and its copied Easypaisa details were cleared. The correction is audited.
+- Activated Easypaisa only and enabled Staging checkout. COD/bank transfer remain inactive; Production checkout and all Production payment methods remain disabled.
+- Render deployment `dep-dc70sjvrohcs73dk1s10` on `bde3ed83bf847a91830fc2e64f2a3ca6130f387e` reached Live; GitHub Actions run #446 passed all checks.
+- Receipt/order acceptance remains blocked by the current catalogue/user setup: all five published products have sample slugs and are intentionally rejected by checkout; there are zero saved customer addresses. A genuine Staging product with stock and a customer account/address are needed for an end-to-end test.
+- The national shipping fee for orders at/below PKR 5,000 remains unset; Lahore and qualifying nationwide orders may proceed. Production untouched.
