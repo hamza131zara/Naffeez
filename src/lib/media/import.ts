@@ -312,7 +312,12 @@ export async function importPublicMediaUrl(rawUrl: string, expected?: MediaKind)
 export function isManagedStorefrontMediaUrl(rawUrl: string): boolean {
   try {
     const url = new URL(rawUrl);
-    return url.protocol === "https:" && url.pathname.includes("/storage/v1/object/public/storefront-media/");
+    const configuredSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+    if (!configuredSupabaseUrl) return false;
+    const configuredHost = new URL(configuredSupabaseUrl).hostname.toLowerCase();
+    return url.protocol === "https:"
+      && url.hostname.toLowerCase() === configuredHost
+      && url.pathname.includes("/storage/v1/object/public/storefront-media/");
   } catch {
     return false;
   }
