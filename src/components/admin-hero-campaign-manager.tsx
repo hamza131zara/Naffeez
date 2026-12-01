@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type HeroCampaignDraft = {
   id: string;
@@ -118,20 +118,105 @@ function newCampaign(index: number): HeroCampaignDraft {
   };
 }
 
-export function AdminHeroCampaignManager({ initialSlides }: { initialSlides: HeroCampaignDraft[] }) {
+export function AdminHeroCampaignManager({
+  initialSlides,
+  draftKey,
+  clearDraft = false
+}: {
+  initialSlides: HeroCampaignDraft[];
+  draftKey: string;
+  clearDraft?: boolean;
+}) {
   const [slides, setSlides] = useState(initialSlides);
+  const [draftFields, setDraftFields] = useState<Record<string, string> | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (clearDraft) {
+      window.sessionStorage.removeItem(draftKey);
+      return;
+    }
+    try {
+      const raw = window.sessionStorage.getItem(draftKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Record<string, string>;
+      const savedIds = JSON.parse(saved.slide_ids || "[]") as unknown;
+      if (Array.isArray(savedIds) && savedIds.length > 0 && savedIds.length <= 12
+        && savedIds.every((id) => typeof id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(id))) {
+        setSlides((current) => savedIds.map((id, index) => {
+          const existing = current.find((slide) => slide.id === id);
+          return existing ?? { ...newCampaign(index), id };
+        }));
+      }
+      setDraftFields(saved);
+    } catch {
+      window.sessionStorage.removeItem(draftKey);
+    }
+  }, [clearDraft, draftKey]);
+
+  useEffect(() => {
+    if (!draftFields) return;
+    const form = rootRef.current?.closest("form");
+    if (!form) {
+      setDraftFields(null);
+      return;
+    }
+    for (const [name, value] of Object.entries(draftFields)) {
+      if (name === "slide_ids") continue;
+      const controls = Array.from(form.elements).filter((element) =>
+        "name" in element && element.name === name
+      );
+      for (const control of controls) {
+        if (control instanceof HTMLInputElement && control.type === "checkbox") {
+          control.checked = value === "on";
+        } else if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement || control instanceof HTMLSelectElement) {
+          control.value = value;
+        }
+      }
+    }
+    setDraftFields(null);
+  }, [slides, draftFields]);
+
+  function saveDraft() {
+    if (typeof window === "undefined") return;
+    const form = rootRef.current?.closest("form");
+    if (!form) return;
+    const fields: Record<string, string> = {};
+    for (const element of Array.from(form.elements)) {
+      if (!("name" in element) || !element.name) continue;
+      if (element instanceof HTMLInputElement && element.type === "checkbox") {
+        fields[element.name] = element.checked ? "on" : "";
+      } else if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
+        fields[element.name] = element.value;
+      }
+    }
+    try {
+      window.sessionStorage.setItem(draftKey, JSON.stringify(fields));
+    } catch {
+      // The editor remains usable when browser storage is unavailable.
+    }
+  }
 
   function addCampaign() {
     setSlides((current) => current.length >= 12 ? current : [...current, newCampaign(current.length)]);
+    window.setTimeout(saveDraft, 0);
   }
 
   function removeCampaign(id: string) {
     setSlides((current) => current.length <= 1 ? current : current.filter((slide) => slide.id !== id));
+    window.setTimeout(saveDraft, 0);
   }
 
   return (
-    <div className="admin-campaign-manager__body">
+    <div
+      ref={rootRef}
+      className="admin-campaign-manager__body"
+      onInput={saveDraft}
+      onChange={saveDraft}
+    >
       <input type="hidden" name="slide_ids" value={JSON.stringify(slides.map((slide) => slide.id))} />
+      <p className="form-note">Campaign edits are kept in this browser session when a save fails, so you can correct the issue and retry without re-entering your media links.</p>
       {slides.map((campaign, index) => {
         const prefix = "slide_" + campaign.id + "_";
         return (
