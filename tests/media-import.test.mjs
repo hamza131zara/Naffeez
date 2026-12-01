@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   detectMediaFile,
+  googleDriveConfirmationUrl,
   googleDriveDownloadUrl,
   resolveProviderPageMediaUrl
 } from "../src/lib/media/import.ts";
@@ -26,6 +27,42 @@ test("converts a public Google Drive file link into a direct download URL", () =
   assert.equal(
     googleDriveDownloadUrl("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view?usp=sharing")?.toString(),
     "https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOpQrStUv"
+  );
+});
+
+
+test("supports Google Drive open and direct-download share URL variants", () => {
+  assert.equal(
+    googleDriveDownloadUrl("https://drive.google.com/open?id=1AbCdEfGhIjKlMnOpQrStUv")?.searchParams.get("id"),
+    "1AbCdEfGhIjKlMnOpQrStUv"
+  );
+  assert.equal(
+    googleDriveDownloadUrl("https://drive.google.com/uc?id=1AbCdEfGhIjKlMnOpQrStUv&resourcekey=0-abc123")?.searchParams.get("resourcekey"),
+    "0-abc123"
+  );
+});
+
+test("resolves Google Drive large-file confirmation forms", () => {
+  const html = '<form id="download-form" action="https://drive.usercontent.google.com/download" method="get">'
+    + '<input type="hidden" name="id" value="1AbCdEfGhIjKlMnOpQrStUv">'
+    + '<input type="hidden" name="export" value="download">'
+    + '<input type="hidden" name="confirm" value="t">'
+    + '</form>';
+  const confirmation = googleDriveConfirmationUrl(
+    html,
+    "https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOpQrStUv"
+  );
+  assert.equal(confirmation?.hostname, "drive.usercontent.google.com");
+  assert.equal(confirmation?.searchParams.get("id"), "1AbCdEfGhIjKlMnOpQrStUv");
+  assert.equal(confirmation?.searchParams.get("confirm"), "t");
+});
+
+test("does not follow Google Drive confirmation forms to untrusted hosts", () => {
+  const html = '<form id="download-form" action="https://example.com/download">'
+    + '<input type="hidden" name="confirm" value="t"></form>';
+  assert.equal(
+    googleDriveConfirmationUrl(html, "https://drive.google.com/uc?id=1AbCdEfGhIjKlMnOpQrStUv"),
+    null
   );
 });
 
