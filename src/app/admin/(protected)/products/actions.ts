@@ -9,6 +9,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { detectMediaFile, importPublicMediaUrl, type ImportedMedia } from "@/lib/media/import";
 
 const slugSchema = z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const productSchema = z.object({
@@ -181,8 +182,8 @@ export async function deleteProduct(formData: FormData) {
   }
 
   const { data: media } = await admin.from("product_media")
-    .select("storage_path,zoom_storage_path").eq("product_id", productId);
-  const paths = (media || []).flatMap((item) => [item.storage_path, item.zoom_storage_path].filter((path): path is string => Boolean(path) && !path.startsWith("https://")));
+    .select("storage_path,zoom_storage_path,poster_storage_path").eq("product_id", productId);
+  const paths = (media || []).flatMap((item) => [item.storage_path, item.zoom_storage_path, item.poster_storage_path].filter((path): path is string => Boolean(path) && !path.startsWith("https://")));
   if (paths.length) await admin.storage.from("product-media").remove(paths);
 
   const { error } = await admin.from("products").delete().eq("id", productId).eq("deployment_environment", environment);
@@ -369,103 +370,12 @@ export async function setProductVariantActive(formData: FormData) {
   redirect("/admin/products/" + productId + "?variant-updated=1");
 }
 
-type ProductMediaPayload = {
-  bytes: Buffer;
-  mimeType: "image/jpeg" | "image/png" | "image/webp" | "image/avif";
-  extension: string;
-};
+type ProductMediaPayload = ImportedMedia;
 
-const MEDIA_LIMIT_BYTES = 8 * 1024 * 1024;
 const MEDIA_BATCH_LIMIT_BYTES = 40 * 1024 * 1024;
 const MEDIA_BATCH_LIMIT = 10;
-
-function detectProductImage(bytes: Buffer): ProductMediaPayload["mimeType"] | null {
-  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
-  if (bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return "image/png";
-  if (bytes.length >= 12 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "image/webp";
-  if (bytes.length >= 16 && bytes.toString("ascii", 4, 8) === "ftyp"
-    && ["avif", "avis"].includes(bytes.toString("ascii", 8, 12))) return "image/avif";
-  return null;
-}
-
-function imageExtension(mimeType: ProductMediaPayload["mimeType"]) {
-  return mimeType === "image/jpeg" ? "jpg" : mimeType.split("/")[1];
-}
-
-function googleDriveFileId(rawUrl: string): string | null {
-  try {
-    const url = new URL(rawUrl);
-    if (url.protocol !== "https:" || url.hostname !== "drive.google.com" || (url.port && url.port !== "443")) return null;
-    const pathMatch = url.pathname.match(/\/file\/d\/([A-Za-z0-9_-]{10,})/);
-    const id = pathMatch?.[1] || url.searchParams.get("id");
-    return id && /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : null;
-  } catch {
-    return null;
-  }
-}
-
-function allowedDriveHost(url: URL) {
-  return url.protocol === "https:"
-    && (!url.port || url.port === "443")
-    && (url.hostname === "drive.google.com"
-      || url.hostname === "drive.usercontent.google.com"
-      || url.hostname.endsWith(".googleusercontent.com"));
-}
-
-async function readDriveBodyLimited(response: Response): Promise<Buffer> {
-  const reader = response.body?.getReader();
-  if (!reader) throw new Error("Google Drive returned an empty response.");
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > MEDIA_LIMIT_BYTES) {
-        await reader.cancel();
-        throw new Error("Each image must be 8 MB or smaller.");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)));
-}
-
-async function fetchGoogleDriveImage(rawUrl: string): Promise<ProductMediaPayload> {
-  const id = googleDriveFileId(rawUrl);
-  if (!id) throw new Error("Use a valid public Google Drive file-sharing link.");
-  let target = "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id);
-
-  for (let attempt = 0; attempt < 5; attempt += 1) {
-    const current = new URL(target);
-    if (!allowedDriveHost(current)) throw new Error("The Google Drive download redirected to an unsupported host.");
-    const response = await fetch(current, {
-      method: "GET",
-      redirect: "manual",
-      cache: "no-store",
-      signal: AbortSignal.timeout(25_000),
-      headers: { "user-agent": "Mozilla/5.0 NaffeezProductMediaImporter/1.0" }
-    });
-
-    if ([301, 302, 303, 307, 308].includes(response.status)) {
-      const location = response.headers.get("location");
-      if (!location) throw new Error("Google Drive returned an incomplete download redirect.");
-      target = new URL(location, current).toString();
-      continue;
-    }
-    if (!response.ok) throw new Error("Google Drive could not provide the image. Check link access permissions.");
-    const sizeHeader = Number(response.headers.get("content-length") || 0);
-    if (sizeHeader > MEDIA_LIMIT_BYTES) throw new Error("Each image must be 8 MB or smaller.");
-    const bytes = await readDriveBodyLimited(response);
-    const mimeType = detectProductImage(bytes);
-    if (!mimeType) throw new Error("The shared Drive file is not a supported JPEG, PNG, WebP or AVIF image.");
-    return { bytes, mimeType, extension: imageExtension(mimeType) };
-  }
-  throw new Error("Google Drive redirected too many times. Try a direct public file-sharing link.");
-}
+const MEDIA_IMAGE_LIMIT_BYTES = 8 * 1024 * 1024;
+const MEDIA_VIDEO_LIMIT_BYTES = 25 * 1024 * 1024;
 
 async function persistProductMediaBatch(args: {
   admin: ReturnType<typeof createSupabaseAdminClient>;
@@ -484,7 +394,7 @@ async function persistProductMediaBatch(args: {
     .maybeSingle();
   let nextOrder = (lastMedia?.sort_order ?? -1) + 1;
   const paths: string[] = [];
-  const rows: Array<{ product_id: string; storage_path: string; alt_text: string; sort_order: number; media_role: string }> = [];
+  const rows: Array<{ product_id: string; storage_path: string; alt_text: string; sort_order: number; media_role: string; media_type: string; source_provider: string; poster_storage_path: null }> = [];
 
   for (const image of images) {
     const storagePath = productId + "/" + randomUUID() + "." + image.extension;
@@ -502,7 +412,10 @@ async function persistProductMediaBatch(args: {
       storage_path: storagePath,
       alt_text: altText || productTitle,
       sort_order: nextOrder++,
-      media_role: "gallery"
+      media_role: "gallery",
+      media_type: image.mediaType,
+      source_provider: image.sourceProvider,
+      poster_storage_path: null
     });
   }
 
@@ -539,13 +452,13 @@ export async function uploadProductMedia(formData: FormData) {
   const images: ProductMediaPayload[] = [];
   for (const file of files) {
     totalBytes += file.size;
-    if (file.size > MEDIA_LIMIT_BYTES || totalBytes > MEDIA_BATCH_LIMIT_BYTES) {
-      redirect("/admin/products/" + productId + "?error=media-size");
-    }
+    if (totalBytes > MEDIA_BATCH_LIMIT_BYTES) redirect("/admin/products/" + productId + "?error=media-size");
     const bytes = Buffer.from(await file.arrayBuffer());
-    const mimeType = detectProductImage(bytes);
-    if (!mimeType) redirect("/admin/products/" + productId + "?error=media-type");
-    images.push({ bytes, mimeType, extension: imageExtension(mimeType) });
+    const detected = detectMediaFile(bytes);
+    if (!detected) redirect("/admin/products/" + productId + "?error=media-type");
+    const limit = detected.mediaType === "video" ? MEDIA_VIDEO_LIMIT_BYTES : MEDIA_IMAGE_LIMIT_BYTES;
+    if (bytes.length > limit) redirect("/admin/products/" + productId + "?error=media-size");
+    images.push({ bytes, ...detected, sourceProvider: "upload" });
   }
 
   const admin = createSupabaseAdminClient();
@@ -562,13 +475,13 @@ export async function uploadProductMedia(formData: FormData) {
   redirect("/admin/products/" + productId + "?media-added=" + result.count);
 }
 
-export async function importProductMediaFromDrive(formData: FormData) {
+export async function importProductMediaFromUrls(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const productId = field(formData, "productId");
   const altText = field(formData, "altText");
   const urls = field(formData, "urls").split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
   if (!uuidSchema.safeParse(productId).success || urls.length < 1 || urls.length > MEDIA_BATCH_LIMIT) {
-    redirect("/admin/products/" + productId + "?error=drive-links");
+    redirect("/admin/products/" + productId + "?error=media-links");
   }
 
   const admin = createSupabaseAdminClient();
@@ -582,13 +495,13 @@ export async function importProductMediaFromDrive(formData: FormData) {
     images = [];
     let totalBytes = 0;
     for (const url of urls) {
-      const image = await fetchGoogleDriveImage(url);
-      totalBytes += image.bytes.length;
-      if (totalBytes > MEDIA_BATCH_LIMIT_BYTES) throw new Error("The total image batch must not exceed 40 MB.");
-      images.push(image);
+      const media = await importPublicMediaUrl(url);
+      totalBytes += media.bytes.length;
+      if (totalBytes > MEDIA_BATCH_LIMIT_BYTES) throw new Error("The total media batch must not exceed 40 MB.");
+      images.push(media);
     }
   } catch {
-    redirect("/admin/products/" + productId + "?error=drive-import");
+    redirect("/admin/products/" + productId + "?error=media-import");
   }
 
   const result = await persistProductMediaBatch({
@@ -610,7 +523,7 @@ export async function deleteProductMedia(formData: FormData) {
   if (!product) redirect("/admin/products?error=missing");
   const { data: before } = await admin.from("product_media").select("*").eq("id", mediaId).eq("product_id", productId).maybeSingle();
   if (!before) redirect("/admin/products/" + productId + "?error=missing");
-  const paths = [before.storage_path, before.zoom_storage_path].filter((path): path is string => Boolean(path) && !path.startsWith("https://"));
+  const paths = [before.storage_path, before.zoom_storage_path, before.poster_storage_path].filter((path): path is string => Boolean(path) && !path.startsWith("https://"));
   if (paths.length) await admin.storage.from("product-media").remove(paths);
   const { error } = await admin.from("product_media").delete().eq("id", mediaId).eq("product_id", productId);
   if (error) redirect("/admin/products/" + productId + "?error=media-delete");
