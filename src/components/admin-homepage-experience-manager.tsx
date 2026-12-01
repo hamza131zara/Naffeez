@@ -209,11 +209,12 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
 
                 {URL_BLOCKS.has(id) && (
                   <div className="admin-form-grid">
-                    {textInput(id, "mediaUrl", "Image URL (optional override)")}
+                    {textInput(id, "mediaUrl", "Image URL / Google Drive / Pixabay / Pexels link (optional)")}
                     {textInput(id, "mediaAlt", "Image alternative text")}
+                    <p className="admin-field-help">Paste a direct public HTTPS file URL or an individual Google Drive file-sharing link. Public Pixabay and Pexels photo/video pages are supported when they expose a downloadable media file. Imported assets are copied into Naffeez storage; Drive folders are not supported.</p>
                     {id === "community" && <>
-                      {textInput(id, "videoUrl", "Narrated MP4/WebM video URL")}
-                      {textInput(id, "posterUrl", "Video poster image URL")}
+                      {textInput(id, "videoUrl", "Video URL / Google Drive / Pixabay / Pexels link") }
+                      {textInput(id, "posterUrl", "Video poster image URL / Google Drive link") }
                     </>}
                     {(id === "productStudio" || id === "editorialLeft" || id === "editorialRight") && (
                       <label className="admin-field">
