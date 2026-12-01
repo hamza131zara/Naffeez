@@ -72,7 +72,7 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
                 className="product-gallery__video"
                 muted
                 playsInline
-                preload="none"
+                preload="metadata"
                 poster={media.posterSrc || undefined}
                 aria-label={media.alt || productName}
               >
