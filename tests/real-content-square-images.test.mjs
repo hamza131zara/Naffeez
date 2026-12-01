@@ -23,7 +23,8 @@ test("sample catalog products cannot appear in public product lists, detail rout
   assert.match(catalog, /\.not\("slug", "like", "sample-%"\)/);
   assert.match(catalog, /if \(isSampleProductSlug\(slug\)\) return null/);
   assert.match(catalog, /products\.filter\(\(product\) => !isSampleProductSlug\(product\.slug\)\)/);
-  assert.match(homepage, /!slug\.toLowerCase\(\)\.startsWith\("sample-"\)/);
+  assert.match(homepage, /selectedPieceSlugs = homeBlocks\.selectedPieces\.productSlugs/);
+  assert.match(homepage, /featuredSlugs = homeBlocks\.spotlights\.productSlugs/);
   assert.doesNotMatch(productCard, /STAGING SAMPLE|Demo price/);
 });
 
