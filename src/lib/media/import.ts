@@ -11,7 +11,7 @@ export type ImportedMedia = {
   mediaType: MediaKind;
   mimeType: "image/jpeg" | "image/png" | "image/webp" | "image/avif" | "video/mp4" | "video/webm";
   extension: string;
-  sourceProvider: "google_drive" | "pixabay" | "pexels" | "external";
+  sourceProvider: "upload" | "google_drive" | "pixabay" | "pexels" | "external";
 };
 
 const IMAGE_LIMIT_BYTES = 8 * 1024 * 1024;
@@ -288,8 +288,10 @@ export async function importPublicMediaUrl(rawUrl: string, expected?: MediaKind)
     target = new URL(resolved);
   }
 
-  const maxBytes = expected === "video" ? VIDEO_LIMIT_BYTES : IMAGE_LIMIT_BYTES;
-  const downloaded = await getHttpsResponse(target, Math.max(IMAGE_LIMIT_BYTES, VIDEO_LIMIT_BYTES));
+  if (target.hostname.toLowerCase() === "drive.google.com" && !drive) {
+    throw new Error("Use an individual Google Drive file-sharing link, not a Drive folder link.");
+  }
+  const downloaded = await getHttpsResponse(target, expected === "video" ? VIDEO_LIMIT_BYTES : expected === "image" ? IMAGE_LIMIT_BYTES : VIDEO_LIMIT_BYTES);
   const detected = detectMediaFile(downloaded.response.body);
   if (!detected) throw new Error("The link did not return a supported JPEG, PNG, WebP, AVIF, MP4 or WebM file.");
   if (expected && detected.mediaType !== expected) throw new Error("The linked file type does not match the selected media field.");
