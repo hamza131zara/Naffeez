@@ -118,6 +118,7 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         <label className="admin-field"><span>City / area</span><input name="city_name" maxLength={100} defaultValue={zone.city_name} required /></label>
         <label className="admin-field"><span>Province (optional)</span><input name="province_name" maxLength={100} defaultValue={zone.province_name || ""} /></label>
         <label className="admin-field"><span>Postal-code prefix (optional)</span><input name="postal_prefix" maxLength={12} defaultValue={zone.postal_prefix || ""} /></label>
+        <label className="admin-checkbox admin-field--wide"><input type="checkbox" name="is_countrywide" defaultChecked={zone.is_countrywide} /> All Pakistan fallback coverage (used when no city zone matches)</label>
         <label className="admin-field"><span>Fee below free-delivery threshold (PKR)</span><input name="shipping_fee" type="number" min="0" step="0.01" defaultValue={zone.shipping_fee_minor === null ? "" : (zone.shipping_fee_minor / 100).toFixed(2)} placeholder="Leave blank until admin sets the fee" /></label>
         <label className="admin-field"><span>Free delivery at/above (PKR)</span><input name="free_shipping_min" type="number" min="0.01" step="0.01" defaultValue={zone.free_shipping_min_minor === null ? "" : (zone.free_shipping_min_minor / 100).toFixed(2)} /></label>
         <label className="admin-field"><span>Match priority</span><input name="priority" type="number" min="-1000" max="1000" defaultValue={zone.priority} /></label>
