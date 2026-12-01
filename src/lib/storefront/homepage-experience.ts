@@ -54,6 +54,7 @@ export type HomepageBlock = {
   videoUrl: string;
   posterUrl: string;
   productSlug: string;
+  productSlugs: string[];
   mark: string;
   code: string;
   finePrint: string;
@@ -162,7 +163,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     enabled: true, showEyebrow: true, eyebrow: "THE EVERYDAY EDIT", showTitle: true, title: "Made for the everyday",
     showBody: true, body: "Versatile pieces, considered details and a comfortable fit for the rhythm of daily life.",
     showCta: true, ctaLabel: "Explore the edit", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "Everyday Naffeez menswear",
-    videoUrl: "", posterUrl: "", productSlug: "sample-core-pullover-hoodie", mark: "", code: "", finePrint: "", showFinePrint: false,
+    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false,
     textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4", textColor: "#111111",
     marginTopPx: 18, marginBottomPx: 18, items: []
   },
@@ -170,7 +171,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     enabled: true, showEyebrow: true, eyebrow: "DETAILS THAT MATTER", showTitle: true, title: "Details worth noticing",
     showBody: true, body: "Explore fabric, finish and the small design choices that make a piece your own.",
     showCta: true, ctaLabel: "View the product", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "Naffeez product details",
-    videoUrl: "", posterUrl: "", productSlug: "sample-oxford-button-shirt", mark: "", code: "", finePrint: "", showFinePrint: false,
+    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false,
     textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4", textColor: "#111111",
     marginTopPx: 24, marginBottomPx: 24, items: []
   },
@@ -360,6 +361,14 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       videoUrl: textValue(merged.videoUrl, base.videoUrl),
       posterUrl: textValue(merged.posterUrl, base.posterUrl),
       productSlug: textValue(merged.productSlug, base.productSlug),
+      productSlugs: Array.from(new Set(
+        (Array.isArray(merged.productSlugs)
+          ? merged.productSlugs
+          : id === "spotlights" && Array.isArray(experience.featured_product_slugs)
+            ? experience.featured_product_slugs
+            : [])
+          .filter((value): value is string => typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))
+      )).slice(0, id === "spotlights" ? 3 : 8),
       mark: textValue(merged.mark, base.mark),
       code: textValue(merged.code, base.code),
       finePrint: textValue(merged.finePrint, base.finePrint),

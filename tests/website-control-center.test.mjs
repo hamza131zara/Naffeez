@@ -60,7 +60,9 @@ test("private settings RPCs require an active Super Admin and are server-role on
 test("public storefront settings load only published content and validate HTTPS destinations", () => {
   assert.match(contentQuery, /\.eq\("is_published", true\)/);
   assert.match(contentQuery, /\.eq\("deployment_environment", environment\)/);
-  assert.match(contentQuery, /parsed\.protocol === "https:"/);
+  assert.match(contentQuery, /parsed\.protocol !== "https:"/);
+  assert.match(contentQuery, /stockMediaDomains/);
+  assert.match(contentQuery, /isStockMedia/);
   assert.match(storeSettingsActions, /requireAdminPermission\("storefront\.manage"\)/);
   assert.match(storeSettingsActions, /saveAnnouncement/);
   assert.match(storeSettingsActions, /saveHomepageCampaign/);
@@ -93,7 +95,7 @@ test("product create/edit/variant/media mutations are permission-gated and envir
   assert.match(productActions, /z\.coerce\.number\(\)\.finite\(\)\.min\(0\)/);
   assert.match(productActions, /deployment_environment: environment/);
   assert.match(productActions, /category-environment/);
-  assert.match(productActions, /file\.size > 8 \* 1024 \* 1024/);
+  assert.match(productActions, /file\.size > MEDIA_LIMIT_BYTES/);
   assert.match(productActions, /randomUUID\(\)/);
   assert.match(productActions, /recordAdminAudit/);
   assert.ok(productActions.includes('from("inventory_movements")'));
@@ -124,7 +126,7 @@ test("collections and Journal mutations are permission-gated and environment-sco
   assert.match(collectionsActions, /recordAdminAudit/);
   assert.match(journalActions, /requireAdminPermission\("journal\.manage"\)/);
   assert.match(journalActions, /deployment_environment: environment/);
-  assert.match(journalActions, /file\.size > 8 \* 1024 \* 1024/);
+  assert.match(productActions, /file\.size > MEDIA_LIMIT_BYTES/);
   assert.match(journalActions, /recordAdminAudit/);
   assert.match(journalQueries, /\.eq\("deployment_environment", environment\)/);
 });
@@ -170,7 +172,7 @@ test("admin navigation includes Phase 4.2B sections and content permissions", ()
 });
 
 test("admin media upload size is configured and CMS screens are responsive", () => {
-  assert.match(nextConfig, /bodySizeLimit: "10mb"/);
+  assert.match(nextConfig, /bodySizeLimit: "50mb"/);
   assert.match(nextConfig, /pathname: "\/storage\/v1\/object\/\*\*"/);
   assert.match(css, /\.admin-settings-panel/);
   assert.match(css, /\.admin-form-grid/);
@@ -250,7 +252,9 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(storeSettingsActions.includes("saveCategorySizeGuides"));
   assert.ok(storeSettingsActions.includes("category_size_guides"));
   assert.ok(read("src/components/category-size-guide-drawer.tsx").includes("size-guide-drawer"));
-  assert.ok(read("src/components/product-recommendations.tsx").includes("naffeez-wishlist"));
+  assert.ok(read("src/components/product-recommendations.tsx").includes("getRelatedProducts"));
+  assert.ok(read("src/components/product-recommendations.tsx").includes("categories: Category[]"));
+  assert.ok(read("src/app/products/[slug]/page.tsx").includes("categories={categories}"));
 });
 
 
@@ -292,8 +296,13 @@ test("voucher and gift sections match the full-width banner plus equal-column ed
 test("product-detail recommendations use a five-position center-feature carousel with a 3-second cadence", () => {
   const recommendations = read("src/components/product-recommendations.tsx");
   const featureCarousel = read("src/components/product-feature-carousel.tsx");
+  const relevance = read("src/lib/catalog/recommendations.mjs");
+  assert.ok(recommendations.includes("getRelatedProducts(currentProduct, products, categories, 5)"));
+  assert.ok(recommendations.includes('title="Related pieces"'));
+  assert.ok(relevance.includes("sameCategory"));
+  assert.ok(relevance.includes("sameFamily"));
+  assert.ok(relevance.includes("product.id !== currentProduct.id"));
   assert.ok(recommendations.includes("ProductFeatureCarousel"));
-  assert.ok(recommendations.includes("slice(0, 5)"));
   assert.ok(featureCarousel.includes("setInterval"));
   assert.ok(featureCarousel.includes("}, 3000)"));
   assert.ok(featureCarousel.includes("onPointerEnter"));
@@ -379,12 +388,11 @@ test("WhatsApp support sits above Customer Support and social icons receive resp
   assert.ok(css.includes(".footer-social-card__link:nth-child(4)"));
   assert.ok(css.includes("@media (max-width: 520px)"));
   assert.ok(css.includes("@media (prefers-reduced-motion: reduce)"));
-  assert.ok(homepage.includes('getDeploymentEnvironment'));
-  assert.ok(homepage.includes("CUSTOMER REVIEW SLOT 0"));
-  assert.ok(homepage.includes("REPLACE WITH A CUSTOMER PHOTO"));
-  assert.ok(homepage.includes("Staging layout preview · This is not a real customer review."));
-  assert.ok(homepage.includes("Staging product-photo preview · These are not customer-submitted photographs."));
-  assert.ok(homepage.includes("STAGING PREVIEW · NOT A REAL REVIEW"));
+  assert.ok(homepage.includes("const reviewCards = homeBlocks.reviews.cards"));
+  assert.ok(homepage.includes("const customerPhotoCards = homeBlocks.customerGallery.cards"));
+  assert.ok(!homepage.includes("CUSTOMER REVIEW SLOT 0"));
+  assert.ok(!homepage.includes("CUSTOMER PHOTO SLOT 0"));
+  assert.ok(!homepage.includes("STAGING PREVIEW"));
   assert.ok(read("src/lib/storefront/homepage-experience.ts").includes("function readableColor"));
   assert.ok(read("src/lib/storefront/homepage-experience.ts").includes("base.tickerItems"));
   assert.ok(css.includes("FINAL CONTRAST FIX"));

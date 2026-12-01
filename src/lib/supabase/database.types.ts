@@ -523,6 +523,192 @@ export type Database = {
         }
         Relationships: []
       }
+      inventory_volumes: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deployment_environment: string
+          id: string
+          notes: string | null
+          received_on: string
+          supplier_name: string | null
+          updated_at: string
+          updated_by: string | null
+          volume_code: string
+          volume_label: string
+          volume_type: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deployment_environment: string
+          id?: string
+          notes?: string | null
+          received_on?: string
+          supplier_name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          volume_code: string
+          volume_label: string
+          volume_type: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deployment_environment?: string
+          id?: string
+          notes?: string | null
+          received_on?: string
+          supplier_name?: string | null
+          updated_at?: string
+          updated_by?: string | null
+          volume_code?: string
+          volume_label?: string
+          volume_type?: string
+        }
+        Relationships: []
+      }
+      inventory_volume_items: {
+        Row: {
+          created_at: string
+          deployment_environment: string
+          id: string
+          quantity_available: number
+          quantity_received: number
+          quantity_reserved: number
+          quantity_sold: number
+          quantity_written_off: number
+          unit_cost_minor: number | null
+          updated_at: string
+          variant_id: string
+          volume_id: string
+        }
+        Insert: {
+          created_at?: string
+          deployment_environment: string
+          id?: string
+          quantity_available?: number
+          quantity_received: number
+          quantity_reserved?: number
+          quantity_sold?: number
+          quantity_written_off?: number
+          unit_cost_minor?: number | null
+          updated_at?: string
+          variant_id: string
+          volume_id: string
+        }
+        Update: {
+          created_at?: string
+          deployment_environment?: string
+          id?: string
+          quantity_available?: number
+          quantity_received?: number
+          quantity_reserved?: number
+          quantity_sold?: number
+          quantity_written_off?: number
+          unit_cost_minor?: number | null
+          updated_at?: string
+          variant_id?: string
+          volume_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_volume_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_volume_items_volume_id_fkey"
+            columns: ["volume_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_volumes"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      inventory_volume_allocations: {
+        Row: {
+          allocation_status: string
+          created_at: string
+          deployment_environment: string
+          id: string
+          order_id: string
+          order_item_id: string
+          quantity: number
+          reservation_id: string
+          unit_cost_minor: number | null
+          updated_at: string
+          variant_id: string
+          volume_item_id: string
+        }
+        Insert: {
+          allocation_status?: string
+          created_at?: string
+          deployment_environment: string
+          id?: string
+          order_id: string
+          order_item_id: string
+          quantity: number
+          reservation_id: string
+          unit_cost_minor?: number | null
+          updated_at?: string
+          variant_id: string
+          volume_item_id: string
+        }
+        Update: {
+          allocation_status?: string
+          created_at?: string
+          deployment_environment?: string
+          id?: string
+          order_id?: string
+          order_item_id?: string
+          quantity?: number
+          reservation_id?: string
+          unit_cost_minor?: number | null
+          updated_at?: string
+          variant_id?: string
+          volume_item_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inventory_volume_allocations_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_volume_allocations_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: false
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_volume_allocations_reservation_id_fkey"
+            columns: ["reservation_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_reservations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_volume_allocations_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inventory_volume_allocations_volume_item_id_fkey"
+            columns: ["volume_item_id"]
+            isOneToOne: false
+            referencedRelation: "inventory_volume_items"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       inventory_levels: {
         Row: {
           is_in_stock: boolean
@@ -762,7 +948,11 @@ export type Database = {
       }
       order_items: {
         Row: {
+          category_id_snapshot: string | null
           color_snapshot: string | null
+          cost_is_complete: boolean
+          cost_of_goods_minor: number | null
+          voucher_discount_minor: number
           created_at: string
           id: string
           line_number: number
@@ -777,7 +967,11 @@ export type Database = {
           variant_id: string | null
         }
         Insert: {
+          category_id_snapshot?: string | null
           color_snapshot?: string | null
+          cost_is_complete?: boolean
+          cost_of_goods_minor?: number | null
+          voucher_discount_minor?: number
           created_at?: string
           id?: string
           line_number: number
@@ -792,7 +986,11 @@ export type Database = {
           variant_id?: string | null
         }
         Update: {
+          category_id_snapshot?: string | null
           color_snapshot?: string | null
+          cost_is_complete?: boolean
+          cost_of_goods_minor?: number | null
+          voucher_discount_minor?: number
           created_at?: string
           id?: string
           line_number?: number
@@ -1198,6 +1396,7 @@ export type Database = {
       }
       products: {
         Row: {
+          audience: string
           base_price_minor: number
           category_id: string | null
           compare_at_price_minor: number | null
@@ -1215,6 +1414,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          audience?: string
           base_price_minor: number
           category_id?: string | null
           compare_at_price_minor?: number | null
@@ -1232,6 +1432,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          audience?: string
           base_price_minor?: number
           category_id?: string | null
           compare_at_price_minor?: number | null
@@ -1516,6 +1717,20 @@ export type Database = {
           updated_at: string
           value_json: Json
         }[]
+      }
+      admin_receive_inventory_volume: {
+        Args: {
+          p_actor_id: string
+          p_environment: string
+          p_items: Json
+          p_notes: string | null
+          p_received_on: string | null
+          p_supplier_name: string | null
+          p_volume_code: string
+          p_volume_label: string
+          p_volume_type: string
+        }
+        Returns: Json
       }
       admin_issue_gift_card: {
         Args: {

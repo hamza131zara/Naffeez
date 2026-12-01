@@ -47,7 +47,7 @@ export default async function ProductStudioPage({ params }: { params: Params }) 
         <Link href="/">Home</Link> &nbsp;/&nbsp; <Link href="/shop">Shop</Link> &nbsp;/&nbsp; {product.title}
       </nav>
       <ProductStudio product={product} sizeGuide={sizeGuide} categoryLabel={category?.name ?? "Products"} />
-      <ProductRecommendations currentProduct={product} products={catalogue.products} />
+      <ProductRecommendations currentProduct={product} products={catalogue.products} categories={categories} />
     </div>
   );
 }
