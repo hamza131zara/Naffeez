@@ -227,9 +227,10 @@ export function googleDriveDownloadUrl(rawUrl: string): URL | null {
 }
 
 function readHtmlAttribute(attributes: string, name: string): string | null {
-  const match = attributes.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*(?:\\"([^\\"]*)\\"|'([^']*)'|([^\\s>]+))", "i"));
-  const value = match?.[1] ?? match?.[2] ?? match?.[3];
-  return value === undefined ? null : decodeHtml(value);
+  const match = attributes.match(new RegExp("(?:^|\\\\s)" + name + "\\\\s*=\\\\s*([^\\\\s>]+)", "i"));
+  const token = match?.[1];
+  if (!token) return null;
+  return decodeHtml(token.replace(/^[\"']|[\"']$/g, ""));
 }
 
 /** Resolve Google's large-file confirmation page into its actual download request. */
@@ -249,7 +250,7 @@ export function googleDriveConfirmationUrl(html: string, pageUrl: string): URL |
       readHtmlAttribute(attributes, "class") ?? "",
       actionValue
     ].join(" ");
-    const hasConfirmInput = /name\\s*=\\s*["']confirm["']/i.test(body);
+    const hasConfirmInput = /name\s*=\s*["']confirm["']/i.test(body);
     if (!/download/i.test(identity) && !hasConfirmInput) continue;
 
     let target: URL;
