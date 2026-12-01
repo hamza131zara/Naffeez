@@ -96,11 +96,9 @@ async function mapProduct(
         const { data: zoomData, error: zoomError } = await storage.createSignedUrl(entry.zoom_storage_path, 60 * 60);
         if (!zoomError && zoomData?.signedUrl) zoomSrc = zoomData.signedUrl;
       }
-      let posterSrc: string | null = null;
-      if (entry.poster_storage_path) {
-        const { data: posterData, error: posterError } = await storage.createSignedUrl(entry.poster_storage_path, 60 * 60);
-        if (!posterError && posterData?.signedUrl) posterSrc = posterData.signedUrl;
-      }
+      // Poster media remains optional; public catalogue signed URLs currently cover
+      // only the gallery object itself under the existing product-media policy.
+      const posterSrc: string | null = null;
 
       return {
         id: entry.id,
