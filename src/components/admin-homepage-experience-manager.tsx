@@ -258,7 +258,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
                       <h4>{id === "reviews" ? "Customer review cards" : "Customer wearing images"}</h4>
                       <button className="button button--secondary" type="button" onClick={() => addCard(id)} disabled={block.cards.length >= 10}>Add card</button>
                     </div>
-                    <p className="form-note">{id === "reviews" ? "Only add genuine customer feedback you have permission to publish. Add the customer name as the title, their actual comment as the body, and optional context in the meta field." : "Add customer outfit photographs only with the customer's permission. Use an HTTPS image URL, descriptive alt text and an optional product page link."}</p>
+                    <p className="form-note">{id === "reviews" ? "Only add genuine customer feedback you have permission to publish. Add the customer name as the title, their actual comment as the body, and optional context in the meta field." : "Add customer outfit photographs only with the customer's permission. Use a public HTTPS image URL, an individual Google Drive file shared as Anyone with the link, or a Pixabay/Pexels photo page that exposes a downloadable image. Imported images are copied into Naffeez storage."}</p>
                     {block.cards.map((card, index) => (
                       <div className="homepage-content-card-editor" key={index}>
                         <label className="admin-checkbox"><input type="checkbox" checked={card.enabled} onChange={(event) => updateCard(id, index, { enabled: event.target.checked })} /> Publish card {index + 1}</label>
