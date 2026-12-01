@@ -113,3 +113,10 @@ Do not enable Staging checkout until the national below-threshold delivery fee i
 - Staging and Production checkout remain disabled. Production zone/payment rows were not changed.
 - The new migration source is `20261201050000_countrywide_delivery_rules.sql`; Supabase recorded it as remote version `20261130235631`. Include these in the migration-ledger repair commands above before any future `db push`.
 - CI run #438 passed TypeScript, ESLint, unit tests and production build. Staging deployment of the updated branch is in progress; signed-in browser acceptance and receipt upload/review are still pending the owner QR asset and a test customer checkout.
+
+
+## 10. Delivery administration permissions — 2026-12-01
+
+- Added a dedicated `delivery.settings` permission to Super Admin and Admin roles. Both roles can now add/edit delivery zones and non-free delivery fees from Checkout Settings.
+- Payment account references, receiver QR uploads, payment-method activation and the master checkout enable switch remain gated by `payments.settings` (Super Admin only). The Admin view hides these payment/checkout controls.
+- The `saveDeliveryZone` server action enforces the new delivery permission. Payment settings server actions continue enforcing the stricter payment permission.
