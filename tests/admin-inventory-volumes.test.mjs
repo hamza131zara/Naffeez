@@ -11,6 +11,7 @@ const adjustmentMigration = read("supabase/migrations/20261201173000_inventory_a
 const workflow = read(".github/workflows/ci.yml");
 const checkoutMigration = read("supabase/migrations/20261130214559_customer_checkout_payments_promotions.sql");
 const productActions = read("src/app/admin/(protected)/products/actions.ts");
+const mediaImporter = read("src/lib/media/import.ts");
 const productPage = read("src/app/admin/(protected)/products/page.tsx");
 const productDetail = read("src/app/admin/(protected)/products/[productId]/page.tsx");
 const inventoryActions = read("src/app/admin/(protected)/inventory/actions.ts");
@@ -100,27 +101,36 @@ test("CI covers Phase 4.2E branch pushes and its stacked pull request base", () 
   assert.match(workflow, /phase-4-2e-\*/);
 });
 
-test("product gallery supports multi-file upload with server-side validation", () => {
+test("product gallery accepts image and video uploads with server-side signature and size validation", () => {
   assert.match(productDetail, /name="files"[^>]*multiple/);
+  assert.match(productDetail, /video\/mp4,video\/webm/);
   assert.match(productActions, /formData\.getAll\("files"\)/);
   assert.match(productActions, /MEDIA_BATCH_LIMIT = 10/);
-  assert.match(productActions, /MEDIA_LIMIT_BYTES = 8 \* 1024 \* 1024/);
+  assert.match(productActions, /MEDIA_IMAGE_LIMIT_BYTES = 8 \* 1024 \* 1024/);
+  assert.match(productActions, /MEDIA_VIDEO_LIMIT_BYTES = 25 \* 1024 \* 1024/);
   assert.match(productActions, /MEDIA_BATCH_LIMIT_BYTES = 40 \* 1024 \* 1024/);
-  assert.match(productActions, /detectProductImage/);
+  assert.match(productActions, /detectMediaFile/);
+  assert.match(mediaImporter, /image\/jpeg/);
+  assert.match(mediaImporter, /video\/mp4/);
+  assert.match(productActions, /media_type: image\.mediaType/);
   assert.match(productActions, /admin\.storage\.from\("product-media"\)\.upload/);
   assert.match(nextConfig, /bodySizeLimit: "50mb"/);
 });
 
-test("Google Drive images require public file links and are copied to private product storage", () => {
-  assert.match(productDetail, /Import from sharing links/);
-  assert.match(productActions, /googleDriveFileId/);
-  assert.match(productActions, /drive\.google\.com/);
+test("Google Drive, direct HTTPS and Pixabay/Pexels media imports are copied to private product storage", () => {
+  assert.match(productDetail, /FROM GOOGLE DRIVE OR PUBLIC URL/);
   assert.match(productDetail, /Anyone with the link/);
-  assert.match(productActions, /redirect: "manual"/);
-  assert.match(productActions, /allowedDriveHost/);
+  assert.match(productDetail, /Pixabay, Pexels and direct media URLs/);
+  assert.match(productActions, /export async function importProductMediaFromUrls/);
+  assert.match(mediaImporter, /googleDriveDownloadUrl/);
+  assert.match(mediaImporter, /drive\.google\.com/);
+  assert.match(mediaImporter, /resolveProviderPageMediaUrl/);
+  assert.match(mediaImporter, /cdn\.pixabay\.com/);
+  assert.match(mediaImporter, /videos\.pexels\.com/);
+  assert.match(mediaImporter, /redirects must remain on HTTPS/);
   assert.match(productActions, /admin\.storage\.from\("product-media"\)\.upload/);
   assert.match(productActions, /MEDIA_BATCH_LIMIT/);
-  assert.match(productActions, /MEDIA_LIMIT_BYTES/);
+  assert.match(productActions, /importPublicMediaUrl/);
 });
 
 test("product season and audience are separate inventory filters", () => {
