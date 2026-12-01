@@ -30,7 +30,7 @@ function checkbox(formData: FormData, key: string) {
 
 function safeMediaImportReason(error: unknown): string {
   const raw = error instanceof Error ? error.message : "The media file could not be imported.";
-  const safe = raw.replace(/https?:\\/\\/\\S+/gi, "the supplied media link").replace(/[\\r\\n]+/g, " ").trim();
+  const safe = raw.replace(/https?:\/\/\S+/gi, "the supplied media link").replace(/[\r\n]+/g, " ").trim();
   return safe.slice(0, 220) || "The media file could not be imported. Check its sharing permissions, format and size.";
 }
 
