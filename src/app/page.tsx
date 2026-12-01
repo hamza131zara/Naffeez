@@ -50,9 +50,24 @@ export default async function HomePage() {
     const categoryProduct = catalog.products.find((product) => product.categoryId === configuredCategory?.id && product.images[0]);
     return { ...category, image: categoryProduct?.images[0] ?? null };
   });
-  const studioProduct = catalog.products.find((product) => product.images[0]);
-  const experience = experienceContent as Record<string, unknown>;
   const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
+  const selectedPieceSlugs = homeBlocks.selectedPieces.productSlugs.filter(Boolean);
+  const selectedPieceProducts = selectedPieceSlugs.length
+    ? selectedPieceSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
+    : catalog.products;
+  const featuredSlugs = homeBlocks.spotlights.productSlugs.filter(Boolean);
+  const spotlightProducts = (featuredSlugs.length
+    ? featuredSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
+    : catalog.products.slice(0, 3)).slice(0, 3);
+  const studioProduct = homeBlocks.productStudio.productSlug
+    ? catalog.products.find((product) => product.slug === homeBlocks.productStudio.productSlug) ?? null
+    : catalog.products.find((product) => product.images[0]) ?? null;
+  const editorialLeftProduct = homeBlocks.editorialLeft.productSlug
+    ? catalog.products.find((product) => product.slug === homeBlocks.editorialLeft.productSlug) ?? null
+    : catalog.products[0] ?? null;
+  const editorialRightProduct = homeBlocks.editorialRight.productSlug
+    ? catalog.products.find((product) => product.slug === homeBlocks.editorialRight.productSlug && product.id !== editorialLeftProduct?.id) ?? null
+    : catalog.products.find((product) => product.id !== editorialLeftProduct?.id) ?? editorialLeftProduct;
   const blockHref = (value: string, fallback: string) => value.startsWith("/") && !value.startsWith("//") ? value : fallback;
   const blockThemeStyle = (block: HomepageBlock) => ({
     "--homepage-text-light": block.textColorLight,
@@ -94,16 +109,6 @@ export default async function HomePage() {
       {block.showCta && block.ctaLabel && <Link className="text-link" href={blockHref(block.ctaHref, "/shop")}>{block.ctaLabel} ↗</Link>}
     </div>
   );
-  const featuredSlugs = Array.isArray(experience.featured_product_slugs)
-    ? experience.featured_product_slugs.filter((slug): slug is string => typeof slug === "string" && !slug.toLowerCase().startsWith("sample-")).slice(0, 3)
-    : [];
-  const configuredSpotlight = featuredSlugs.map((slug) => catalog.products.find((product) => product.slug === slug))
-    .filter((product): product is (typeof catalog.products)[number] => Boolean(product));
-  const spotlightProducts = (configuredSpotlight.length ? configuredSpotlight : catalog.products.slice(0, 3)).slice(0, 3);
-  const editorialLeftProduct = catalog.products.find((product) => product.slug === homeBlocks.editorialLeft.productSlug) ?? catalog.products[0];
-  const editorialRightProduct = catalog.products.find((product) => product.slug === homeBlocks.editorialRight.productSlug && product.id !== editorialLeftProduct?.id)
-    ?? catalog.products.find((product) => product.id !== editorialLeftProduct?.id)
-    ?? editorialLeftProduct;
   const studioImageUrl = safePublicHttpsUrl(homeBlocks.productStudio.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
   const communityVideoUrl = safePublicVideoUrl(homeBlocks.community.videoUrl);
   const communityPosterUrl = safePublicHttpsUrl(homeBlocks.community.posterUrl);
@@ -243,13 +248,13 @@ export default async function HomePage() {
 
       {homeBlocks.selectedPieces.enabled && <section className="container page-section homepage-managed-section" style={blockSectionStyle(homeBlocks.selectedPieces)}>
         {renderBlockHeading(homeBlocks.selectedPieces)}
-        {catalog.products.length > 0 ? (
-          <ProductCarousel products={catalog.products} showMedia={homeBlocks.selectedPieces.showMedia} />
+        {selectedPieceProducts.length > 0 ? (
+          <ProductCarousel products={selectedPieceProducts} showMedia={homeBlocks.selectedPieces.showMedia} />
         ) : (
           <div className="empty-state">
             <p className="eyebrow">{catalog.configured ? (catalog.unavailable ? "CATALOG UNAVAILABLE" : "CATALOG PREPARATION") : "STORE SETUP"}</p>
-            <h2>{catalog.configured ? (catalog.unavailable ? "We couldn't load the collection." : "The collection is being prepared.") : "Your product collection will appear here."}</h2>
-            <p>{catalog.configured ? (catalog.unavailable ? "Please try again shortly. The storefront is still available while the catalog service is being checked." : "Once the Naffeez team publishes products in the admin catalog, they will appear here automatically.") : "Connect the Naffeez Supabase project and publish real product details and photography. No sample products or prices are shown as real inventory."}</p>
+            <h2>{catalog.configured ? (catalog.unavailable ? "We couldn't load the collection." : selectedPieceSlugs.length ? "The selected products are not currently available." : "The collection is being prepared.") : "Your product collection will appear here."}</h2>
+            <p>{catalog.configured ? (catalog.unavailable ? "Please try again shortly. The storefront is still available while the catalog service is being checked." : selectedPieceSlugs.length ? "Review the selected products in Admin → Store Settings → Homepage Control Center, or choose automatic selection." : "Once the Naffeez team publishes products in the admin catalog, they will appear here automatically.") : "Connect the Naffeez Supabase project and publish real product details and photography. No sample products or prices are shown as real inventory."}</p>
             <Link className="button button--secondary" href="/shop">Browse categories</Link>
           </div>
         )}
