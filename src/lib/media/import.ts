@@ -227,10 +227,10 @@ export function googleDriveDownloadUrl(rawUrl: string): URL | null {
 }
 
 function readHtmlAttribute(attributes: string, name: string): string | null {
-  const match = attributes.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\"'])(.*?)\\1", "i"));
-  const token = match?.[1];
-  if (!token) return null;
-  return decodeHtml(token.replace(/^[\"']|[\"']$/g, ""));
+  const quoted = attributes.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([\"'])(.*?)\\1", "i"));
+  if (quoted) return decodeHtml(quoted[2]);
+  const unquoted = attributes.match(new RegExp("(?:^|\\s)" + name + "\\s*=\\s*([^\\s>]+)", "i"));
+  return unquoted ? decodeHtml(unquoted[1]) : null;
 }
 
 /** Resolve Google's large-file confirmation page into its actual download request. */
