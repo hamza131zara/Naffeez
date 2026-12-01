@@ -1,6 +1,6 @@
 # Phase 4.2D — Customer Checkout, Payments and Promotions
 
-**Status:** Deployed to Render Staging; CI and database hardening are verified. Browser acceptance, owner configuration and migration-ledger timestamp reconciliation remain pending.  
+**Status:** Render Staging is live; CI and database hardening are verified. Staging Easypaisa QR is active and checkout is enabled for controlled testing. End-to-end order/receipt acceptance awaits a genuine non-sample product and a saved customer delivery address. Migration-ledger timestamp reconciliation remains before merge/db push.  
 **Branch:** `phase-4-2d-checkout-payments-promotions`  
 **Base:** Phase 4.2C merge commit `1fc02cb9476360872a7053d0b5bf64a3867c6585`.
 
@@ -37,7 +37,7 @@ Checkout order creation reserves all variant quantities transactionally. If any 
 - A returned dispatched garment is not automatically put back into available stock; it must be inspected and handled through Inventory.
 - Expiry cleanup runs when storefront catalogue, checkout quote or order-creation requests invoke the cleanup function. A background scheduler is not configured yet; if the store is idle, expired holds are released on the next relevant request.
 
-**Owner decision gate:** the 30-minute QR and 24-hour COD defaults are proposed operational defaults. The owner must confirm or change them before checkout is enabled. Manual 4.2C orders remain `not_applied` until the stock policy for manually entered sales is approved.
+**Staging test defaults:** QR hold 30 minutes, COD hold 24 hours and receipt-review timeout 48 hours are currently configured. COD remains inactive for this test. Review/change these timings before Production launch. Manual 4.2C orders remain `not_applied` until the stock policy for manually entered sales is approved.
 
 ## 4. Voucher and gift-card decision
 
@@ -57,10 +57,10 @@ Gift cards hold a PKR balance. The full random code is shown once when an admin 
 
 ## 5. Safety defaults
 
-- Staging and Production checkout settings are created with checkout disabled.
-- COD, Easypaisa and bank-transfer methods are inactive in both environments.
-- No delivery zone, delivery charge, bank details, mobile/account reference or QR image has been fabricated or seeded.
-- Production data has not been used for checkout tests.
+- Production checkout remains disabled. Staging checkout is enabled for controlled customer testing.
+- Staging Easypaisa is active after owner confirmation of the account details and private QR upload. COD and bank transfer remain inactive. All Production payment methods remain inactive.
+- Staging Lahore delivery is free. The All Pakistan fallback is free only when merchandise subtotal is above PKR 5,000. The actual nationwide fee for orders at/below PKR 5,000 remains unset and those quotes are blocked until an Admin/Super Admin enters it.
+- No delivery charge was invented. Production data has not been used for checkout tests.
 - Supabase business tables are RLS-protected; service-role data operations are called only from server actions after customer/admin authorization.
 - No paid payment gateway or automatic bank verification is included.
 
@@ -83,8 +83,10 @@ supabase migration list
 ```
 
 - Confirm all four source versions appear as applied and all four generated versions no longer appear before running `supabase db push`. This repair changes migration history only; it does not alter the SQL already applied.
-- Current runtime safety state: Staging and Production checkout remain disabled; COD, Easypaisa and bank transfer remain inactive in both environments. Staging now has an active Lahore free-delivery zone and an active countrywide fallback; the Easypaisa wallet details are saved but its private QR image is still missing. Production delivery/payment configuration has not been changed. No production checkout test was run.
-- Browser-level Staging acceptance remains open. The public `/checkout` page intentionally displays “Checkout is being prepared” until owner configuration is completed. Render build logs prove startup, but do not substitute for a signed-in browser test.
+- Current runtime state (verified 2026-12-01): Staging `checkout_enabled=true`; Easypaisa is the only active payment method; COD and bank transfer are inactive. Production checkout remains disabled and all Production payment methods remain inactive. Staging COD's accidentally copied Easypaisa details were cleared and audited.
+- The Easypaisa QR is stored as a 95,537-byte JPEG in the private `payment-qr` bucket and the active Staging method references the private object. The saved account title is Usama Sabir and the wallet reference ends in 9064.
+- Render deployment `dep-dc70sjvrohcs73dk1s10` for commit `bde3ed83bf847a91830fc2e64f2a3ca6130f387e` is Live. GitHub Actions CI run #446 passed TypeScript, ESLint, unit tests and production build.
+- Browser-level order/receipt acceptance remains open. The Staging catalogue currently contains five published products, but all five have `sample-` slugs and the checkout database intentionally rejects sample products. There is currently one customer profile and zero saved customer addresses, so an eligible cart/address is not yet available. Do not bypass the sample-product safeguard.
 
 ## 8. Required acceptance tests
 
@@ -101,7 +103,7 @@ supabase migration list
 - CI: dependencies, TypeScript, ESLint, unit tests and production build.
 - Staging browser review of checkout, account order details, payment upload, admin review, promotion setup and checkout settings.
 
-Do not enable Staging checkout until the national below-threshold delivery fee is set by an authorized admin, the owner supplies the Easypaisa QR image, and the reservation windows are approved. Production remains disabled and untouched.
+Staging checkout is enabled for the Easypaisa test. Before creating an order, add at least one genuine non-sample Staging product with an active variant and available stock, then sign up/use a customer account and save a Lahore delivery address. Orders outside Lahore with merchandise subtotal at/below PKR 5,000 remain blocked until an authorized Admin sets the delivery fee. Production remains disabled and untouched.
 
 
 ## 9. Owner-configured Staging delivery coverage — 2026-12-01
@@ -120,3 +122,13 @@ Do not enable Staging checkout until the national below-threshold delivery fee i
 - Added a dedicated `delivery.settings` permission to Super Admin and Admin roles. Both roles can now add/edit delivery zones and non-free delivery fees from Checkout Settings.
 - Payment account references, receiver QR uploads, payment-method activation and the master checkout enable switch remain gated by `payments.settings` (Super Admin only). The Admin view hides these payment/checkout controls.
 - The `saveDeliveryZone` server action enforces the new delivery permission. Payment settings server actions continue enforcing the stricter payment permission.
+
+
+## 11. Staging QR activation and test readiness — 2026-12-01
+
+- Confirmed the uploaded receiver QR object exists in the private `payment-qr` bucket; the object is a 95,537-byte JPEG, below the 2 MB bucket limit. The Staging Easypaisa row points to this private object and contains the confirmed account-holder/wallet data.
+- Corrected an accidental save on the Staging COD form: disabled COD and cleared the Easypaisa account data copied onto that COD row. The correction is recorded in `private.audit_events`.
+- Activated only Staging Easypaisa and set Staging `checkout_enabled=true`. COD and bank transfer remain inactive. Production checkout and all Production payment methods remain disabled/inactive.
+- Verified Lahore and nationwide delivery-zone coverage. Lahore remains free for all subtotals; nationwide free delivery starts above PKR 5,000. The national fee for orders at/below PKR 5,000 remains unset and such checkout quotes are blocked until an authorized Admin/Super Admin sets it.
+- Render Staging deployment `dep-dc70sjvrohcs73dk1s10` is Live on commit `bde3ed83bf847a91830fc2e64f2a3ca6130f387e`; CI run #446 passed TypeScript, ESLint, tests and production build.
+- End-to-end test is not yet possible: the five Staging products are all sample products (blocked from checkout), and zero saved customer addresses currently exist. Add a genuine product and a customer address before payment/receipt acceptance.
