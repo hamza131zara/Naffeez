@@ -137,22 +137,25 @@ export function AdminHeroCampaignManager({
       window.sessionStorage.removeItem(draftKey);
       return;
     }
-    try {
-      const raw = window.sessionStorage.getItem(draftKey);
-      if (!raw) return;
-      const saved = JSON.parse(raw) as Record<string, string>;
-      const savedIds = JSON.parse(saved.slide_ids || "[]") as unknown;
-      if (Array.isArray(savedIds) && savedIds.length > 0 && savedIds.length <= 12
-        && savedIds.every((id) => typeof id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(id))) {
-        setSlides((current) => savedIds.map((id, index) => {
-          const existing = current.find((slide) => slide.id === id);
-          return existing ?? { ...newCampaign(index), id };
-        }));
+    const restoreTimer = window.setTimeout(() => {
+      try {
+        const raw = window.sessionStorage.getItem(draftKey);
+        if (!raw) return;
+        const saved = JSON.parse(raw) as Record<string, string>;
+        const savedIds = JSON.parse(saved.slide_ids || "[]") as unknown;
+        if (Array.isArray(savedIds) && savedIds.length > 0 && savedIds.length <= 12
+          && savedIds.every((id) => typeof id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(id))) {
+          setSlides((current) => savedIds.map((id, index) => {
+            const existing = current.find((slide) => slide.id === id);
+            return existing ?? { ...newCampaign(index), id };
+          }));
+        }
+        setDraftFields(saved);
+      } catch {
+        window.sessionStorage.removeItem(draftKey);
       }
-      setDraftFields(saved);
-    } catch {
-      window.sessionStorage.removeItem(draftKey);
-    }
+    }, 0);
+    return () => window.clearTimeout(restoreTimer);
   }, [clearDraft, draftKey]);
 
   useEffect(() => {
