@@ -33,9 +33,9 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: {
 
   const galleryImages = useMemo(() => {
     const selectedIds = new Set((selectedVariant ? [selectedVariant] : colorVariants).map((variant) => variant.id));
-    const scoped = product.images.filter((image) => !image.variantId || selectedIds.has(image.variantId));
-    return scoped.length ? scoped : product.images;
-  }, [product.images, selectedVariant, colorVariants]);
+    const scoped = product.gallery.filter((media) => !media.variantId || selectedIds.has(media.variantId));
+    return scoped.length ? scoped : product.gallery;
+  }, [product.gallery, selectedVariant, colorVariants]);
 
   const colorAvailableQuantity = colorVariants.reduce((sum, variant) => sum + variant.availableQuantity, 0);
   const allColorVariantsSoldOut = colorVariants.length > 0 && colorVariants.every((variant) => variant.availableQuantity === 0);
