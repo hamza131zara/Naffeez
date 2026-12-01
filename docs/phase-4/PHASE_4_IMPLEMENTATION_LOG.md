@@ -135,3 +135,5 @@ Supabase migrations are applied through `20261130221809`. The expiry function is
 - Easypaisa wallet details are saved in Staging; private receiver QR upload is pending. Production checkout, payment methods, delivery zones and account details remain untouched.
 - Migration source `20261201050000_countrywide_delivery_rules.sql` was applied; Supabase generated remote version `20261130235631`. Migration repair instructions are updated in the Phase 4.2D document.
 - CI run #438 passed TypeScript, ESLint, unit tests and production build. Render is deploying the new branch head; browser-level order/receipt acceptance remains open.
+
+- Delivery pricing permissions now separate from payment controls: Admin and Super Admin can manage delivery zones/fees, while payment account/QR and master checkout settings remain Super Admin-only.
