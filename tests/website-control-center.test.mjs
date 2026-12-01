@@ -252,7 +252,8 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(storeSettingsActions.includes("saveCategorySizeGuides"));
   assert.ok(storeSettingsActions.includes("category_size_guides"));
   assert.ok(read("src/components/category-size-guide-drawer.tsx").includes("size-guide-drawer"));
-  assert.ok(read("src/components/product-recommendations.tsx").includes("naffeez-wishlist"));
+  assert.ok(read("src/components/product-recommendations.tsx").includes("getRelatedProducts"));
+  assert.ok(read("src/components/product-recommendations.tsx").includes("categories={categories}"));
 });
 
 
@@ -294,8 +295,13 @@ test("voucher and gift sections match the full-width banner plus equal-column ed
 test("product-detail recommendations use a five-position center-feature carousel with a 3-second cadence", () => {
   const recommendations = read("src/components/product-recommendations.tsx");
   const featureCarousel = read("src/components/product-feature-carousel.tsx");
+  const relevance = read("src/lib/catalog/recommendations.mjs");
+  assert.ok(recommendations.includes("getRelatedProducts(currentProduct, products, categories, 5)"));
+  assert.ok(recommendations.includes('title="Related pieces"'));
+  assert.ok(relevance.includes("sameCategory"));
+  assert.ok(relevance.includes("sameFamily"));
+  assert.ok(relevance.includes("product.id !== currentProduct.id"));
   assert.ok(recommendations.includes("ProductFeatureCarousel"));
-  assert.ok(recommendations.includes("slice(0, 5)"));
   assert.ok(featureCarousel.includes("setInterval"));
   assert.ok(featureCarousel.includes("}, 3000)"));
   assert.ok(featureCarousel.includes("onPointerEnter"));
