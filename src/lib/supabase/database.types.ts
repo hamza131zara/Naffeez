@@ -1297,8 +1297,11 @@ export type Database = {
           detail_label: string | null
           id: string
           media_role: string
+          media_type: string
+          poster_storage_path: string | null
           product_id: string
           sort_order: number
+          source_provider: string
           storage_path: string
           variant_id: string | null
           zoom_storage_path: string | null
@@ -1309,8 +1312,11 @@ export type Database = {
           detail_label?: string | null
           id?: string
           media_role?: string
+          media_type?: string
+          poster_storage_path?: string | null
           product_id: string
           sort_order?: number
+          source_provider?: string
           storage_path: string
           variant_id?: string | null
           zoom_storage_path?: string | null
@@ -1321,8 +1327,11 @@ export type Database = {
           detail_label?: string | null
           id?: string
           media_role?: string
+          media_type?: string
+          poster_storage_path?: string | null
           product_id?: string
           sort_order?: number
+          source_provider?: string
           storage_path?: string
           variant_id?: string | null
           zoom_storage_path?: string | null
