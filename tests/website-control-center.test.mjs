@@ -253,7 +253,8 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(storeSettingsActions.includes("category_size_guides"));
   assert.ok(read("src/components/category-size-guide-drawer.tsx").includes("size-guide-drawer"));
   assert.ok(read("src/components/product-recommendations.tsx").includes("getRelatedProducts"));
-  assert.ok(read("src/components/product-recommendations.tsx").includes("categories={categories}"));
+  assert.ok(read("src/components/product-recommendations.tsx").includes("categories: Category[]"));
+  assert.ok(read("src/app/products/[slug]/page.tsx").includes("categories={categories}"));
 });
 
 
