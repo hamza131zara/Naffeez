@@ -35,7 +35,7 @@ test("sample journal stories and stock photography are excluded from public page
   assert.match(storefrontContent, /unsplash\.com/);
   assert.match(storefrontContent, /pixabay\.com/);
   assert.match(storefrontContent, /pexels\.com/);
-  assert.match(pageRenderer, /images\.unsplash\.com/);
+  assert.ok(pageRenderer.includes("images\\.unsplash"));
 });
 
 test("Staging does not fabricate customer-photo galleries or review cards", () => {

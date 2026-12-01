@@ -60,7 +60,9 @@ test("private settings RPCs require an active Super Admin and are server-role on
 test("public storefront settings load only published content and validate HTTPS destinations", () => {
   assert.match(contentQuery, /\.eq\("is_published", true\)/);
   assert.match(contentQuery, /\.eq\("deployment_environment", environment\)/);
-  assert.match(contentQuery, /parsed\.protocol === "https:"/);
+  assert.match(contentQuery, /parsed\.protocol !== "https:"/);
+  assert.match(contentQuery, /stockMediaDomains/);
+  assert.match(contentQuery, /isStockMedia/);
   assert.match(storeSettingsActions, /requireAdminPermission\("storefront\.manage"\)/);
   assert.match(storeSettingsActions, /saveAnnouncement/);
   assert.match(storeSettingsActions, /saveHomepageCampaign/);
