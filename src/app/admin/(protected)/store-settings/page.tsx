@@ -185,7 +185,7 @@ function TextArea({ label, name, defaultValue = "", rows = 3, maxLength = 5000, 
 }
 
 export default async function StoreSettingsPage({ searchParams }: {
-  searchParams: Promise<{ updated?: string; error?: string }>;
+  searchParams: Promise<{ updated?: string; error?: string; mediaReason?: string; campaign?: string }>;
 }) {
   const { user, role } = await requireAdminPermission("storefront.manage");
   const params = await searchParams;
@@ -226,7 +226,16 @@ export default async function StoreSettingsPage({ searchParams }: {
     </header>
 
     {params.updated && <p className="auth-message auth-message--success" role="status">Settings saved successfully ({params.updated}).</p>}
-    {params.error && <p className="auth-message auth-message--error" role="alert">{params.error === "campaign-media" ? "Every enabled campaign needs a hero image or video URL." : params.error === "size-guide" ? "Each enabled category size guide needs a title and a chart with headings and at least one size row." : params.error === "campaign-poster" ? "Every video campaign needs a poster image or a hero image fallback." : params.error === "campaign-video-url" ? "Use an HTTPS MP4/WebM file URL, an individual Google Drive file shared as Anyone with the link, or a Pexels/Pixabay video page that exposes a downloadable video file." : params.error === "campaign-media-import" || params.error === "homepage-media-import" ? "One or more media links could not be imported. Check that each URL is public HTTPS, Drive files are shared as Anyone with the link, files use a supported image/video format and fit the size limit, and provider pages expose a downloadable asset." : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}</p>}
+    {params.error && <p className="auth-message auth-message--error" role="alert">
+      {params.error === "campaign-none-enabled" ? "Enable at least one campaign before publishing the homepage carousel."
+        : params.error === "campaign-media" ? "Campaign " + (params.campaign || "") + " is enabled but has no hero image or video. Add media or disable that campaign."
+        : params.error === "campaign-poster" ? "Campaign " + (params.campaign || "") + " has a video but no poster image. Add a poster or a hero image fallback."
+        : params.error === "campaign-video-url" ? "Use an HTTPS MP4/WebM file URL, an individual Google Drive file shared as Anyone with the link, or a Pexels/Pixabay video page that exposes a downloadable video file."
+        : params.error === "campaign-media-import" ? <><span>One or more campaign media files could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Check Drive sharing, file format and size."}</>
+        : params.error === "homepage-media-import" ? "One or more homepage media links could not be imported. Check public access, supported formats and file size."
+        : params.error === "size-guide" ? "Each enabled category size guide needs a title and a chart with headings and at least one size row."
+        : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
+    </p>}
 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading">
@@ -249,7 +258,7 @@ export default async function StoreSettingsPage({ searchParams }: {
         <span className={"admin-status-pill " + (content.homepage_campaign?.is_published ? "is-published" : "")}>{content.homepage_campaign?.is_published ? "Published" : "Draft"}</span>
       </div>
       <form action={saveHomepageCampaign} className="admin-campaign-form">
-        <AdminHeroCampaignManager initialSlides={heroCampaigns} />
+        <AdminHeroCampaignManager initialSlides={heroCampaigns} draftKey={"naffeez:hero-campaign-draft:" + environment} clearDraft={params.updated === "campaign"} />
         <div className="admin-settings-panel admin-campaign-publish">
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_campaign?.is_published ?? true} /> Publish the enabled campaign slides</label>
           <p className="form-note">Only enabled campaigns with valid media appear. Videos advance when they finish; image-only slides display for 9 seconds.</p>
