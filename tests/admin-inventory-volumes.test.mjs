@@ -109,6 +109,9 @@ test("product gallery accepts image and video uploads with server-side signature
   assert.match(productActions, /MEDIA_BATCH_LIMIT = 10/);
   assert.match(productActions, /MEDIA_IMAGE_LIMIT_BYTES = 8 \* 1024 \* 1024/);
   assert.match(productActions, /MEDIA_VIDEO_LIMIT_BYTES = 25 \* 1024 \* 1024/);
+  assert.match(productDetail, /Google Drive files are shared as Anyone with the link/);
+  assert.match(productDetail, /40 MB total per batch/);
+  assert.match(productDetail, /Pixabay\/Pexels page exposing a downloadable file/);
   assert.match(productActions, /MEDIA_BATCH_LIMIT_BYTES = 40 \* 1024 \* 1024/);
   assert.match(productActions, /detectMediaFile/);
   assert.match(mediaImporter, /image\/jpeg/);
