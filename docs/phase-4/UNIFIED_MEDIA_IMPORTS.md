@@ -33,8 +33,8 @@ Product gallery batches accept up to 10 files and 40 MB total. The upload checks
 
 ## Deployment checklist
 
-1. Review and merge this feature branch into the Phase 4.2D Staging branch only after CI passes.
-2. Apply `supabase/migrations/20261202120000_unified_media_imports.sql` to the existing Supabase project.
+1. Review and merge this feature branch into the Phase 4.2E Staging branch only after CI passes.
+2. Apply `supabase/migrations/20261202120000_unified_media_imports.sql` to the Naffeez Staging Supabase project (applied on 2026-12-02; verify the migration ledger and bucket settings before deploying).
 3. Confirm the private product-media bucket accepts the new image/video MIME types and the public storefront-media bucket exists.
 4. Deploy the Staging branch and test one public Drive image, one Drive MP4/WebM video, a direct public URL, a Pixabay/Pexels page URL, and playback on the product page and homepage.
 5. Verify that Drive folders, unsupported formats, oversized files, and non-public/private host URLs are rejected.
