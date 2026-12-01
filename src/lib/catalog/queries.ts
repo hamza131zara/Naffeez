@@ -220,7 +220,7 @@ export async function getPublishedProducts(options?: {
 
   const mappedProducts = await Promise.all((data as unknown as RawProduct[]).map((row) => mapProduct(client, row)));
   return {
-    products: mappedProducts.filter((product) => product.images.length > 0),
+    products: mappedProducts.filter((product) => product.gallery.length > 0),
     configured: true,
     unavailable: false
   };
@@ -298,7 +298,7 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
   const mappedProducts = await Promise.all(productRows.map((row) => mapProduct(client, row)));
   return {
     collection: collection as Collection,
-    products: mappedProducts.filter((product) => product.images.length > 0),
+    products: mappedProducts.filter((product) => product.gallery.length > 0),
     configured: true,
     unavailable: false
   };
@@ -325,7 +325,7 @@ export async function getPublishedProductBySlug(slug: string): Promise<Product |
 
   if (!data) return null;
   const product = await mapProduct(client, data as unknown as RawProduct);
-  return product.images.length > 0 ? product : null;
+  return product.gallery.length > 0 ? product : null;
 }
 
 export async function getActiveCategories(): Promise<Category[]> {
@@ -374,5 +374,5 @@ export async function getPublishedProductsByIds(ids: string[]): Promise<Product[
   }
 
   const mappedProducts = await Promise.all((data as unknown as RawProduct[]).map((row) => mapProduct(client, row)));
-  return mappedProducts.filter((product) => product.images.length > 0);
+  return mappedProducts.filter((product) => product.gallery.length > 0);
 }
