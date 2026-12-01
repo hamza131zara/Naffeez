@@ -241,6 +241,7 @@ test("Lahore free delivery and countrywide free shipping threshold are supported
   assert.ok(checkoutSettingsActions.includes('const isCountrywide = checked(formData, "is_countrywide")'));
   assert.ok(checkoutSettingsActions.includes("shipping_fee_minor: fee"));
   assert.ok(checkoutSettingsPage.includes("All Pakistan fallback coverage"));
+  assert.ok(checkoutSettingsPage.includes("defaultChecked={zone.is_countrywide}"));
 });
 
 
