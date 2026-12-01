@@ -2,9 +2,9 @@ name: Naffeez CI
 
 on:
   pull_request:
-    branches: [main, phase-4-2d-checkout-payments-promotions]
+    branches: [main, phase-4-2d-checkout-payments-promotions, phase-4-2e-admin-inventory-media]
   push:
-    branches: [main, phase-4/**, phase-4-2-*, phase-4-2b-*, phase-4-2e-*]
+    branches: [main, phase-4/**, phase-4-2-*, phase-4-2b-*, phase-4-2e-*, phase-4-2f-*]
 
 permissions:
   contents: read

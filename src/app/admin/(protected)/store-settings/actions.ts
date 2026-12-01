@@ -9,21 +9,16 @@ import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { HOMEPAGE_BLOCK_IDS } from "@/lib/storefront/homepage-experience";
+import { importStorefrontMediaUrl } from "@/lib/media/import";
 
 const optionalHttpsUrl = z.string().trim().max(2048).refine((value) => {
   if (!value) return true;
   try { return new URL(value).protocol === "https:"; } catch { return false; }
 }, "Use a valid HTTPS URL or leave this field empty.");
 
-const optionalDirectVideoUrl = optionalHttpsUrl.refine((value) => {
-  if (!value) return true;
-  try {
-    const path = new URL(value).pathname.toLowerCase();
-    return path.endsWith(".mp4") || path.endsWith(".webm");
-  } catch {
-    return false;
-  }
-}, "Use a direct HTTPS video file ending in .mp4 or .webm. A Pexels/Pixabay webpage URL cannot play in the hero.");
+// Public Drive/Pixabay/Pexels links are imported server-side and verified by file signature.
+// The raw input must be HTTPS; the importer rejects unsafe hosts and unsupported file types.
+const optionalDirectVideoUrl = optionalHttpsUrl;
 const internalPath = z.string().trim().max(160).refine((value) => value.startsWith("/") && !value.startsWith("//"), "Use a path within the Naffeez website.");
 
 function text(formData: FormData, key: string) {
@@ -186,8 +181,28 @@ export async function saveHomepageCampaign(formData: FormData) {
     redirect("/admin/store-settings?error=campaign-poster");
   }
 
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  let importedSlides: typeof parsed.data;
   try {
-    await savePublicContent(user.id, "homepage_campaign", { slides: parsed.data }, checkbox(formData, "published"));
+    importedSlides = await Promise.all(parsed.data.map(async (slide) => ({
+      ...slide,
+      hero_video_url: slide.hero_video_url
+        ? await importStorefrontMediaUrl(admin, slide.hero_video_url, "video", environment)
+        : "",
+      hero_image_url: slide.hero_image_url
+        ? await importStorefrontMediaUrl(admin, slide.hero_image_url, "image", environment)
+        : "",
+      hero_poster_url: slide.hero_poster_url
+        ? await importStorefrontMediaUrl(admin, slide.hero_poster_url, "image", environment)
+        : ""
+    })));
+  } catch {
+    redirect("/admin/store-settings?error=campaign-media-import");
+  }
+
+  try {
+    await savePublicContent(user.id, "homepage_campaign", { slides: importedSlides }, checkbox(formData, "published"));
   } catch {
     redirect("/admin/store-settings?error=save");
   }
@@ -286,12 +301,12 @@ export async function saveHomepageExperience(formData: FormData) {
     redirect("/admin/store-settings?error=homepage-experience");
   }
 
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
   const requestedProductSlugs = Array.from(new Set(
     Object.values(parsed.data).flatMap((block) => [...block.productSlugs, block.productSlug].filter(Boolean))
   ));
   if (requestedProductSlugs.length) {
-    const admin = createSupabaseAdminClient();
-    const environment = await getDeploymentEnvironment();
     const { data: availableProducts, error: productError } = await admin
       .from("products")
       .select("slug,product_media(storage_path)")
@@ -317,7 +332,25 @@ export async function saveHomepageExperience(formData: FormData) {
     }
   }
 
-  const normalizedBlocks = Object.fromEntries(Object.entries(parsed.data).map(([id, block]) => [
+  let importedBlocks: typeof parsed.data;
+  try {
+    importedBlocks = Object.fromEntries(await Promise.all(Object.entries(parsed.data).map(async ([id, block]) => {
+      const [mediaUrl, videoUrl, posterUrl, cards] = await Promise.all([
+        block.mediaUrl ? importStorefrontMediaUrl(admin, block.mediaUrl, "image", environment) : "",
+        block.videoUrl ? importStorefrontMediaUrl(admin, block.videoUrl, "video", environment) : "",
+        block.posterUrl ? importStorefrontMediaUrl(admin, block.posterUrl, "image", environment) : "",
+        Promise.all(block.cards.map(async (card) => ({
+          ...card,
+          imageUrl: card.imageUrl ? await importStorefrontMediaUrl(admin, card.imageUrl, "image", environment) : ""
+        })))
+      ]);
+      return [id, { ...block, mediaUrl, videoUrl, posterUrl, cards }];
+    }))) as typeof parsed.data;
+  } catch {
+    redirect("/admin/store-settings?error=homepage-media-import");
+  }
+
+  const normalizedBlocks = Object.fromEntries(Object.entries(importedBlocks).map(([id, block]) => [
     id,
     { ...block, productSlugs: block.productSlugs.filter(Boolean) }
   ]));

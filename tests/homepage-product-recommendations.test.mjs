@@ -10,6 +10,7 @@ const actions = read("src/app/admin/(protected)/store-settings/actions.ts");
 const experience = read("src/lib/storefront/homepage-experience.ts");
 const home = read("src/app/page.tsx");
 const productActions = read("src/app/admin/(protected)/products/actions.ts");
+const mediaImporter = read("src/lib/media/import.ts");
 const productPage = read("src/app/admin/(protected)/products/[productId]/page.tsx");
 
 test("admins can assign ordered products to homepage product locations", () => {
@@ -29,12 +30,16 @@ test("admins can assign ordered products to homepage product locations", () => {
   assert.match(home, /featuredSlugs = homeBlocks\.spotlights\.productSlugs/);
 });
 
-test("admin product editing supports public Google Drive image links copied to private storage", () => {
-  assert.match(productPage, /FROM GOOGLE DRIVE/);
-  assert.match(productPage, /Paste one Drive link per line/);
-  assert.match(productActions, /export async function importProductMediaFromDrive/);
-  assert.match(productActions, /googleDriveFileId/);
+test("admin product editing supports public Google Drive and provider image/video imports copied to private storage", () => {
+  assert.match(productPage, /FROM GOOGLE DRIVE OR PUBLIC URL/);
+  assert.match(productPage, /Paste one file or media-page URL per line/);
+  assert.match(productActions, /export async function importProductMediaFromUrls/);
+  assert.match(mediaImporter, /googleDriveDownloadUrl/);
+  assert.match(mediaImporter, /resolveProviderPageMediaUrl/);
+  assert.match(mediaImporter, /cdn\.pixabay\.com/);
+  assert.match(mediaImporter, /videos\.pexels\.com/);
   assert.match(productActions, /admin\.storage\.from\("product-media"\)\.upload/);
+  assert.match(productPage, /video\/mp4,video\/webm/);
 });
 
 const categories = [

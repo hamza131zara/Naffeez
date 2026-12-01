@@ -209,11 +209,12 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
 
                 {URL_BLOCKS.has(id) && (
                   <div className="admin-form-grid">
-                    {textInput(id, "mediaUrl", "Image URL (optional override)")}
+                    {textInput(id, "mediaUrl", "Image URL / Google Drive / Pixabay / Pexels link (optional)")}
                     {textInput(id, "mediaAlt", "Image alternative text")}
+                    <p className="admin-field-help">Paste a direct public HTTPS file URL or an individual Google Drive file-sharing link. Public Pixabay and Pexels photo/video pages are supported when they expose a downloadable media file. Imported assets are copied into Naffeez storage; Drive folders are not supported.</p>
                     {id === "community" && <>
-                      {textInput(id, "videoUrl", "Narrated MP4/WebM video URL")}
-                      {textInput(id, "posterUrl", "Video poster image URL")}
+                      {textInput(id, "videoUrl", "Video URL / Google Drive / Pixabay / Pexels link") }
+                      {textInput(id, "posterUrl", "Video poster image URL / Google Drive link") }
                     </>}
                     {(id === "productStudio" || id === "editorialLeft" || id === "editorialRight") && (
                       <label className="admin-field">
@@ -257,7 +258,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
                       <h4>{id === "reviews" ? "Customer review cards" : "Customer wearing images"}</h4>
                       <button className="button button--secondary" type="button" onClick={() => addCard(id)} disabled={block.cards.length >= 10}>Add card</button>
                     </div>
-                    <p className="form-note">{id === "reviews" ? "Only add genuine customer feedback you have permission to publish. Add the customer name as the title, their actual comment as the body, and optional context in the meta field." : "Add customer outfit photographs only with the customer's permission. Use an HTTPS image URL, descriptive alt text and an optional product page link."}</p>
+                    <p className="form-note">{id === "reviews" ? "Only add genuine customer feedback you have permission to publish. Add the customer name as the title, their actual comment as the body, and optional context in the meta field." : "Add customer outfit photographs only with the customer's permission. Use a public HTTPS image URL, an individual Google Drive file shared as Anyone with the link, or a Pixabay/Pexels photo page that exposes a downloadable image. Imported images are copied into Naffeez storage."}</p>
                     {block.cards.map((card, index) => (
                       <div className="homepage-content-card-editor" key={index}>
                         <label className="admin-checkbox"><input type="checkbox" checked={card.enabled} onChange={(event) => updateCard(id, index, { enabled: event.target.checked })} /> Publish card {index + 1}</label>
@@ -266,7 +267,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
                           <label className="admin-field"><span>Supporting label / context</span><input value={card.meta} maxLength={100} onChange={(event) => updateCard(id, index, { meta: event.target.value })} /></label>
                           {id === "reviews" && <label className="admin-field homepage-editor-field--wide"><span>Customer comment (genuine review)</span><textarea rows={3} value={card.body} maxLength={1200} onChange={(event) => updateCard(id, index, { body: event.target.value })} /></label>}
                           {id === "customerGallery" && <>
-                            <label className="admin-field homepage-editor-field--wide"><span>Customer image URL (HTTPS)</span><input value={card.imageUrl} maxLength={2048} onChange={(event) => updateCard(id, index, { imageUrl: event.target.value })} /></label>
+                            <label className="admin-field homepage-editor-field--wide"><span>Customer image URL / Google Drive / Pixabay / Pexels link</span><input value={card.imageUrl} maxLength={2048} onChange={(event) => updateCard(id, index, { imageUrl: event.target.value })} /></label>
                             <label className="admin-field"><span>Image alternative text</span><input value={card.imageAlt} maxLength={240} onChange={(event) => updateCard(id, index, { imageAlt: event.target.value })} /></label>
                             <label className="admin-field"><span>Product link (optional internal path)</span><input value={card.href} maxLength={160} onChange={(event) => updateCard(id, index, { href: event.target.value })} /></label>
                           </>}

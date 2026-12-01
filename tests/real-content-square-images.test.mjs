@@ -42,8 +42,9 @@ test("sample journal stories and stock photography are excluded from public page
 test("Staging does not fabricate customer-photo galleries or review cards", () => {
   assert.match(homepage, /const reviewCards = homeBlocks\.reviews\.cards/);
   assert.match(homepage, /const customerPhotoCards = homeBlocks\.customerGallery\.cards/);
-  assert.match(catalog, /mappedProducts\.filter\(\(product\) => product\.images\.length > 0\)/);
-  assert.match(catalog, /return product\.images\.length > 0 \? product : null/);
+  assert.match(catalog, /mappedProducts\.filter\(\(product\) => product\.gallery\.length > 0\)/);
+  assert.match(catalog, /return product\.gallery\.length > 0 \? product : null/);
+  assert.match(catalog, /mediaType: entry\.media_type === "video" \? "video" : "image"/);
   assert.doesNotMatch(homepage, /CUSTOMER PHOTO SLOT|CUSTOMER REVIEW SLOT|STAGING PREVIEW|isReviewPreview|isCustomerPhotoPreview/);
   assert.doesNotMatch(homepageExperience, /sample-core-pullover-hoodie|sample-oxford-button-shirt/);
 });

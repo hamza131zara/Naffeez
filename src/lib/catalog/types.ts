@@ -9,6 +9,11 @@ export type ProductImage = {
   detailLabel?: string | null;
 };
 
+export type ProductMedia = ProductImage & {
+  mediaType: "image" | "video";
+  posterSrc?: string | null;
+};
+
 export type ProductVariant = {
   id: string;
   sku: string | null;
@@ -33,6 +38,7 @@ export type Product = {
   fit: string | null;
   season: string | null;
   images: ProductImage[];
+  gallery: ProductMedia[];
   variants: ProductVariant[];
 };
 

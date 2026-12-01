@@ -13,7 +13,7 @@ import {
   updateProduct,
   updateProductVariant,
   uploadProductMedia,
-  importProductMediaFromDrive
+  importProductMediaFromUrls
 } from "../actions";
 
 export const metadata = { title: "Edit Product" };
@@ -34,7 +34,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
   const admin = createSupabaseAdminClient();
   const [{ data: product }, { data: categories }] = await Promise.all([
     admin.from("products")
-      .select("id,title,slug,description,status,base_price_minor,compare_at_price_minor,category_id,material,fit,season,audience,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,zoom_storage_path,detail_label)")
+      .select("id,title,slug,description,status,base_price_minor,compare_at_price_minor,category_id,material,fit,season,audience,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,media_type,poster_storage_path,source_provider,zoom_storage_path,detail_label)")
       .eq("id", productId)
       .eq("deployment_environment", environment)
       .maybeSingle(),
@@ -44,6 +44,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
 
   const media = await Promise.all((product.product_media || []).map(async (item) => {
     let signedUrl: string | null = null;
+    let posterSignedUrl: string | null = null;
     try {
       const url = new URL(item.storage_path);
       if (url.protocol === "https:" && url.hostname === "images.unsplash.com") signedUrl = url.toString();
@@ -55,7 +56,11 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       const { data } = await admin.storage.from("product-media").createSignedUrl(item.storage_path, 60 * 30);
       signedUrl = data?.signedUrl || null;
     }
-    return { ...item, signedUrl };
+    if (item.poster_storage_path) {
+      const { data } = await admin.storage.from("product-media").createSignedUrl(item.poster_storage_path, 60 * 30);
+      posterSignedUrl = data?.signedUrl || null;
+    }
+    return { ...item, signedUrl, posterSignedUrl, mediaType: item.media_type === "video" ? "video" : "image" };
   }));
   const variants = product.product_variants || [];
 
@@ -66,7 +71,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       <Link className="button button--secondary" href="/admin/products">Back to products</Link>
     </header>
 
-    {queryParams.error && <p className="auth-message auth-message--error" role="alert">The last operation could not be completed ({queryParams.error}).</p>}
+    {queryParams.error && <p className="auth-message auth-message--error" role="alert">{queryParams.error === "media-import" ? "One or more media links could not be imported. Make sure Google Drive files are shared as Anyone with the link, use a public HTTPS direct media URL or a Pixabay/Pexels page exposing a downloadable file, and choose JPEG, PNG, WebP, AVIF, MP4 or WebM." : queryParams.error === "media-size" ? "Media size limit exceeded: images up to 8 MB, videos up to 25 MB, and up to 40 MB total per batch." : queryParams.error === "media-type" ? "Unsupported media. Use JPEG, PNG, WebP, AVIF, MP4 or WebM files." : queryParams.error === "media-save" ? "The files were validated but could not be saved to Naffeez storage. Please retry or contact the administrator." : queryParams.error === "media-links" ? "Add between 1 and 10 public media URLs, one per line." : queryParams.error === "media" ? "Select between 1 and 10 supported image or video files." : "The last operation could not be completed (" + queryParams.error + ")."}</p>}
     {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["media-added"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
 
     <section className="admin-settings-panel">
@@ -141,16 +146,16 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     </section>
 
     <section className="admin-settings-panel">
-      <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT GALLERY</p><h2>Media and product photography</h2>
-        <p>Images are stored privately and signed for the storefront. Upload a batch or import public Google Drive links.</p></div></div>
+      <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT GALLERY</p><h2>Product images and videos</h2>
+        <p>Images and MP4/WebM videos are stored in the private product-media bucket and served through signed URLs. You can upload files or import public Google Drive, Pixabay, Pexels and direct media URLs.</p></div></div>
       {media.length ? <div className="admin-media-grid">
         {media.map((item) => <article key={item.id} className="admin-media-card">
-          {item.signedUrl ? <Image src={item.signedUrl} alt={item.alt_text || product.title} width={720} height={900} unoptimized /> : <div className="admin-media-placeholder">Image unavailable</div>}
-          <div><strong>{item.alt_text || product.title}</strong><small>{item.media_role} · order {item.sort_order}</small></div>
+          {item.signedUrl ? (item.mediaType === "video" ? <video controls playsInline preload="metadata" poster={item.posterSignedUrl || undefined} className="admin-media-preview"><source src={item.signedUrl} type={item.storage_path.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"} /></video> : <Image src={item.signedUrl} alt={item.alt_text || product.title} width={720} height={900} unoptimized />) : <div className="admin-media-placeholder">Media unavailable</div>}
+          <div><strong>{item.alt_text || product.title}</strong><small>{item.mediaType} · {item.source_provider} · order {item.sort_order}</small></div>
           {canManage && <form action={deleteProductMedia}>
             <input type="hidden" name="productId" value={product.id} />
             <input type="hidden" name="mediaId" value={item.id} />
-            <button className="text-action text-action--danger" type="submit">Remove image</button>
+            <button className="text-action text-action--danger" type="submit">Remove media</button>
           </form>}
         </article>)}
       </div> : <div className="empty-state"><p>No gallery images uploaded yet.</p></div>}
@@ -158,20 +163,20 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <form action={uploadProductMedia} className="admin-media-upload-card" encType="multipart/form-data">
           <input type="hidden" name="productId" value={product.id} />
           <p className="eyebrow">FROM YOUR DEVICE</p>
-          <h3>Upload multiple images</h3>
-          <label className="admin-field"><span>Select up to 10 images</span><input name="files" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple required /></label>
-          <label className="admin-field"><span>Shared image alt text</span><input name="altText" maxLength={240} defaultValue={product.title} /></label>
-          <p className="admin-field-help">JPEG, PNG, WebP or AVIF. 8 MB per image, up to 40 MB per batch.</p>
-          <button className="button button--primary" type="submit">Upload selected images</button>
+          <h3>Upload images and videos</h3>
+          <label className="admin-field"><span>Select up to 10 files</span><input name="files" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" multiple required /></label>
+          <label className="admin-field"><span>Shared media alt text</span><input name="altText" maxLength={240} defaultValue={product.title} /></label>
+          <p className="admin-field-help">Images: JPEG, PNG, WebP or AVIF, up to 8 MB each. Videos: MP4 or WebM, up to 25 MB each. Maximum 40 MB per batch.</p>
+          <button className="button button--primary" type="submit">Upload selected media</button>
         </form>
-        <form action={importProductMediaFromDrive} className="admin-media-upload-card">
+        <form action={importProductMediaFromUrls} className="admin-media-upload-card">
           <input type="hidden" name="productId" value={product.id} />
-          <p className="eyebrow">FROM GOOGLE DRIVE</p>
-          <h3>Import from sharing links</h3>
-          <label className="admin-field"><span>Paste one Drive link per line</span><textarea name="urls" rows={4} required placeholder="https://drive.google.com/file/d/…/view" /></label>
-          <label className="admin-field"><span>Shared image alt text</span><input name="altText" maxLength={240} defaultValue={product.title} /></label>
-          <p className="admin-field-help">Share each file as “Anyone with the link”. Images are copied into Naffeez private storage. Up to 10 images, 8 MB each.</p>
-          <button className="button button--secondary" type="submit">Import Drive images</button>
+          <p className="eyebrow">FROM GOOGLE DRIVE OR PUBLIC URL</p>
+          <h3>Import images and videos</h3>
+          <label className="admin-field"><span>Paste one file or media-page URL per line</span><textarea name="urls" rows={4} required placeholder={"https://drive.google.com/file/d/…/view\nhttps://cdn.pixabay.com/video/…mp4\nhttps://www.pexels.com/video/…"} /></label>
+          <label className="admin-field"><span>Shared media alt text</span><input name="altText" maxLength={240} defaultValue={product.title} /></label>
+          <p className="admin-field-help">Google Drive files must be shared as “Anyone with the link”. Direct public HTTPS media links are accepted, and Pixabay/Pexels pages are resolved when their public page exposes the media file. Folder links are not supported. Imported media is copied into Naffeez private storage. Maximum 10 files and 40 MB per batch.</p>
+          <button className="button button--secondary" type="submit">Import public media</button>
         </form>
       </div>}
     </section>

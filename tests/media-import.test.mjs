@@ -1,0 +1,60 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  detectMediaFile,
+  googleDriveDownloadUrl,
+  resolveProviderPageMediaUrl
+} from "../src/lib/media/import.ts";
+
+test("recognizes the supported image signatures", () => {
+  assert.equal(detectMediaFile(Buffer.from([0xff, 0xd8, 0xff, 0x00]))?.mimeType, "image/jpeg");
+  assert.equal(detectMediaFile(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))?.mimeType, "image/png");
+  assert.equal(detectMediaFile(Buffer.from("RIFF0000WEBP"))?.mimeType, "image/webp");
+  assert.equal(detectMediaFile(Buffer.from("0000ftypavif0000"))?.mimeType, "image/avif");
+});
+
+test("recognizes MP4 and WebM signatures", () => {
+  assert.equal(detectMediaFile(Buffer.from("0000ftypisom0000"))?.mimeType, "video/mp4");
+  assert.equal(detectMediaFile(Buffer.from([0x1a, 0x45, 0xdf, 0xa3, 0x00]))?.mimeType, "video/webm");
+});
+
+test("rejects unsupported file signatures", () => {
+  assert.equal(detectMediaFile(Buffer.from("<html>not media</html>")), null);
+});
+
+test("converts a public Google Drive file link into a direct download URL", () => {
+  assert.equal(
+    googleDriveDownloadUrl("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view?usp=sharing")?.toString(),
+    "https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOpQrStUv"
+  );
+});
+
+test("does not treat a Google Drive folder as a media file", () => {
+  assert.equal(googleDriveDownloadUrl("https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUv"), null);
+});
+
+test("preserves the Google Drive resource key for restricted shared files", () => {
+  const target = googleDriveDownloadUrl("https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUv/view?resourcekey=0-abc123");
+  assert.equal(target?.searchParams.get("resourcekey"), "0-abc123");
+});
+
+test("does not mistake a provider video page for an image asset", () => {
+  const html = '<meta property="og:video" content="https://videos.pexels.com/video-files/12345/12345-hd_1920_1080_30fps.mp4">';
+  assert.equal(resolveProviderPageMediaUrl("https://www.pexels.com/video/example-12345/", html, "image"), null);
+});
+
+test("resolves public Pexels video pages to direct MP4 assets when metadata provides one", () => {
+  const html = '<meta property="og:video" content="https://videos.pexels.com/video-files/12345/12345-hd_1920_1080_30fps.mp4">';
+  assert.equal(
+    resolveProviderPageMediaUrl("https://www.pexels.com/video/example-12345/", html, "video"),
+    "https://videos.pexels.com/video-files/12345/12345-hd_1920_1080_30fps.mp4"
+  );
+});
+
+test("resolves public Pixabay photo pages to direct image assets when metadata provides one", () => {
+  const html = '<meta property="og:image" content="https://cdn.pixabay.com/photo/2024/01/01/photo_1280.jpg">';
+  assert.equal(
+    resolveProviderPageMediaUrl("https://pixabay.com/photos/example-12345/", html, "image"),
+    "https://cdn.pixabay.com/photo/2024/01/01/photo_1280.jpg"
+  );
+});

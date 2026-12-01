@@ -182,9 +182,9 @@ export function AdminHeroCampaignManager({ initialSlides }: { initialSlides: Her
               <TextField label="Primary internal link" name={prefix + "primary_cta_href"} defaultValue={campaign.primary_cta_href} help="Use an internal path such as /shop or /collections." />
               <TextField label="Secondary button label" name={prefix + "secondary_cta_label"} defaultValue={campaign.secondary_cta_label} />
               <TextField label="Secondary internal link" name={prefix + "secondary_cta_href"} defaultValue={campaign.secondary_cta_href} />
-              <TextField label="Hero video URL (direct MP4/WebM file)" name={prefix + "hero_video_url"} type="url" defaultValue={campaign.hero_video_url} help="Direct HTTPS file URL ending in .mp4 or .webm. Preview webpages from Pexels/Pixabay cannot play." />
-              <TextField label="Hero image URL" name={prefix + "hero_image_url"} type="url" defaultValue={campaign.hero_image_url} help="Used for image campaigns and as a video fallback." />
-              <TextField label="Video poster URL" name={prefix + "hero_poster_url"} type="url" defaultValue={campaign.hero_poster_url} help="Optional when a hero image URL is already set." />
+              <TextField label="Hero video URL or public video link" name={prefix + "hero_video_url"} type="url" defaultValue={campaign.hero_video_url} help="Paste a direct MP4/WebM URL, an individual public Google Drive file link, or a Pexels/Pixabay video page. The file is verified and copied into Naffeez storage." />
+              <TextField label="Hero image URL or public image link" name={prefix + "hero_image_url"} type="url" defaultValue={campaign.hero_image_url} help="Paste a direct image URL, a public Google Drive file link, or a Pexels/Pixabay photo page. The image is copied into Naffeez storage." />
+              <TextField label="Video poster URL or public image link" name={prefix + "hero_poster_url"} type="url" defaultValue={campaign.hero_poster_url} help="Paste a public image URL or individual Google Drive image link. Optional when a hero image is already set." />
               <TextField label="Media alt text" name={prefix + "hero_media_alt"} defaultValue={campaign.hero_media_alt} />
               <div className="admin-campaign-visibility admin-field--wide">
                 <p className="admin-form-heading">Typography and word highlights</p>
