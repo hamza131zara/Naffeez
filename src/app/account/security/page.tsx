@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { hashAccountIdentifier } from "@/lib/auth/security";
+import { getAuthSessionId, hashAccountIdentifier } from "@/lib/auth/security";
 import { signOutOtherSessions } from "./actions";
 
 export const metadata = { title: "Security and sessions" };
@@ -40,7 +40,7 @@ export default async function AccountSecurityPage({ searchParams }: PageProps) {
       .eq("deployment_environment", environment).eq("account_key_hash", accountKeyHash)
       .order("created_at", { ascending: false }).limit(25)
   ]);
-  const currentId = currentSession.session?.id;
+  const currentId = currentSession.session ? getAuthSessionId(currentSession.session.access_token) : null;
   const otherActive = (sessions || []).some((item) => item.status === "active" && item.session_id !== currentId);
 
   return <div className="container page-section account-page">
