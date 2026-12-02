@@ -106,7 +106,9 @@ test("product create/edit/variant/media mutations are permission-gated and envir
   assert.match(productPage, /Create product/);
   assert.match(productPage, /getDeploymentEnvironment/);
   assert.match(productDetail, /getDeploymentEnvironment/);
-  assert.match(productDetail, /createProductVariant/);
+  assert.match(productDetail, /AdminProductSizeMatrix/);
+  assert.match(productActions, /createProductSizeMatrix/);
+  assert.match(productActions, /admin_create_product_size_matrix/);
   assert.match(productDetail, /uploadProductMedia/);
 });
 
