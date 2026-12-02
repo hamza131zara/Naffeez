@@ -42,7 +42,7 @@ function field(data: FormData, name: string) {
 
 function safeMediaError(error: unknown): string {
   const raw = error instanceof Error ? error.message : "The media file could not be imported.";
-  return raw.replace(/https?:\\/\\/\\S+/gi, "the supplied media link").replace(/[\\r\\n]+/g, " ").trim().slice(0, 220);
+  return raw.replaceAll("\n", " ").replaceAll("\r", " ").trim().slice(0, 220);
 }
 
 function revalidateCatalog() {
