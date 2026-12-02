@@ -485,7 +485,7 @@ export async function createProductSizeMatrix(formData: FormData) {
   });
 
   if (error) {
-    const reason = encodeURIComponent(safeMediaError(error).slice(0, 180));
+    const reason = encodeURIComponent(String(error.message || "Check the selected sizes, quantities and stock source.").replaceAll("\\n", " ").replaceAll("\\r", " ").slice(0, 180));
     redirect("/admin/products/" + productId + "?error=size-matrix&matrixReason=" + reason);
   }
 
