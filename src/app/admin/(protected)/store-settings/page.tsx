@@ -1,7 +1,7 @@
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { AdminHeroCampaignManager, type HeroCampaignDraft } from "@/components/admin-hero-campaign-manager";
 import { AdminHomepageExperienceManager } from "@/components/admin-homepage-experience-manager";
-import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
+import { AdminSizeChartTable } from "@/components/admin-size-chart-table";
 import { getPublishedProducts } from "@/lib/catalog/queries";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -160,6 +160,13 @@ function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCamp
   });
 }
 
+function sizeGuideGroupName(categoryName: string): string {
+  const name = categoryName.toLowerCase();
+  if (/(trouser|pant|short|bottom|jean|legging)/.test(name)) return "BOTTOMS";
+  if (/(shirt|hoodie|sweat|tee|top|jacket|coat|polo)/.test(name)) return "TOPS";
+  return "CUSTOM CATEGORY";
+}
+
 function value<T>(source: Record<string, unknown> | undefined, key: string, fallback: T): T {
   const item = source?.[key];
   return (item === undefined || item === null ? fallback : item) as T;
@@ -204,7 +211,10 @@ export default async function StoreSettingsPage({ searchParams }: {
   const sizeGuideSetting = content.category_size_guides?.value_json;
   const sizeGuides = value(sizeGuideSetting, "guides", {}) as Record<string, Record<string, unknown>>;
   const experience = content.homepage_experience?.value_json;
-  const { products: homepageProducts } = await getPublishedProducts({ limit: 24 });
+  const [{ products: homepageProducts }, { data: sizeGuideCategories }] = await Promise.all([
+    getPublishedProducts({ limit: 24 }),
+    admin.from("categories").select("id,name,slug,is_active").eq("deployment_environment", environment).eq("is_active", true).order("sort_order", { ascending: true })
+  ]);
   const socialSetting = content.social_links?.value_json;
   const socialLinks = Array.isArray(socialSetting?.links) ? socialSetting.links as Array<Record<string, unknown>> : [];
   const socialFor = (platform: string) => socialLinks.find((link) => link.platform === platform);
@@ -315,22 +325,30 @@ export default async function StoreSettingsPage({ searchParams }: {
         <span className="admin-status-pill">Category-wide</span>
       </div>
       <form action={saveCategorySizeGuides} className="admin-campaign-form" encType="multipart/form-data">
-        {LAUNCH_CATEGORIES.map((category) => {
+        {(sizeGuideCategories || []).map((category) => {
           const guide = sizeGuides[category.slug] || {};
+          const groupLabel = sizeGuideGroupName(category.name);
           return <section className="admin-settings-panel admin-size-guide-card" key={category.slug}>
             <div className="admin-panel-heading">
-              <div><p className="eyebrow">{category.group.toUpperCase()}</p><h3>{category.label}</h3>
-                <p>One chart is shared by all products in this category.</p></div>
+              <div><p className="eyebrow">{groupLabel}</p><h3>{category.name}</h3>
+                <p>One custom chart is shared by every product assigned to this category.</p></div>
               <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_enabled"} defaultChecked={guide.enabled === true} /> Enable size guide</label>
             </div>
             <div className="admin-form-grid">
-              <TextField label="Customer-facing chart title" name={"guide_" + category.slug + "_title"} defaultValue={String(guide.title ?? (category.label + " Size Guide"))} />
+              <TextField label="Customer-facing chart title" name={"guide_" + category.slug + "_title"} defaultValue={String(guide.title ?? (category.name + " Size Guide"))} />
               <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_sample"} defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>
-              <TextArea label="Size chart (first line = column headings; use | between cells)" name={"guide_" + category.slug + "_chart"} rows={6} maxLength={6000} defaultValue={String(guide.chart ?? "")} help="Example: Size | Chest (in) | Body length (in), followed by one row per size." />
+              <div className="admin-field admin-field--wide">
+                <AdminSizeChartTable
+                  name={"guide_" + category.slug + "_chart"}
+                  defaultValue={String(guide.chart ?? "")}
+                  categoryName={category.name}
+                  groupLabel={groupLabel}
+                />
+              </div>
               <TextArea label="Customer note" name={"guide_" + category.slug + "_note"} rows={2} maxLength={500} defaultValue={String(guide.note ?? "")} />
-              <TextField label="Measurement diagram image URL (optional)" name={"guide_" + category.slug + "_diagram_url"} type="url" defaultValue={String(guide.diagram_url ?? "")} help="Use a direct, publicly downloadable image URL or an individual Google Drive file shared as Anyone with the link · Viewer. Pixabay/Pexels pages work only when they expose a downloadable image." />
-              <label className="admin-field"><span>Or upload measurement diagram from your device</span><input name={"guide_" + category.slug + "_diagram_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Use the URL field or upload a file, not both. Leave both empty to use the built-in reference illustration.</small></label>
-              <TextArea label="Measurement instructions (one line per point)" name={"guide_" + category.slug + "_measurement_guide"} rows={3} maxLength={2000} defaultValue={String(guide.measurement_guide ?? "")} help="Example: Chest — measure straight across from underarm to underarm." />
+              <TextField label="Measurement diagram image URL (optional)" name={"guide_" + category.slug + "_diagram_url"} type="url" defaultValue={String(guide.diagram_url ?? "")} help="Use a direct, publicly downloadable image URL or an individual Google Drive file shared as Anyone with the link · Viewer." />
+              <label className="admin-field"><span>Or upload measurement diagram from your device</span><input name={"guide_" + category.slug + "_diagram_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Use the URL field or upload a file, not both.</small></label>
+              <TextArea label="Measurement instructions (one line per point)" name={"guide_" + category.slug + "_measurement_guide"} rows={3} maxLength={2000} defaultValue={String(guide.measurement_guide ?? "")} help="Enter one customer-friendly measurement instruction per line." />
             </div>
           </section>;
         })}
