@@ -60,14 +60,7 @@ export async function POST(request: NextRequest) {
 
   let context: Awaited<ReturnType<typeof getAuthSecurityContext>>;
   try {
-    const requestWithAccount = new Headers(request.headers);
-    requestWithAccount.set("x-auth-account", parsed.data.email);
-    context = await getAuthSecurityContext(new Proxy(request, {
-      get(target, property, receiver) {
-        if (property === "headers") return requestWithAccount;
-        return Reflect.get(target, property, receiver);
-      }
-    }) as NextRequest);
+    context = await getAuthSecurityContext(request, parsed.data.email);
   } catch {
     console.error("[auth/login] Security hashing is not configured.");
     return NextResponse.json({ error: "Sign-in is temporarily unavailable. Please contact support." }, { status: 503 });
