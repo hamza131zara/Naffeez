@@ -94,8 +94,14 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         : "The last operation could not be completed (" + queryParams.error + ")."}
     </p>}
     {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["media-added"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
+    <nav className="admin-product-workflow-nav" aria-label="Product management steps">
+      <a href="#product-details"><span>01</span> Product details</a>
+      <a href="#product-variants"><span>02</span> Sizes & stock</a>
+      <a href="#product-gallery"><span>03</span> Product photos</a>
+      <a href="#homepage-placements"><span>04</span> Homepage locations</a>
+    </nav>
 
-    <section className="admin-settings-panel">
+    <section className="admin-settings-panel" id="product-details">
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT DETAILS</p><h2>Core information</h2>
         <p>Prices are stored as integer minor units (PKR × 100).</p></div>
         <span className={"admin-status-pill " + (product.status === "published" ? "is-published" : "")}>{product.status}</span>
@@ -161,7 +167,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       </form> : <p>You have read-only access to homepage placements.</p>}
     </section>
 
-    <section className="admin-settings-panel">
+    <section className="admin-settings-panel" id="product-variants">
       <div className="admin-panel-heading"><div><p className="eyebrow">VARIANTS</p><h2>Sizes, colours and SKUs</h2>
         <p>Each variant has its own stock level and optional price override.</p></div></div>
       {variants.length ? <div className="admin-variant-list">
@@ -209,7 +215,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       </form>}
     </section>
 
-    <section className="admin-settings-panel">
+    <section className="admin-settings-panel" id="product-gallery">
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT GALLERY</p><h2>Product images and videos</h2>
         <p>Images and MP4/WebM videos are stored in the private product-media bucket and served through signed URLs. You can upload files or import public Google Drive, Pixabay, Pexels and direct media URLs.</p></div></div>
       {media.length ? <div className="admin-media-grid">
