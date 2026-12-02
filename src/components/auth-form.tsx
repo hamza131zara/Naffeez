@@ -24,6 +24,8 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
   const [captchaToken, setCaptchaToken] = useState("");
   const [retryUntil, setRetryUntil] = useState(0);
   const [remainingSeconds, setRemainingSeconds] = useState(0);
+  const isSignup = mode === "signup";
+  const destination = safeNextPath(nextPath);
   const isAdminLogin = !isSignup && destination.startsWith("/admin");
   const handleCaptchaToken = useCallback((token: string) => setCaptchaToken(token), []);
   useEffect(() => {
@@ -32,8 +34,6 @@ export function AuthForm({ mode, nextPath }: AuthFormProps) {
     const timer = window.setInterval(update, 1000);
     return () => window.clearInterval(timer);
   }, [retryUntil]);
-  const isSignup = mode === "signup";
-  const destination = safeNextPath(nextPath);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
