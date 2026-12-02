@@ -258,7 +258,7 @@ export default async function StoreSettingsPage({ searchParams }: {
           <p>Manage up to twelve campaigns. Add slides, enable or disable them, and control every text element and button independently.</p></div>
         <span className={"admin-status-pill " + (content.homepage_campaign?.is_published ? "is-published" : "")}>{content.homepage_campaign?.is_published ? "Published" : "Draft"}</span>
       </div>
-      <form action={saveHomepageCampaign} className="admin-campaign-form">
+      <form action={saveHomepageCampaign} className="admin-campaign-form" encType="multipart/form-data">
         <AdminHeroCampaignManager initialSlides={heroCampaigns} draftKey={"naffeez:hero-campaign-draft:" + environment} clearDraft={params.updated === "campaign"} />
         <div className="admin-settings-panel admin-campaign-publish">
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_campaign?.is_published ?? true} /> Publish the enabled campaign slides</label>
@@ -291,7 +291,7 @@ export default async function StoreSettingsPage({ searchParams }: {
           <p>About Naffeez video and narration, headings, copy, images and product placements after the hero can be managed here. Select products for the main carousel, spotlights, Product Studio and editorial features, as well as controlling section content, visibility, alignment, colors and spacing.</p></div>
         <span className={"admin-status-pill " + (content.homepage_experience?.is_published ? "is-published" : "")}>{content.homepage_experience?.is_published ? "Published" : "Draft"}</span>
       </div>
-      <form action={saveHomepageExperience} className="admin-campaign-form">
+      <form action={saveHomepageExperience} className="admin-campaign-form" encType="multipart/form-data">
         <AdminHomepageExperienceManager
           initialExperience={experience}
           initialSections={sections}
@@ -313,7 +313,7 @@ export default async function StoreSettingsPage({ searchParams }: {
           <p>Save one chart per category. Every product assigned to that category will use the same guide, regardless of the selected colour.</p></div>
         <span className="admin-status-pill">Category-wide</span>
       </div>
-      <form action={saveCategorySizeGuides} className="admin-campaign-form">
+      <form action={saveCategorySizeGuides} className="admin-campaign-form" encType="multipart/form-data">
         {LAUNCH_CATEGORIES.map((category) => {
           const guide = sizeGuides[category.slug] || {};
           return <section className="admin-settings-panel admin-size-guide-card" key={category.slug}>
