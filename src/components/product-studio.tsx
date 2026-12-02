@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useState } from "react";
 import type { Product } from "@/lib/catalog/types";
 import { ProductGallery } from "@/components/product-gallery";
 import { AddToBagButton } from "@/components/add-to-bag-button";
 import { formatPKR } from "@/lib/format";
 import { getStockAvailabilityLabel, getVariantOptionStockLabel } from "@/lib/catalog/availability.mjs";
 import { CategorySizeGuideDrawer, type CategorySizeGuide } from "@/components/category-size-guide-drawer";
+import { isSingleVariantSizeLabel } from "@/lib/cart/cart-helpers.mjs";
 
 export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode = false }: {
   product: Product;
@@ -17,36 +18,45 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
 }) {
   const isStagingSample = product.slug.startsWith("sample-");
   const activeVariants = product.variants.filter((variant) => variant.isActive);
-  const colors = [...new Set(activeVariants.map((variant) => variant.colorName).filter((value): value is string => Boolean(value)))];
+  const purchasableVariants = activeVariants.filter((variant) => Boolean(variant.sizeLabel) && isSingleVariantSizeLabel(variant.sizeLabel ?? ""));
+  const sizeOptionsNeedCorrection = activeVariants.length > 0 && purchasableVariants.length === 0;
+  const colors = [...new Set(purchasableVariants.map((variant) => variant.colorName).filter((value): value is string => Boolean(value)))];
   const [color, setColor] = useState(colors[0] ?? "");
   const [size, setSize] = useState("");
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
-  const closeSizeGuide = useCallback(() => setSizeGuideOpen(false), []);
+  const closeSizeGuide = () => setSizeGuideOpen(false);
 
-  const colorVariants = useMemo(
-    () => activeVariants.filter((variant) => !colors.length || variant.colorName === color),
-    [activeVariants, colors.length, color]
-  );
+  const colorVariants = purchasableVariants.filter((variant) => !colors.length || variant.colorName === color);
   const sizes = [...new Set(colorVariants.map((variant) => variant.sizeLabel).filter((value): value is string => Boolean(value)))];
   const selectedVariant = size
     ? colorVariants.find((variant) => variant.sizeLabel === size) ?? null
     : sizes.length ? null : colorVariants[0] ?? null;
 
-  const galleryImages = useMemo(() => {
-    const selectedIds = new Set((selectedVariant ? [selectedVariant] : colorVariants).map((variant) => variant.id));
-    const scoped = product.gallery.filter((media) => !media.variantId || selectedIds.has(media.variantId));
-    return scoped.length ? scoped : product.gallery;
-  }, [product.gallery, selectedVariant, colorVariants]);
+  const galleryVariants = selectedVariant ? [selectedVariant] : colorVariants;
+  const selectedGalleryIds = new Set(galleryVariants.map((variant) => variant.id));
+  const scopedGalleryImages = product.gallery.filter((media) => !media.variantId || selectedGalleryIds.has(media.variantId));
+  const galleryImages = scopedGalleryImages.length ? scopedGalleryImages : product.gallery;
 
   const colorAvailableQuantity = colorVariants.reduce((sum, variant) => sum + variant.availableQuantity, 0);
   const allColorVariantsSoldOut = colorVariants.length > 0 && colorVariants.every((variant) => variant.availableQuantity === 0);
-  const canAdd = Boolean(
-    !previewMode &&
-    !isStagingSample &&
-    selectedVariant &&
-    selectedVariant.isActive &&
-    selectedVariant.availableQuantity > 0
-  );
+  const addToBagDisabledReason = previewMode
+    ? "Preview only"
+    : isStagingSample
+      ? "Sample item · not for sale"
+      : sizeOptionsNeedCorrection
+        ? "Size options being updated"
+        : activeVariants.length === 0
+          ? "Unavailable"
+          : allColorVariantsSoldOut
+            ? "Out of stock"
+            : sizes.length > 0 && !size
+              ? "Select a size"
+              : !selectedVariant
+                ? "Select an option"
+                : selectedVariant.availableQuantity <= 0
+                  ? "Out of stock"
+                  : undefined;
+  const canAdd = !addToBagDisabledReason;
   const price = selectedVariant?.priceOverrideMinor ?? product.basePriceMinor;
   const originalPrice = product.compareAtPriceMinor && product.compareAtPriceMinor > price ? product.compareAtPriceMinor : null;
   const discountPercent = originalPrice ? Math.round((originalPrice - price) / originalPrice * 100) : 0;
@@ -61,6 +71,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
         <h1>{product.title}</h1>
         {product.fit && <p className="product-details__fit">{product.fit} FIT</p>}
         {isStagingSample && <p className="sample-content-note">Demonstration product. The displayed price, photos and stock are sample data only and this item cannot be purchased.</p>}
+        {sizeOptionsNeedCorrection && !isStagingSample && <p className="auth-message auth-message--error" role="status">This product&apos;s size options need to be separated into individual size variants before customers can purchase it. Please ask the store team to correct the variants.</p>}
         <div className="product-details__price-line">
           <strong className="product-details__price">{formatPKR(price)}</strong>
           {originalPrice && <del className="product-details__compare-price">{formatPKR(originalPrice)}</del>}
@@ -137,7 +148,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
         ) : (
           <p className="stock-message" role="status">Select a size to see the remaining stock.</p>
         )}
-        <AddToBagButton product={product} variantId={selectedVariant?.id ?? ""} disabled={!canAdd} />
+        <AddToBagButton product={product} variantId={selectedVariant?.id ?? ""} disabled={!canAdd} disabledReason={addToBagDisabledReason} />
 
         <details className="product-detail-accordion" open>
           <summary>Product description</summary>

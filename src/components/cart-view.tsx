@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { formatPKR } from "@/lib/format";
+import { parseCartLines } from "@/lib/cart/cart-helpers.mjs";
 
 type CartLine = {
   productId: string;
@@ -21,8 +22,7 @@ const CART_KEY = "naffeez-cart-v1";
 
 function readCartSnapshot(): CartLine[] {
   try {
-    const value: unknown = JSON.parse(window.localStorage.getItem(CART_KEY) ?? "[]");
-    return Array.isArray(value) ? value as CartLine[] : [];
+    return parseCartLines(window.localStorage.getItem(CART_KEY) ?? "[]");
   } catch {
     return [];
   }
