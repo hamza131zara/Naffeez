@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const migration = read("supabase/migrations/20261202133000_auth_security_sessions_recovery.sql");
+const migration = read("supabase/migrations/20261202135647_auth_security_sessions_recovery.sql");
 const loginRoute = read("src/app/api/auth/login/route.ts");
 const authSecurity = read("src/lib/auth/security.ts");
 const authorization = read("src/lib/supabase/authorization.ts");
