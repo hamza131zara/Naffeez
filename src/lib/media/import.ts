@@ -127,7 +127,8 @@ function isGoogleDriveDownloadHost(hostname: string): boolean {
 export function mediaDownloadFailureMessage(hostname: string, pathname: string, status: number): string {
   const host = hostname.toLowerCase();
   const isPixabayDownload = (host === "pixabay.com" || host === "www.pixabay.com")
-    && /^\\/(?:images|videos)\\/download(?:\\/|$)/i.test(pathname);
+    && (pathname.startsWith("/images/download/") || pathname === "/images/download"
+      || pathname.startsWith("/videos/download/") || pathname === "/videos/download");
 
   if (status === 401 || status === 403) {
     if (isGoogleDriveDownloadHost(host)) {
