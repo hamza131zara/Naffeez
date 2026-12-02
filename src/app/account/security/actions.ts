@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { getAuthSessionId } from "@/lib/auth/security";
 
 export async function signOutOtherSessions() {
   const supabase = await createSupabaseServerClient();
@@ -25,7 +26,7 @@ export async function signOutOtherSessions() {
   }).eq("deployment_environment", environment)
     .eq("user_id", userData.user.id)
     .eq("status", "active")
-    .neq("session_id", sessionData.session.id);
+    .neq("session_id", currentSessionId);
 
   revalidatePath("/account/security");
   redirect("/account/security?revoked=1");
