@@ -5,6 +5,7 @@ import { formatPKR } from "@/lib/format";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { AdminProductMediaUrlImporter } from "@/components/admin-product-media-url-importer";
 import {
   createProductVariant,
   deleteProduct,
@@ -177,15 +178,12 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
           <p className="admin-field-help">Images: JPEG, PNG, WebP or AVIF, up to 8 MB each. Videos: MP4 or WebM, up to 25 MB each. Maximum 40 MB per batch.</p>
           <button className="button button--primary" type="submit">Upload selected media</button>
         </form>
-        <form action={importProductMediaFromUrls} className="admin-media-upload-card">
-          <input type="hidden" name="productId" value={product.id} />
-          <p className="eyebrow">FROM GOOGLE DRIVE OR PUBLIC URL</p>
-          <h3>Import images and videos</h3>
-          <label className="admin-field"><span>Paste one file or media-page URL per line</span><textarea name="urls" rows={4} required placeholder={"https://drive.google.com/file/d/…/view\nhttps://cdn.pixabay.com/video/…mp4\nhttps://www.pexels.com/video/…"} /></label>
-          <label className="admin-field"><span>Shared media alt text</span><input name="altText" maxLength={240} defaultValue={product.title} /></label>
-          <p className="admin-field-help">Use direct, publicly downloadable HTTPS file URLs or individual Google Drive file links shared as “Anyone with the link” · Viewer. Pixabay/Pexels pages are imported only when they expose a downloadable media asset. Some provider download endpoints return HTTP 403; use the provider's direct CDN file URL or upload the downloaded file from your device. Drive folders are not supported. Imported media is copied into Naffeez private storage. Maximum 10 files and 40 MiB per batch.</p>
-          <button className="button button--secondary" type="submit">Import public media</button>
-        </form>
+        <AdminProductMediaUrlImporter
+          productId={product.id}
+          productTitle={product.title}
+          action={importProductMediaFromUrls}
+          clearDraft={Boolean(queryParams["media-added"])}
+        />
       </div>}
     </section>
 
