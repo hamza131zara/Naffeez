@@ -1711,6 +1711,20 @@ export type Database = {
         }
         Returns: Json
       }
+      admin_create_product_size_matrix: {
+        Args: {
+          p_actor_id: string
+          p_color_code: string | null
+          p_color_name: string
+          p_environment: string
+          p_items: Json
+          p_price_override_minor: number | null
+          p_product_id: string
+          p_sku_prefix: string | null
+          p_source_variant_id: string | null
+        }
+        Returns: Json
+      }
       admin_get_private_store_settings: {
         Args: { p_actor_id: string }
         Returns: {

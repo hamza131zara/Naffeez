@@ -37,7 +37,7 @@ test("customer-facing stock copy states exact remaining quantity", () => {
 
 test("size option copy distinguishes a positive quantity from out of stock", () => {
   assert.equal(getVariantOptionStockLabel(3), "3 left");
-  assert.equal(getVariantOptionStockLabel(0), "Out of stock");
+  assert.equal(getVariantOptionStockLabel(0), "Sold out");
 });
 
 test("customer-facing stock labels reject invalid quantities", () => {

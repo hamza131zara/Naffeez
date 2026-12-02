@@ -122,7 +122,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
                 const soldOut = availableQuantity === 0;
                 return (
                   <button
-                    className="variant-option"
+                    className={"variant-option" + (soldOut ? " is-sold-out" : "")}
                     type="button"
                     key={value}
                     disabled={soldOut}
