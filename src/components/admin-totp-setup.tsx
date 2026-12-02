@@ -52,6 +52,8 @@ export function AdminTotpSetup() {
       });
       if (verifyError) throw verifyError;
       await supabase.auth.refreshSession();
+      const completed = await fetch("/api/admin/security/mfa-complete", { method: "POST", cache: "no-store" });
+      if (!completed.ok) throw new Error("The verified session could not be saved. Retry the verification.");
       router.replace("/admin");
       router.refresh();
     } catch {
