@@ -231,6 +231,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         sourceVariants={sizeMatrixSources}
         defaultColorName={variants[0]?.color_name || ""}
         defaultColorCode={variants[0]?.color_code || ""}
+        canManageInventory={hasAdminPermission(role, "inventory.manage")}
       />}
     </section>
 
