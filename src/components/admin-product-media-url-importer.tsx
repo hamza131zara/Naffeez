@@ -18,7 +18,11 @@ export function AdminProductMediaUrlImporter({ productId, productTitle, action, 
     if (typeof window === "undefined") return;
     if (clearDraft) {
       window.sessionStorage.removeItem(draftKey);
-      return;
+      const clearTimer = window.setTimeout(() => {
+        setUrls("");
+        setReady(true);
+      }, 0);
+      return () => window.clearTimeout(clearTimer);
     }
     const restoreTimer = window.setTimeout(() => {
       try {
@@ -32,14 +36,14 @@ export function AdminProductMediaUrlImporter({ productId, productTitle, action, 
   }, [clearDraft, draftKey]);
 
   useEffect(() => {
-    if (!ready || clearDraft || typeof window === "undefined") return;
+    if (!ready || typeof window === "undefined") return;
     try {
       if (urls) window.sessionStorage.setItem(draftKey, urls);
       else window.sessionStorage.removeItem(draftKey);
     } catch {
       // The importer remains usable if session storage is unavailable.
     }
-  }, [clearDraft, draftKey, ready, urls]);
+  }, [draftKey, ready, urls]);
 
   return (
     <form action={action} className="admin-media-upload-card">
