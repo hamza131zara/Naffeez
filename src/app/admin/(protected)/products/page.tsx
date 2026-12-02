@@ -61,7 +61,7 @@ export default async function AdminProductsPage({ searchParams }: {
           </div>
         </section>
         <section className="admin-product-create-step">
-          <div className="admin-product-create-step__heading"><span>03</span><div><h3>Save and continue</h3><p>We recommend saving as a draft first. Next, open the Size & Stock Matrix to tick S, M, L, XL or custom sizes and enter each size's own quantity. Then add gallery media, choose homepage positions and preview the product before publishing.</p></div></div>
+          <div className="admin-product-create-step__heading"><span>03</span><div><h3>Save and continue</h3><p>We recommend saving as a draft first. Next, open the Size & Stock Matrix to tick S, M, L, XL or custom sizes and enter each size&apos;s own quantity. Then add gallery media, choose homepage positions and preview the product before publishing.</p></div></div>
           <div className="admin-product-create-step__footer">
             <label className="admin-field"><span>Publication status</span><select name="status" defaultValue="draft"><option value="draft">Save as draft</option><option value="published">Publish immediately</option></select></label>
             <button className="button button--primary" type="submit">Create product and continue</button>
