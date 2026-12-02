@@ -123,7 +123,8 @@ function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCamp
     return {
       id,
       name: read("name", defaults.name),
-      enabled: readFlag("enabled", index === 0 && hasMedia),
+      // Do not present empty saved slides as enabled; they cannot be published until media is supplied.
+      enabled: hasMedia && readFlag("enabled", index === 0 && hasMedia),
       show_eyebrow: readFlag("show_eyebrow", defaults.show_eyebrow),
       show_headline: readFlag("show_headline", defaults.show_headline),
       show_subheading: readFlag("show_subheading", defaults.show_subheading),
@@ -261,7 +262,7 @@ export default async function StoreSettingsPage({ searchParams }: {
         <AdminHeroCampaignManager initialSlides={heroCampaigns} draftKey={"naffeez:hero-campaign-draft:" + environment} clearDraft={params.updated === "campaign"} />
         <div className="admin-settings-panel admin-campaign-publish">
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_campaign?.is_published ?? true} /> Publish the enabled campaign slides</label>
-          <p className="form-note">Only enabled campaigns with valid media appear. Videos advance when they finish; image-only slides display for 9 seconds.</p>
+          <p className="form-note">Only enabled campaigns with media are saved to the homepage. Empty saved slides are automatically shown as disabled until you add an image or video. Videos advance when they finish; image-only slides display for 9 seconds.</p>
           <button className="button button--primary" type="submit">Save homepage campaigns</button>
         </div>
       </form>
