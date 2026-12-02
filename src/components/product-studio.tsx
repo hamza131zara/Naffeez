@@ -18,8 +18,8 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
 }) {
   const isStagingSample = product.slug.startsWith("sample-");
   const activeVariants = product.variants.filter((variant) => variant.isActive);
-  const malformedSizeVariants = activeVariants.some((variant) => !variant.sizeLabel || !isSingleVariantSizeLabel(variant.sizeLabel));
   const purchasableVariants = activeVariants.filter((variant) => Boolean(variant.sizeLabel) && isSingleVariantSizeLabel(variant.sizeLabel));
+  const sizeOptionsNeedCorrection = activeVariants.length > 0 && purchasableVariants.length === 0;
   const colors = [...new Set(purchasableVariants.map((variant) => variant.colorName).filter((value): value is string => Boolean(value)))];
   const [color, setColor] = useState(colors[0] ?? "");
   const [size, setSize] = useState("");
@@ -47,7 +47,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
     ? "Preview only"
     : isStagingSample
       ? "Sample item · not for sale"
-      : malformedSizeVariants
+      : sizeOptionsNeedCorrection
         ? "Size options being updated"
         : activeVariants.length === 0
           ? "Unavailable"
@@ -75,7 +75,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
         <h1>{product.title}</h1>
         {product.fit && <p className="product-details__fit">{product.fit} FIT</p>}
         {isStagingSample && <p className="sample-content-note">Demonstration product. The displayed price, photos and stock are sample data only and this item cannot be purchased.</p>}
-        {malformedSizeVariants && !isStagingSample && <p className="auth-message auth-message--error" role="status">This product's size options need to be separated into individual size variants before customers can purchase it. Please ask the store team to correct the variants.</p>}
+        {sizeOptionsNeedCorrection && !isStagingSample && <p className="auth-message auth-message--error" role="status">This product's size options need to be separated into individual size variants before customers can purchase it. Please ask the store team to correct the variants.</p>}
         <div className="product-details__price-line">
           <strong className="product-details__price">{formatPKR(price)}</strong>
           {originalPrice && <del className="product-details__compare-price">{formatPKR(originalPrice)}</del>}
