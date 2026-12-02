@@ -16,7 +16,7 @@ export default async function AdminAccountRecoveryPage({ searchParams }: PagePro
     .eq("deployment_environment", environment).order("created_at", { ascending: false }).limit(100);
   return <div className="admin-content">
     <header className="admin-page-heading"><div><p className="eyebrow">CUSTOMER SUPPORT · ACCESS RECOVERY</p><h1>Account recovery requests</h1>
-      <p>Review identity details and authorize verified password-reset emails. Staff never see or choose the customer's password.</p></div>
+      <p>Review identity details and authorize verified password-reset emails. Staff never see or choose the customer&apos;s password.</p></div>
       <span className="admin-role-pill">{environment}</span></header>
     {params.updated && <p className="auth-message auth-message--success" role="status">The recovery request was updated.</p>}
     {params.error && <p className="auth-message auth-message--error" role="alert">{params.error === "reset-email" ? "The password-reset request could not be sent. Check email delivery and the Supabase redirect allow-list." : "The requested recovery update could not be completed."}</p>}
