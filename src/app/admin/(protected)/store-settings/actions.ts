@@ -9,7 +9,11 @@ import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { HOMEPAGE_BLOCK_IDS } from "@/lib/storefront/homepage-experience";
-import { importStorefrontMediaUrl } from "@/lib/media/import";
+import {
+  importStorefrontMediaBatch,
+  type StorefrontMediaBatchEntry,
+  type StorefrontMediaBatchResult
+} from "@/lib/media/import";
 
 const optionalHttpsUrl = z.string().trim().max(2048).refine((value) => {
   if (!value) return true;
@@ -196,28 +200,38 @@ export async function saveHomepageCampaign(formData: FormData) {
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
+  const campaignMediaEntries: StorefrontMediaBatchEntry[] = [];
+  parsed.data.forEach((slide, index) => {
+    const campaignNumber = index + 1;
+    if (slide.hero_video_url) campaignMediaEntries.push({
+      key: String(index) + ":video",
+      label: "Campaign " + campaignNumber + " · Hero video",
+      url: slide.hero_video_url,
+      expected: "video"
+    });
+    if (slide.hero_image_url) campaignMediaEntries.push({
+      key: String(index) + ":image",
+      label: "Campaign " + campaignNumber + " · Hero image",
+      url: slide.hero_image_url,
+      expected: "image"
+    });
+    if (slide.hero_poster_url) campaignMediaEntries.push({
+      key: String(index) + ":poster",
+      label: "Campaign " + campaignNumber + " · Video poster",
+      url: slide.hero_poster_url,
+      expected: "image"
+    });
+  });
+
+  let importedMediaBatch: StorefrontMediaBatchResult | null = null;
   let importedSlides: typeof parsed.data;
   try {
-    importedSlides = await Promise.all(parsed.data.map(async (slide, index) => {
-      const importField = async (url: string, kind: "image" | "video", label: string) => {
-        if (!url) return "";
-        try {
-          return await importStorefrontMediaUrl(admin, url, kind, environment);
-        } catch (error) {
-          throw new Error("Campaign " + String(index + 1) + " · " + label + ": " + safeMediaImportReason(error));
-        }
-      };
-      const [heroVideoUrl, heroImageUrl, heroPosterUrl] = await Promise.all([
-        importField(slide.hero_video_url, "video", "Hero video"),
-        importField(slide.hero_image_url, "image", "Hero image"),
-        importField(slide.hero_poster_url, "image", "Video poster")
-      ]);
-      return {
-        ...slide,
-        hero_video_url: heroVideoUrl,
-        hero_image_url: heroImageUrl,
-        hero_poster_url: heroPosterUrl
-      };
+    importedMediaBatch = await importStorefrontMediaBatch(admin, campaignMediaEntries, environment);
+    importedSlides = parsed.data.map((slide, index) => ({
+      ...slide,
+      hero_video_url: importedMediaBatch?.urls.get(String(index) + ":video") ?? "",
+      hero_image_url: importedMediaBatch?.urls.get(String(index) + ":image") ?? "",
+      hero_poster_url: importedMediaBatch?.urls.get(String(index) + ":poster") ?? ""
     }));
   } catch (error) {
     const reason = safeMediaImportReason(error);
@@ -227,6 +241,7 @@ export async function saveHomepageCampaign(formData: FormData) {
   try {
     await savePublicContent(user.id, "homepage_campaign", { slides: importedSlides }, checkbox(formData, "published"));
   } catch {
+    await importedMediaBatch?.cleanup().catch(() => undefined);
     redirect("/admin/store-settings?error=save");
   }
   redirect("/admin/store-settings?updated=campaign");
@@ -355,22 +370,56 @@ export async function saveHomepageExperience(formData: FormData) {
     }
   }
 
+  const homepageMediaEntries: StorefrontMediaBatchEntry[] = [];
+  for (const [id, block] of Object.entries(parsed.data)) {
+    if (block.mediaUrl) homepageMediaEntries.push({
+      key: id + ":media",
+      label: "Homepage section " + id + " · image",
+      url: block.mediaUrl,
+      expected: "image"
+    });
+    if (block.videoUrl) homepageMediaEntries.push({
+      key: id + ":video",
+      label: "Homepage section " + id + " · video",
+      url: block.videoUrl,
+      expected: "video"
+    });
+    if (block.posterUrl) homepageMediaEntries.push({
+      key: id + ":poster",
+      label: "Homepage section " + id + " · video poster",
+      url: block.posterUrl,
+      expected: "image"
+    });
+    block.cards.forEach((card, index) => {
+      if (card.imageUrl) homepageMediaEntries.push({
+        key: id + ":card:" + String(index) + ":image",
+        label: "Homepage section " + id + " · card " + String(index + 1) + " image",
+        url: card.imageUrl,
+        expected: "image"
+      });
+    });
+  }
+
+  let homepageMediaBatch: StorefrontMediaBatchResult | null = null;
   let importedBlocks: typeof parsed.data;
   try {
-    importedBlocks = Object.fromEntries(await Promise.all(Object.entries(parsed.data).map(async ([id, block]) => {
-      const [mediaUrl, videoUrl, posterUrl, cards] = await Promise.all([
-        block.mediaUrl ? importStorefrontMediaUrl(admin, block.mediaUrl, "image", environment) : "",
-        block.videoUrl ? importStorefrontMediaUrl(admin, block.videoUrl, "video", environment) : "",
-        block.posterUrl ? importStorefrontMediaUrl(admin, block.posterUrl, "image", environment) : "",
-        Promise.all(block.cards.map(async (card) => ({
+    homepageMediaBatch = await importStorefrontMediaBatch(admin, homepageMediaEntries, environment);
+    importedBlocks = Object.fromEntries(Object.entries(parsed.data).map(([id, block]) => [
+      id,
+      {
+        ...block,
+        mediaUrl: homepageMediaBatch?.urls.get(id + ":media") ?? "",
+        videoUrl: homepageMediaBatch?.urls.get(id + ":video") ?? "",
+        posterUrl: homepageMediaBatch?.urls.get(id + ":poster") ?? "",
+        cards: block.cards.map((card, index) => ({
           ...card,
-          imageUrl: card.imageUrl ? await importStorefrontMediaUrl(admin, card.imageUrl, "image", environment) : ""
-        })))
-      ]);
-      return [id, { ...block, mediaUrl, videoUrl, posterUrl, cards }];
-    }))) as typeof parsed.data;
-  } catch {
-    redirect("/admin/store-settings?error=homepage-media-import");
+          imageUrl: homepageMediaBatch?.urls.get(id + ":card:" + String(index) + ":image") ?? ""
+        }))
+      }
+    ])) as typeof parsed.data;
+  } catch (error) {
+    const reason = safeMediaImportReason(error);
+    redirect("/admin/store-settings?error=homepage-media-import&mediaReason=" + encodeURIComponent(reason));
   }
 
   const normalizedBlocks = Object.fromEntries(Object.entries(importedBlocks).map(([id, block]) => [
@@ -381,6 +430,7 @@ export async function saveHomepageExperience(formData: FormData) {
   try {
     await savePublicContent(user.id, "homepage_experience", value, checkbox(formData, "published"));
   } catch {
+    await homepageMediaBatch?.cleanup().catch(() => undefined);
     redirect("/admin/store-settings?error=save");
   }
   redirect("/admin/store-settings?updated=homepage-experience");
