@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { getAuthSecurityContext } from "@/lib/auth/security";
+import { getAuthSecurityContext, getAuthSessionId } from "@/lib/auth/security";
 
 export const runtime = "nodejs";
 
@@ -159,6 +159,11 @@ export async function POST(request: NextRequest) {
   }
 
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+  const sessionId = getAuthSessionId(signInData.session.access_token);
+  if (!sessionId) {
+    await supabase.auth.signOut();
+    return NextResponse.json({ error: "A secure session could not be created. Please try again." }, { status: 503 });
+  }
   const { error: recordError } = await admin.rpc("auth_record_login_event", {
     p_environment: context.environment,
     p_account_key_hash: context.accountKeyHash,
@@ -166,7 +171,7 @@ export async function POST(request: NextRequest) {
     p_outcome: "success",
     p_user_id: signInData.user.id,
     p_user_agent: context.userAgent,
-    p_session_id: signInData.session.id,
+    p_session_id: sessionId,
     p_session_expires_at: signInData.session.expires_at
       ? new Date(signInData.session.expires_at * 1000).toISOString() : null,
     p_authentication_level: aal?.currentLevel === "aal2" ? "aal2" : "aal1"
