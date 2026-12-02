@@ -124,6 +124,25 @@ function isGoogleDriveDownloadHost(hostname: string): boolean {
     || host.endsWith(".googleusercontent.com");
 }
 
+export function mediaDownloadFailureMessage(hostname: string, pathname: string, status: number): string {
+  const host = hostname.toLowerCase();
+  const isPixabayDownload = (host === "pixabay.com" || host === "www.pixabay.com")
+    && /^\\/(?:images|videos)\\/download(?:\\/|$)/i.test(pathname);
+
+  if (status === 401 || status === 403) {
+    if (isGoogleDriveDownloadHost(host)) {
+      return "Google Drive denied this download. Set General access to Anyone with the link and permission to Viewer, then copy a fresh file-sharing link.";
+    }
+    if (isPixabayDownload) {
+      return "Pixabay refused its /images/download or /videos/download endpoint (HTTP 403). This link is not publicly downloadable by Naffeez's server. Use the direct cdn.pixabay.com media file URL from the asset page, or download the file and upload it from your device. Naffeez cannot bypass Pixabay's access restriction.";
+    }
+    return "The media host denied this download (HTTP " + String(status) + "). Use a publicly downloadable direct file URL or upload the file from your device.";
+  }
+  if (status === 404) return "The media file was not found (HTTP 404). Check that the link points to an existing file.";
+  if (status === 429) return "The media host is temporarily rate-limiting downloads (HTTP 429). Try again later or use a direct CDN file URL.";
+  return "The media host returned HTTP " + String(status) + " and did not provide the file.";
+}
+
 async function requestHttps(url: URL, maxBytes: number, extraHeaders: RequestHeaders = {}): Promise<HttpResult> {
   if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) {
     throw new Error("Only public HTTPS media URLs on the standard port are supported.");
@@ -174,20 +193,7 @@ async function requestHttps(url: URL, maxBytes: number, extraHeaders: RequestHea
       }
       if (status < 200 || status >= 300) {
         response.resume();
-        const hostname = url.hostname.toLowerCase();
-        const isPixabayDownload = (hostname === "pixabay.com" || hostname === "www.pixabay.com")
-          && /^\/(?:images|videos)\/download(?:\/|$)/i.test(url.pathname);
-        const message = status === 401 || status === 403
-          ? isGoogleDriveDownloadHost(hostname)
-            ? "Google Drive denied this download. Set General access to Anyone with the link and permission to Viewer, then copy a fresh file-sharing link."
-            : isPixabayDownload
-              ? "Pixabay refused its /images/download or /videos/download endpoint (HTTP 403). This link is not publicly downloadable by Naffeez's server. Use the direct cdn.pixabay.com media file URL from the asset page, or download the file and upload it from your device. Naffeez cannot bypass Pixabay's access restriction."
-              : "The media host denied this download (HTTP " + String(status) + "). Use a publicly downloadable direct file URL or upload the file from your device."
-          : status === 404
-            ? "The media file was not found (HTTP 404). Check that the link points to an existing file."
-            : status === 429
-              ? "The media host is temporarily rate-limiting downloads (HTTP 429). Try again later or use a direct CDN file URL."
-              : "The media host returned HTTP " + String(status) + " and did not provide the file.";
+        const message = mediaDownloadFailureMessage(url.hostname, url.pathname, status);
         finish(() => reject(new Error(message)));
         return;
       }
