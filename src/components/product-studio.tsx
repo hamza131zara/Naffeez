@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Product } from "@/lib/catalog/types";
 import { ProductGallery } from "@/components/product-gallery";
 import { AddToBagButton } from "@/components/add-to-bag-button";
@@ -24,12 +24,9 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
   const [color, setColor] = useState(colors[0] ?? "");
   const [size, setSize] = useState("");
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
-  const closeSizeGuide = useCallback(() => setSizeGuideOpen(false), []);
+  const closeSizeGuide = () => setSizeGuideOpen(false);
 
-  const colorVariants = useMemo(
-    () => purchasableVariants.filter((variant) => !colors.length || variant.colorName === color),
-    [purchasableVariants, colors.length, color]
-  );
+  const colorVariants = purchasableVariants.filter((variant) => !colors.length || variant.colorName === color);
   const sizes = [...new Set(colorVariants.map((variant) => variant.sizeLabel).filter((value): value is string => Boolean(value)))];
   const selectedVariant = size
     ? colorVariants.find((variant) => variant.sizeLabel === size) ?? null
@@ -75,7 +72,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
         <h1>{product.title}</h1>
         {product.fit && <p className="product-details__fit">{product.fit} FIT</p>}
         {isStagingSample && <p className="sample-content-note">Demonstration product. The displayed price, photos and stock are sample data only and this item cannot be purchased.</p>}
-        {sizeOptionsNeedCorrection && !isStagingSample && <p className="auth-message auth-message--error" role="status">This product's size options need to be separated into individual size variants before customers can purchase it. Please ask the store team to correct the variants.</p>}
+        {sizeOptionsNeedCorrection && !isStagingSample && <p className="auth-message auth-message--error" role="status">This product&apos;s size options need to be separated into individual size variants before customers can purchase it. Please ask the store team to correct the variants.</p>}
         <div className="product-details__price-line">
           <strong className="product-details__price">{formatPKR(price)}</strong>
           {originalPrice && <del className="product-details__compare-price">{formatPKR(originalPrice)}</del>}
