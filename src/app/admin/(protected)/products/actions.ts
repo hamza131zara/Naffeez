@@ -11,6 +11,7 @@ import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { detectMediaFile, importPublicMediaUrl, type ImportedMedia } from "@/lib/media/import";
 import { normalizeHomepageBlocks, type HomepageBlockRecord } from "@/lib/storefront/homepage-experience";
+import { isSingleVariantSizeLabel } from "@/lib/cart/cart-helpers.mjs";
 
 const slugSchema = z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const productSchema = z.object({
@@ -29,7 +30,7 @@ const productSchema = z.object({
 const variantSchema = z.object({
   productId: z.string().uuid(),
   sku: z.string().trim().max(80),
-  sizeLabel: z.string().trim().max(40),
+  sizeLabel: z.string().trim().max(40).refine((value) => value === "" || isSingleVariantSizeLabel(value), "Enter one size per variant. Do not combine sizes with commas."),
   colorName: z.string().trim().max(80),
   colorCode: z.string().trim().max(16).regex(/^$|^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/),
   priceOverride: z.string().trim(),
@@ -416,7 +417,7 @@ export async function updateProductVariant(formData: FormData) {
   if (!uuidSchema.safeParse(variantId).success || !uuidSchema.safeParse(productId).success) redirect("/admin/products");
   const schema = z.object({
     sku: z.string().trim().max(80),
-    sizeLabel: z.string().trim().max(40),
+    sizeLabel: z.string().trim().max(40).refine((value) => value === "" || isSingleVariantSizeLabel(value), "Enter one size per variant. Do not combine sizes with commas."),
     colorName: z.string().trim().max(80),
     colorCode: z.string().trim().max(16).regex(/^$|^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/),
     priceOverride: z.string().trim()
