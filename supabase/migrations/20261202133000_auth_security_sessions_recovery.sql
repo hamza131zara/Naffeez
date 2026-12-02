@@ -12,6 +12,7 @@ create table if not exists public.auth_security_settings (
   ip_block_seconds integer not null default 900 check (ip_block_seconds between 60 and 86400),
   session_history_days integer not null default 90 check (session_history_days between 7 and 365),
   require_admin_turnstile boolean not null default false,
+  require_recovery_turnstile boolean not null default false,
   updated_at timestamptz not null default now(),
   updated_by uuid null references auth.users(id) on delete set null
 );
@@ -93,7 +94,7 @@ create table if not exists public.account_recovery_requests (
   reference_code text not null unique default ('NFZ-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10))),
   deployment_environment text not null check (deployment_environment in ('staging', 'production')),
   full_name text not null check (length(btrim(full_name)) between 2 and 100),
-  registered_email text null check (registered_email is null or length(btrim(registered_email)) between 5 and 254),
+  registered_email text not null check (length(btrim(registered_email)) between 5 and 254),
   registered_phone text null check (registered_phone is null or length(btrim(registered_phone)) between 7 and 24),
   request_ip_hash text not null check (request_ip_hash ~ '^[0-9a-f]{64}
   previous_order_reference text null check (previous_order_reference is null or length(previous_order_reference) <= 80),
@@ -384,7 +385,6 @@ comment on table public.account_recovery_requests is
 ),
   request_user_agent text null check (request_user_agent is null or length(request_user_agent) <= 400),
   alternate_contact text null check (alternate_contact is null or length(alternate_contact) <= 120),
-  constraint account_recovery_contact_present check (registered_email is not null or registered_phone is not null),
   previous_order_reference text null check (previous_order_reference is null or length(previous_order_reference) <= 80),
   approximate_last_purchase text null check (approximate_last_purchase is null or length(approximate_last_purchase) <= 80),
   explanation text not null check (length(btrim(explanation)) between 15 and 2000),
