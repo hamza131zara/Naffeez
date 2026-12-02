@@ -232,7 +232,7 @@ export default async function StoreSettingsPage({ searchParams }: {
         : params.error === "campaign-poster" ? "Campaign " + (params.campaign || "") + " has a video but no poster image. Add a poster or a hero image fallback."
         : params.error === "campaign-video-url" ? "Use an HTTPS MP4/WebM file URL, an individual Google Drive file shared as Anyone with the link, or a Pexels/Pixabay video page that exposes a downloadable video file."
         : params.error === "campaign-media-import" ? <><span>One or more campaign media files could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Check Drive sharing, file format and size."}</>
-        : params.error === "homepage-media-import" ? "One or more homepage media links could not be imported. Check public access, supported formats and file size."
+        : params.error === "homepage-media-import" ? <><span>One or more homepage media links could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Check the direct-download URL, sharing permissions, media format and size."}</>
         : params.error === "size-guide" ? "Each enabled category size guide needs a title and a chart with headings and at least one size row."
         : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
     </p>}
@@ -295,6 +295,8 @@ export default async function StoreSettingsPage({ searchParams }: {
           initialExperience={experience}
           initialSections={sections}
           products={homepageProducts.map((product) => ({ slug: product.slug, title: product.title }))}
+          draftKey={"naffeez:homepage-experience-draft:" + environment}
+          clearDraft={params.updated === "homepage-experience"}
         />
         <section className="admin-settings-panel admin-campaign-publish">
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_experience?.is_published ?? true} /> Publish homepage content</label>
