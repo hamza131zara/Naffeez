@@ -53,8 +53,7 @@ export function AdminHomepageExperienceManager({
     if (typeof window === "undefined") return;
     if (clearDraft) {
       window.sessionStorage.removeItem(draftKey);
-      const readyTimer = window.setTimeout(() => setDraftReady(true), 0);
-      return () => window.clearTimeout(readyTimer);
+      return;
     }
 
     const restoreTimer = window.setTimeout(() => {
