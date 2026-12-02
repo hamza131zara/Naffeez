@@ -183,7 +183,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
               <input type="hidden" name="productId" value={product.id} />
               <input type="hidden" name="variantId" value={variant.id} />
               <label className="admin-field"><span>SKU</span><input name="sku" defaultValue={variant.sku || ""} maxLength={80} /></label>
-              <label className="admin-field"><span>Size</span><input name="sizeLabel" defaultValue={variant.size_label || ""} maxLength={40} /></label>
+              <label className="admin-field"><span>Size</span><input name="sizeLabel" defaultValue={variant.size_label || ""} maxLength={40} placeholder="One size per variant, e.g. M" required /><small>Enter one size for this variant. To offer S, M, L and XL, create four separate variants and allocate stock to each.</small></label>
               <label className="admin-field"><span>Colour</span><input name="colorName" defaultValue={variant.color_name || ""} maxLength={80} /></label>
               <label className="admin-field"><span>Colour code</span><input name="colorCode" defaultValue={variant.color_code || ""} placeholder="#111111" maxLength={16} /></label>
               <label className="admin-field"><span>Price override (PKR, optional)</span><input name="priceOverride" type="number" min="0" max="10000000" step="0.01" defaultValue={variant.price_override_minor === null ? "" : (variant.price_override_minor / 100).toFixed(2)} /></label>
@@ -211,7 +211,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <input type="hidden" name="productId" value={product.id} />
         <h3 className="admin-form-heading">Add a variant</h3>
         <label className="admin-field"><span>SKU</span><input name="sku" maxLength={80} /></label>
-        <label className="admin-field"><span>Size</span><input name="sizeLabel" maxLength={40} placeholder="S, M, L, XL…" /></label>
+        <label className="admin-field"><span>Size</span><input name="sizeLabel" maxLength={40} placeholder="e.g. S" required /><small>One size per variant. Add S, M, L and XL as four separate variants, each with its own opening stock.</small></label>
         <label className="admin-field"><span>Colour</span><input name="colorName" maxLength={80} /></label>
         <label className="admin-field"><span>Colour code</span><input name="colorCode" maxLength={16} placeholder="#111111" /></label>
         <label className="admin-field"><span>Price override (PKR, optional)</span><input name="priceOverride" type="number" min="0" step="0.01" /></label>
