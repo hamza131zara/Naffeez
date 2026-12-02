@@ -79,6 +79,6 @@ export default async function AccountSecurityPage({ searchParams }: PageProps) {
         <button className="button button--secondary" type="submit" disabled={!otherActive}>Sign out other devices</button>
       </form>
     </section>
-    <p className="account-footnote">Naffeez does not store passwords or raw IP addresses in this history. Device details are based on the browser's user-agent string.</p>
+    <p className="account-footnote">Naffeez does not store passwords or raw IP addresses in this history. Device details are based on the browser&apos;s user-agent string.</p>
   </div>;
 }
