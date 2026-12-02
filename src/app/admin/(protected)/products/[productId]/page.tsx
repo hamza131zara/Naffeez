@@ -73,7 +73,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
   const sizeMatrixSources = variants.flatMap((variant) => {
     const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
     const label = variant.size_label || "";
-    const hasCombinedSizeLabel = label.includes(",") || label.includes(";") || label.includes("\\n") || label.includes("\\r");
+    const hasCombinedSizeLabel = label.includes(",") || label.includes(";") || label.includes(String.fromCharCode(10)) || label.includes(String.fromCharCode(13));
     if (!hasCombinedSizeLabel || !stock || stock.quantity_reserved !== 0) return [];
     return [{
       id: variant.id,
