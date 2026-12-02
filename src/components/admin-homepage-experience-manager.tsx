@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   HOMEPAGE_BLOCK_IDS,
   normalizeHomepageBlocks,
@@ -35,10 +35,58 @@ type Props = {
   initialExperience: unknown;
   initialSections: unknown;
   products: ProductOption[];
+  draftKey: string;
+  clearDraft?: boolean;
 };
 
-export function AdminHomepageExperienceManager({ initialExperience, initialSections, products }: Props) {
+export function AdminHomepageExperienceManager({
+  initialExperience,
+  initialSections,
+  products,
+  draftKey,
+  clearDraft = false
+}: Props) {
   const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => normalizeHomepageBlocks(initialExperience, initialSections));
+  const [draftReady, setDraftReady] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (clearDraft) {
+      window.sessionStorage.removeItem(draftKey);
+      const readyTimer = window.setTimeout(() => setDraftReady(true), 0);
+      return () => window.clearTimeout(readyTimer);
+    }
+
+    const restoreTimer = window.setTimeout(() => {
+      try {
+        const raw = window.sessionStorage.getItem(draftKey);
+        if (raw) {
+          const saved = JSON.parse(raw) as unknown;
+          if (saved && typeof saved === "object" && !Array.isArray(saved)
+            && HOMEPAGE_BLOCK_IDS.every((id) => {
+              const block = (saved as Record<string, unknown>)[id];
+              return block && typeof block === "object" && !Array.isArray(block);
+            })) {
+            setBlocks(normalizeHomepageBlocks({ blocks: saved }, initialSections));
+          }
+        }
+      } catch {
+        window.sessionStorage.removeItem(draftKey);
+      }
+      setDraftReady(true);
+    }, 0);
+
+    return () => window.clearTimeout(restoreTimer);
+  }, [clearDraft, draftKey, initialSections]);
+
+  useEffect(() => {
+    if (!draftReady || typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(draftKey, JSON.stringify(blocks));
+    } catch {
+      // The editor remains usable if browser session storage is unavailable.
+    }
+  }, [blocks, draftKey, draftReady]);
 
   function update(id: HomepageBlockId, patch: Partial<HomepageBlock>) {
     setBlocks((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
