@@ -124,6 +124,26 @@ function isGoogleDriveDownloadHost(hostname: string): boolean {
     || host.endsWith(".googleusercontent.com");
 }
 
+export function mediaDownloadFailureMessage(hostname: string, pathname: string, status: number): string {
+  const host = hostname.toLowerCase();
+  const isPixabayDownload = (host === "pixabay.com" || host === "www.pixabay.com")
+    && (pathname.startsWith("/images/download/") || pathname === "/images/download"
+      || pathname.startsWith("/videos/download/") || pathname === "/videos/download");
+
+  if (status === 401 || status === 403) {
+    if (isGoogleDriveDownloadHost(host)) {
+      return "Google Drive denied this download. Set General access to Anyone with the link and permission to Viewer, then copy a fresh file-sharing link.";
+    }
+    if (isPixabayDownload) {
+      return "Pixabay refused its /images/download or /videos/download endpoint (HTTP 403). This link is not publicly downloadable by Naffeez's server. Use the direct cdn.pixabay.com media file URL from the asset page, or download the file and upload it from your device. Naffeez cannot bypass Pixabay's access restriction.";
+    }
+    return "The media host denied this download (HTTP " + String(status) + "). Use a publicly downloadable direct file URL or upload the file from your device.";
+  }
+  if (status === 404) return "The media file was not found (HTTP 404). Check that the link points to an existing file.";
+  if (status === 429) return "The media host is temporarily rate-limiting downloads (HTTP 429). Try again later or use a direct CDN file URL.";
+  return "The media host returned HTTP " + String(status) + " and did not provide the file.";
+}
+
 async function requestHttps(url: URL, maxBytes: number, extraHeaders: RequestHeaders = {}): Promise<HttpResult> {
   if (url.protocol !== "https:" || url.username || url.password || (url.port && url.port !== "443")) {
     throw new Error("Only public HTTPS media URLs on the standard port are supported.");
@@ -174,15 +194,7 @@ async function requestHttps(url: URL, maxBytes: number, extraHeaders: RequestHea
       }
       if (status < 200 || status >= 300) {
         response.resume();
-        const message = status === 401 || status === 403
-          ? (isGoogleDriveDownloadHost(url.hostname)
-            ? "Google Drive denied this download. Set General access to Anyone with the link and permission to Viewer."
-            : "The media host denied this download (HTTP " + String(status) + "). Use a publicly downloadable file URL.")
-          : status === 404
-            ? "The media file was not found (HTTP 404). Check that the link points to an existing file."
-            : status === 429
-              ? "The media host is temporarily rate-limiting downloads (HTTP 429). Try again later or use a direct CDN file URL."
-              : "The media host returned HTTP " + String(status) + " and did not provide the file.";
+        const message = mediaDownloadFailureMessage(url.hostname, url.pathname, status);
         finish(() => reject(new Error(message)));
         return;
       }
@@ -529,24 +541,129 @@ export function isManagedStorefrontMediaUrl(rawUrl: string): boolean {
   }
 }
 
+export type StorefrontMediaBatchEntry = {
+  key: string;
+  label: string;
+  /** Direct HTTPS, Google Drive or supported provider URL. */
+  url?: string;
+  /** A file selected in the admin form; its signature is verified server-side. */
+  file?: File;
+  expected: MediaKind;
+};
+
+export async function validateUploadedMediaFile(file: File, expected: MediaKind): Promise<ImportedMedia> {
+  const maxBytes = expected === "video" ? VIDEO_LIMIT_BYTES : IMAGE_LIMIT_BYTES;
+  if (file.size < 1) throw new Error("Choose a non-empty media file.");
+  if (file.size > maxBytes) {
+    throw new Error(expected === "video"
+      ? "The selected video exceeds the 25 MiB limit."
+      : "The selected image exceeds the 8 MiB limit.");
+  }
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const detected = detectMediaFile(bytes);
+  if (!detected) throw new Error("The selected file is not a supported JPEG, PNG, WebP, AVIF, MP4 or WebM file.");
+  if (detected.mediaType !== expected) {
+    throw new Error("The selected file type does not match the " + expected + " field.");
+  }
+  return { bytes, ...detected, sourceProvider: "upload" };
+}
+
+export type StorefrontMediaBatchResult = {
+  urls: Map<string, string>;
+  /** Remove newly uploaded objects if the content database write fails. */
+  cleanup: () => Promise<void>;
+};
+
+/**
+ * Validate/download every source before uploading any object. If a Storage
+ * upload fails partway through, remove all objects uploaded by this batch.
+ * Call cleanup() if the caller's subsequent database write fails.
+ */
+export async function importStorefrontMediaBatch(
+  admin: ReturnType<typeof import("@/lib/supabase/admin").createSupabaseAdminClient>,
+  entries: StorefrontMediaBatchEntry[],
+  environment: string,
+  storageNamespace = "homepage"
+): Promise<StorefrontMediaBatchResult> {
+  if (!/^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(storageNamespace)) {
+    throw new Error("Invalid media storage namespace.");
+  }
+  const keys = new Set<string>();
+  for (const entry of entries) {
+    if (!entry.key || keys.has(entry.key)) throw new Error("Media batch keys must be non-empty and unique.");
+    keys.add(entry.key);
+  }
+
+  const prepared = await Promise.all(entries.map(async (entry) => {
+    const trimmed = (entry.url ?? "").trim();
+    try {
+      if (entry.file && entry.file.size > 0) {
+        if (trimmed) throw new Error("Choose either a device upload or a public URL for this media field, not both.");
+        return { entry, existingUrl: "", media: await validateUploadedMediaFile(entry.file, entry.expected) };
+      }
+      if (!trimmed || isManagedStorefrontMediaUrl(trimmed)) {
+        return { entry, existingUrl: trimmed, media: null };
+      }
+      return { entry, existingUrl: "", media: await importPublicMediaUrl(trimmed, entry.expected) };
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : "The media file could not be imported.";
+      throw new Error(entry.label + ": " + reason);
+    }
+  }));
+
+  const uploadedPaths: string[] = [];
+  const urls = new Map<string, string>();
+  const cleanup = async () => {
+    if (!uploadedPaths.length) return;
+    const paths = [...uploadedPaths];
+    const { error } = await admin.storage.from("storefront-media").remove(paths);
+    if (error) throw new Error("Some temporary media files could not be removed after a failed save.");
+    uploadedPaths.length = 0;
+  };
+
+  try {
+    for (const item of prepared) {
+      if (!item.media) {
+        urls.set(item.entry.key, item.existingUrl);
+        continue;
+      }
+      const storagePath = environment + "/" + storageNamespace + "/" + randomUUID() + "." + item.media.extension;
+      const { error } = await admin.storage.from("storefront-media").upload(storagePath, item.media.bytes, {
+        contentType: item.media.mimeType,
+        upsert: false,
+        cacheControl: "31536000"
+      });
+      if (error) {
+        throw new Error(item.entry.label + ": The imported media could not be saved to Naffeez storage.");
+      }
+      uploadedPaths.push(storagePath);
+      const { data } = admin.storage.from("storefront-media").getPublicUrl(storagePath);
+      urls.set(item.entry.key, data.publicUrl);
+    }
+  } catch (error) {
+    try {
+      await cleanup();
+    } catch {
+      throw new Error((error instanceof Error ? error.message : "The media batch failed.")
+        + " Naffeez could not clean up every temporary Storage object; contact the administrator.");
+    }
+    throw error;
+  }
+
+  return { urls, cleanup };
+}
+
 export async function importStorefrontMediaUrl(
   admin: ReturnType<typeof import("@/lib/supabase/admin").createSupabaseAdminClient>,
   rawUrl: string,
   expected: MediaKind,
   environment: string
 ): Promise<string> {
-  const trimmed = rawUrl.trim();
-  if (!trimmed || isManagedStorefrontMediaUrl(trimmed)) return trimmed;
-
-  const media = await importPublicMediaUrl(trimmed, expected);
-  const storagePath = environment + "/homepage/" + randomUUID() + "." + media.extension;
-  const { error } = await admin.storage.from("storefront-media").upload(storagePath, media.bytes, {
-    contentType: media.mimeType,
-    upsert: false,
-    cacheControl: "31536000"
-  });
-  if (error) throw new Error("The imported media could not be saved to Naffeez storage.");
-
-  const { data } = admin.storage.from("storefront-media").getPublicUrl(storagePath);
-  return data.publicUrl;
+  const batch = await importStorefrontMediaBatch(admin, [{
+    key: "media",
+    label: "Media",
+    url: rawUrl,
+    expected
+  }], environment);
+  return batch.urls.get("media") ?? "";
 }

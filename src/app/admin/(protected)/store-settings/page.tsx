@@ -115,7 +115,7 @@ function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCamp
 
     let headline = read("headline", defaults.headline).replace(/\\n/g, "\n");
     if (index === 0 && headline === "Modern layers.Timeless style.") headline = "Modern layers.\nTimeless style.";
-    const hasMedia = Boolean(read("hero_video_url", defaults.hero_video_url) || read("hero_image_url", defaults.hero_image_url) || read("hero_poster_url", defaults.hero_poster_url));
+    const hasMedia = Boolean(read("hero_video_url", defaults.hero_video_url) || read("hero_image_url", defaults.hero_image_url));
     const id = typeof source?.id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(source.id)
       ? source.id
       : "campaign-" + (index + 1);
@@ -123,7 +123,8 @@ function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCamp
     return {
       id,
       name: read("name", defaults.name),
-      enabled: readFlag("enabled", index === 0 && hasMedia),
+      // Do not present empty saved slides as enabled; they cannot be published until media is supplied.
+      enabled: hasMedia && readFlag("enabled", index === 0 && hasMedia),
       show_eyebrow: readFlag("show_eyebrow", defaults.show_eyebrow),
       show_headline: readFlag("show_headline", defaults.show_headline),
       show_subheading: readFlag("show_subheading", defaults.show_subheading),
@@ -232,7 +233,8 @@ export default async function StoreSettingsPage({ searchParams }: {
         : params.error === "campaign-poster" ? "Campaign " + (params.campaign || "") + " has a video but no poster image. Add a poster or a hero image fallback."
         : params.error === "campaign-video-url" ? "Use an HTTPS MP4/WebM file URL, an individual Google Drive file shared as Anyone with the link, or a Pexels/Pixabay video page that exposes a downloadable video file."
         : params.error === "campaign-media-import" ? <><span>One or more campaign media files could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Check Drive sharing, file format and size."}</>
-        : params.error === "homepage-media-import" ? "One or more homepage media links could not be imported. Check public access, supported formats and file size."
+        : params.error === "homepage-media-import" ? <><span>One or more homepage media links could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Check the direct-download URL, sharing permissions, media format and size."}</>
+        : params.error === "size-guide-media" ? <><span>A category measurement diagram could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Use a directly downloadable image URL or upload the image from your device."}</>
         : params.error === "size-guide" ? "Each enabled category size guide needs a title and a chart with headings and at least one size row."
         : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
     </p>}
@@ -257,11 +259,11 @@ export default async function StoreSettingsPage({ searchParams }: {
           <p>Manage up to twelve campaigns. Add slides, enable or disable them, and control every text element and button independently.</p></div>
         <span className={"admin-status-pill " + (content.homepage_campaign?.is_published ? "is-published" : "")}>{content.homepage_campaign?.is_published ? "Published" : "Draft"}</span>
       </div>
-      <form action={saveHomepageCampaign} className="admin-campaign-form">
+      <form action={saveHomepageCampaign} className="admin-campaign-form" encType="multipart/form-data">
         <AdminHeroCampaignManager initialSlides={heroCampaigns} draftKey={"naffeez:hero-campaign-draft:" + environment} clearDraft={params.updated === "campaign"} />
         <div className="admin-settings-panel admin-campaign-publish">
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_campaign?.is_published ?? true} /> Publish the enabled campaign slides</label>
-          <p className="form-note">Only enabled campaigns with valid media appear. Videos advance when they finish; image-only slides display for 9 seconds.</p>
+          <p className="form-note">Only enabled campaigns with media are saved to the homepage. Empty saved slides are automatically shown as disabled until you add an image or video. Videos advance when they finish; image-only slides display for 9 seconds.</p>
           <button className="button button--primary" type="submit">Save homepage campaigns</button>
         </div>
       </form>
@@ -290,11 +292,13 @@ export default async function StoreSettingsPage({ searchParams }: {
           <p>About Naffeez video and narration, headings, copy, images and product placements after the hero can be managed here. Select products for the main carousel, spotlights, Product Studio and editorial features, as well as controlling section content, visibility, alignment, colors and spacing.</p></div>
         <span className={"admin-status-pill " + (content.homepage_experience?.is_published ? "is-published" : "")}>{content.homepage_experience?.is_published ? "Published" : "Draft"}</span>
       </div>
-      <form action={saveHomepageExperience} className="admin-campaign-form">
+      <form action={saveHomepageExperience} className="admin-campaign-form" encType="multipart/form-data">
         <AdminHomepageExperienceManager
           initialExperience={experience}
           initialSections={sections}
           products={homepageProducts.map((product) => ({ slug: product.slug, title: product.title }))}
+          draftKey={"naffeez:homepage-experience-draft:" + environment}
+          clearDraft={params.updated === "homepage-experience"}
         />
         <section className="admin-settings-panel admin-campaign-publish">
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_experience?.is_published ?? true} /> Publish homepage content</label>
@@ -310,7 +314,7 @@ export default async function StoreSettingsPage({ searchParams }: {
           <p>Save one chart per category. Every product assigned to that category will use the same guide, regardless of the selected colour.</p></div>
         <span className="admin-status-pill">Category-wide</span>
       </div>
-      <form action={saveCategorySizeGuides} className="admin-campaign-form">
+      <form action={saveCategorySizeGuides} className="admin-campaign-form" encType="multipart/form-data">
         {LAUNCH_CATEGORIES.map((category) => {
           const guide = sizeGuides[category.slug] || {};
           return <section className="admin-settings-panel admin-size-guide-card" key={category.slug}>
@@ -324,7 +328,8 @@ export default async function StoreSettingsPage({ searchParams }: {
               <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_sample"} defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>
               <TextArea label="Size chart (first line = column headings; use | between cells)" name={"guide_" + category.slug + "_chart"} rows={6} maxLength={6000} defaultValue={String(guide.chart ?? "")} help="Example: Size | Chest (in) | Body length (in), followed by one row per size." />
               <TextArea label="Customer note" name={"guide_" + category.slug + "_note"} rows={2} maxLength={500} defaultValue={String(guide.note ?? "")} />
-              <TextField label="Measurement diagram image URL (optional)" name={"guide_" + category.slug + "_diagram_url"} type="url" defaultValue={String(guide.diagram_url ?? "")} help="Optional image showing garment measurement points. Leave empty to use the built-in reference illustration." />
+              <TextField label="Measurement diagram image URL (optional)" name={"guide_" + category.slug + "_diagram_url"} type="url" defaultValue={String(guide.diagram_url ?? "")} help="Use a direct, publicly downloadable image URL or an individual Google Drive file shared as Anyone with the link · Viewer. Pixabay/Pexels pages work only when they expose a downloadable image." />
+              <label className="admin-field"><span>Or upload measurement diagram from your device</span><input name={"guide_" + category.slug + "_diagram_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Use the URL field or upload a file, not both. Leave both empty to use the built-in reference illustration.</small></label>
               <TextArea label="Measurement instructions (one line per point)" name={"guide_" + category.slug + "_measurement_guide"} rows={3} maxLength={2000} defaultValue={String(guide.measurement_guide ?? "")} help="Example: Chest — measure straight across from underarm to underarm." />
             </div>
           </section>;

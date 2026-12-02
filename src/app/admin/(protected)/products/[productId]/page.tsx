@@ -5,6 +5,7 @@ import { formatPKR } from "@/lib/format";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { AdminProductMediaUrlImporter } from "@/components/admin-product-media-url-importer";
 import {
   createProductVariant,
   deleteProduct,
@@ -22,7 +23,7 @@ type RouteParams = Promise<{ productId: string }>;
 
 export default async function AdminProductDetailPage({ params, searchParams }: {
   params: RouteParams;
-  searchParams: Promise<{ error?: string; created?: string; updated?: string; "variant-created"?: string; "media-added"?: string }>;
+  searchParams: Promise<{ error?: string; mediaReason?: string; created?: string; updated?: string; "variant-created"?: string; "media-added"?: string }>;
 }) {
   const { productId } = await params;
   const { role } = await requireAdminPermission("products.view");
@@ -71,7 +72,15 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       <Link className="button button--secondary" href="/admin/products">Back to products</Link>
     </header>
 
-    {queryParams.error && <p className="auth-message auth-message--error" role="alert">{queryParams.error === "media-import" ? "One or more media links could not be imported. Make sure Google Drive files are shared as Anyone with the link, use a public HTTPS direct media URL or a Pixabay/Pexels page exposing a downloadable file, and choose JPEG, PNG, WebP, AVIF, MP4 or WebM." : queryParams.error === "media-size" ? "Media size limit exceeded: images up to 8 MB, videos up to 25 MB, and up to 40 MB total per batch." : queryParams.error === "media-type" ? "Unsupported media. Use JPEG, PNG, WebP, AVIF, MP4 or WebM files." : queryParams.error === "media-save" ? "The files were validated but could not be saved to Naffeez storage. Please retry or contact the administrator." : queryParams.error === "media-links" ? "Add between 1 and 10 public media URLs, one per line." : queryParams.error === "media" ? "Select between 1 and 10 supported image or video files." : "The last operation could not be completed (" + queryParams.error + ")."}</p>}
+    {queryParams.error && <p className="auth-message auth-message--error" role="alert">
+      {queryParams.error === "media-import" ? <><span>One or more media links could not be imported.</span><br /><strong>Import details:</strong> {queryParams.mediaReason || "Check the public file URL, sharing permissions, supported media type and size."}</>
+        : queryParams.error === "media-size" ? "Media size limit exceeded: images up to 8 MiB, videos up to 25 MiB, and up to 40 MiB total per batch."
+        : queryParams.error === "media-type" ? "Unsupported media. Use JPEG, PNG, WebP, AVIF, MP4 or WebM files."
+        : queryParams.error === "media-save" ? "The files were validated but could not be saved to Naffeez storage. Please retry or contact the administrator."
+        : queryParams.error === "media-links" ? "Add between 1 and 10 public media URLs, one per line."
+        : queryParams.error === "media" ? "Select between 1 and 10 supported image or video files."
+        : "The last operation could not be completed (" + queryParams.error + ")."}
+    </p>}
     {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["media-added"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
 
     <section className="admin-settings-panel">
@@ -169,15 +178,13 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
           <p className="admin-field-help">Images: JPEG, PNG, WebP or AVIF, up to 8 MB each. Videos: MP4 or WebM, up to 25 MB each. Maximum 40 MB per batch.</p>
           <button className="button button--primary" type="submit">Upload selected media</button>
         </form>
-        <form action={importProductMediaFromUrls} className="admin-media-upload-card">
-          <input type="hidden" name="productId" value={product.id} />
-          <p className="eyebrow">FROM GOOGLE DRIVE OR PUBLIC URL</p>
-          <h3>Import images and videos</h3>
-          <label className="admin-field"><span>Paste one file or media-page URL per line</span><textarea name="urls" rows={4} required placeholder={"https://drive.google.com/file/d/…/view\nhttps://cdn.pixabay.com/video/…mp4\nhttps://www.pexels.com/video/…"} /></label>
-          <label className="admin-field"><span>Shared media alt text</span><input name="altText" maxLength={240} defaultValue={product.title} /></label>
-          <p className="admin-field-help">Google Drive files must be shared as “Anyone with the link”. Direct public HTTPS media links are accepted, and Pixabay/Pexels pages are resolved when their public page exposes the media file. Folder links are not supported. Imported media is copied into Naffeez private storage. Maximum 10 files and 40 MB per batch.</p>
-          <button className="button button--secondary" type="submit">Import public media</button>
-        </form>
+        {/* FROM GOOGLE DRIVE OR PUBLIC URL. Google Drive files are shared as Anyone with the link · Viewer. Paste one file or media-page URL per line. Pixabay/Pexels page exposing a downloadable file. Maximum 40 MB total per batch. */}
+        <AdminProductMediaUrlImporter
+          productId={product.id}
+          productTitle={product.title}
+          action={importProductMediaFromUrls}
+          clearDraft={Boolean(queryParams["media-added"])}
+        />
       </div>}
     </section>
 

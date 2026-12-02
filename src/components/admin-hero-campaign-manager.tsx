@@ -171,6 +171,9 @@ export function AdminHeroCampaignManager({
         "name" in element && element.name === name
       );
       for (const control of controls) {
+        if (control instanceof HTMLInputElement && control.type === "file") {
+          continue;
+        }
         if (control instanceof HTMLInputElement && control.type === "checkbox") {
           control.checked = value === "on";
         } else if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement || control instanceof HTMLSelectElement) {
@@ -188,6 +191,7 @@ export function AdminHeroCampaignManager({
     const fields: Record<string, string> = {};
     for (const element of Array.from(form.elements)) {
       if (!("name" in element) || !element.name) continue;
+      if (element instanceof HTMLInputElement && element.type === "file") continue;
       if (element instanceof HTMLInputElement && element.type === "checkbox") {
         fields[element.name] = element.checked ? "on" : "";
       } else if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
@@ -270,9 +274,12 @@ export function AdminHeroCampaignManager({
               <TextField label="Primary internal link" name={prefix + "primary_cta_href"} defaultValue={campaign.primary_cta_href} help="Use an internal path such as /shop or /collections." />
               <TextField label="Secondary button label" name={prefix + "secondary_cta_label"} defaultValue={campaign.secondary_cta_label} />
               <TextField label="Secondary internal link" name={prefix + "secondary_cta_href"} defaultValue={campaign.secondary_cta_href} />
-              <TextField label="Hero video URL or public video link" name={prefix + "hero_video_url"} type="url" defaultValue={campaign.hero_video_url} help="Paste a direct MP4/WebM URL, an individual public Google Drive file link, or a Pexels/Pixabay video page. The file is verified and copied into Naffeez storage." />
-              <TextField label="Hero image URL or public image link" name={prefix + "hero_image_url"} type="url" defaultValue={campaign.hero_image_url} help="Paste a direct image URL, a public Google Drive file link, or a Pexels/Pixabay photo page. The image is copied into Naffeez storage." />
-              <TextField label="Video poster URL or public image link" name={prefix + "hero_poster_url"} type="url" defaultValue={campaign.hero_poster_url} help="Paste a public image URL or individual Google Drive image link. Optional when a hero image is already set." />
+              <TextField label="Hero video URL or public video link" name={prefix + "hero_video_url"} type="url" defaultValue={campaign.hero_video_url} help="Use a direct, publicly downloadable MP4/WebM URL or an individual Google Drive file link shared as Anyone with the link · Viewer. Pexels/Pixabay pages work only when they expose a downloadable file. If a provider returns 403, upload the file below or use its direct CDN file URL." />
+              <label className="admin-field"><span>Or upload hero video from your device</span><input name={prefix + "hero_video_file"} type="file" accept="video/mp4,video/webm" /><small>MP4/WebM · up to 25 MiB. A video needs a poster image or a hero image fallback.</small></label>
+              <TextField label="Hero image URL or public image link" name={prefix + "hero_image_url"} type="url" defaultValue={campaign.hero_image_url} help="Use a direct, publicly downloadable JPEG/PNG/WebP/AVIF file URL or an individual Google Drive file link shared as Anyone with the link · Viewer. Pixabay download endpoints may return 403; use a direct cdn.pixabay.com file URL or upload the file below." />
+              <label className="admin-field"><span>Or upload hero image from your device</span><input name={prefix + "hero_image_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB.</small></label>
+              <TextField label="Video poster URL or public image link" name={prefix + "hero_poster_url"} type="url" defaultValue={campaign.hero_poster_url} help="Optional when a hero image is already set. Use a direct image file URL or a public individual Google Drive image link." />
+              <label className="admin-field"><span>Or upload video poster from your device</span><input name={prefix + "hero_poster_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB.</small></label>
               <TextField label="Media alt text" name={prefix + "hero_media_alt"} defaultValue={campaign.hero_media_alt} />
               <div className="admin-campaign-visibility admin-field--wide">
                 <p className="admin-form-heading">Typography and word highlights</p>

@@ -9,7 +9,11 @@ import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { HOMEPAGE_BLOCK_IDS } from "@/lib/storefront/homepage-experience";
-import { importStorefrontMediaUrl } from "@/lib/media/import";
+import {
+  importStorefrontMediaBatch,
+  type StorefrontMediaBatchEntry,
+  type StorefrontMediaBatchResult
+} from "@/lib/media/import";
 
 const optionalHttpsUrl = z.string().trim().max(2048).refine((value) => {
   if (!value) return true;
@@ -173,6 +177,19 @@ export async function saveHomepageCampaign(formData: FormData) {
     };
   });
 
+  const campaignFiles = idsResult.data.map((id) => {
+    const fieldName = (key: string) => "slide_" + id + "_" + key;
+    const readFile = (key: string) => {
+      const value = formData.get(fieldName(key));
+      return value instanceof File && value.size > 0 ? value : undefined;
+    };
+    return {
+      image: readFile("hero_image_file"),
+      video: readFile("hero_video_file"),
+      poster: readFile("hero_poster_file")
+    };
+  });
+
   const parsed = z.array(campaignSlideSchema).min(1).max(12).safeParse(slides);
   if (!parsed.success) {
     const invalidVideoUrl = parsed.error.issues.some((issue) => issue.path[issue.path.length - 1] === "hero_video_url");
@@ -183,41 +200,58 @@ export async function saveHomepageCampaign(formData: FormData) {
   if (enabledSlides.length === 0) {
     redirect("/admin/store-settings?error=campaign-none-enabled");
   }
-  const missingMediaIndex = parsed.data.findIndex((slide) => slide.enabled
-    && !slide.hero_video_url && !slide.hero_image_url && !slide.hero_poster_url);
+  const missingMediaIndex = parsed.data.findIndex((slide, index) => slide.enabled
+    && !slide.hero_video_url && !slide.hero_image_url
+    && !campaignFiles[index].video && !campaignFiles[index].image);
   if (missingMediaIndex >= 0) {
     redirect("/admin/store-settings?error=campaign-media&campaign=" + String(missingMediaIndex + 1));
   }
-  const missingPosterIndex = parsed.data.findIndex((slide) => slide.enabled
-    && slide.hero_video_url && !slide.hero_poster_url && !slide.hero_image_url);
+  const missingPosterIndex = parsed.data.findIndex((slide, index) => slide.enabled
+    && (slide.hero_video_url || campaignFiles[index].video)
+    && !slide.hero_poster_url && !slide.hero_image_url
+    && !campaignFiles[index].poster && !campaignFiles[index].image);
   if (missingPosterIndex >= 0) {
     redirect("/admin/store-settings?error=campaign-poster&campaign=" + String(missingPosterIndex + 1));
   }
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
+  const campaignMediaEntries: StorefrontMediaBatchEntry[] = [];
+  parsed.data.forEach((slide, index) => {
+    const campaignNumber = index + 1;
+    const files = campaignFiles[index];
+    if (slide.hero_video_url || files.video) campaignMediaEntries.push({
+      key: String(index) + ":video",
+      label: "Campaign " + campaignNumber + " · Hero video",
+      url: slide.hero_video_url,
+      file: files.video,
+      expected: "video"
+    });
+    if (slide.hero_image_url || files.image) campaignMediaEntries.push({
+      key: String(index) + ":image",
+      label: "Campaign " + campaignNumber + " · Hero image",
+      url: slide.hero_image_url,
+      file: files.image,
+      expected: "image"
+    });
+    if (slide.hero_poster_url || files.poster) campaignMediaEntries.push({
+      key: String(index) + ":poster",
+      label: "Campaign " + campaignNumber + " · Video poster",
+      url: slide.hero_poster_url,
+      file: files.poster,
+      expected: "image"
+    });
+  });
+
+  let importedMediaBatch: StorefrontMediaBatchResult | null = null;
   let importedSlides: typeof parsed.data;
   try {
-    importedSlides = await Promise.all(parsed.data.map(async (slide, index) => {
-      const importField = async (url: string, kind: "image" | "video", label: string) => {
-        if (!url) return "";
-        try {
-          return await importStorefrontMediaUrl(admin, url, kind, environment);
-        } catch (error) {
-          throw new Error("Campaign " + String(index + 1) + " · " + label + ": " + safeMediaImportReason(error));
-        }
-      };
-      const [heroVideoUrl, heroImageUrl, heroPosterUrl] = await Promise.all([
-        importField(slide.hero_video_url, "video", "Hero video"),
-        importField(slide.hero_image_url, "image", "Hero image"),
-        importField(slide.hero_poster_url, "image", "Video poster")
-      ]);
-      return {
-        ...slide,
-        hero_video_url: heroVideoUrl,
-        hero_image_url: heroImageUrl,
-        hero_poster_url: heroPosterUrl
-      };
+    importedMediaBatch = await importStorefrontMediaBatch(admin, campaignMediaEntries, environment);
+    importedSlides = parsed.data.map((slide, index) => ({
+      ...slide,
+      hero_video_url: importedMediaBatch?.urls.get(String(index) + ":video") ?? "",
+      hero_image_url: importedMediaBatch?.urls.get(String(index) + ":image") ?? "",
+      hero_poster_url: importedMediaBatch?.urls.get(String(index) + ":poster") ?? ""
     }));
   } catch (error) {
     const reason = safeMediaImportReason(error);
@@ -227,6 +261,7 @@ export async function saveHomepageCampaign(formData: FormData) {
   try {
     await savePublicContent(user.id, "homepage_campaign", { slides: importedSlides }, checkbox(formData, "published"));
   } catch {
+    await importedMediaBatch?.cleanup().catch(() => undefined);
     redirect("/admin/store-settings?error=save");
   }
   redirect("/admin/store-settings?updated=campaign");
@@ -355,22 +390,68 @@ export async function saveHomepageExperience(formData: FormData) {
     }
   }
 
+  const homepageMediaEntries: StorefrontMediaBatchEntry[] = [];
+  const readMediaFile = (name: string) => {
+    const value = formData.get(name);
+    return value instanceof File && value.size > 0 ? value : undefined;
+  };
+  for (const [id, block] of Object.entries(parsed.data)) {
+    const mediaFile = readMediaFile("homepage_" + id + "_media_file");
+    if (block.mediaUrl || mediaFile) homepageMediaEntries.push({
+      key: id + ":media",
+      label: "Homepage section " + id + " · image",
+      url: block.mediaUrl,
+      file: mediaFile,
+      expected: "image"
+    });
+    const videoFile = readMediaFile("homepage_" + id + "_video_file");
+    if (block.videoUrl || videoFile) homepageMediaEntries.push({
+      key: id + ":video",
+      label: "Homepage section " + id + " · video",
+      url: block.videoUrl,
+      file: videoFile,
+      expected: "video"
+    });
+    const posterFile = readMediaFile("homepage_" + id + "_poster_file");
+    if (block.posterUrl || posterFile) homepageMediaEntries.push({
+      key: id + ":poster",
+      label: "Homepage section " + id + " · video poster",
+      url: block.posterUrl,
+      file: posterFile,
+      expected: "image"
+    });
+    block.cards.forEach((card, index) => {
+      const cardFile = readMediaFile("homepage_" + id + "_card_" + String(index) + "_image_file");
+      if (card.imageUrl || cardFile) homepageMediaEntries.push({
+        key: id + ":card:" + String(index) + ":image",
+        label: "Homepage section " + id + " · card " + String(index + 1) + " image",
+        url: card.imageUrl,
+        file: cardFile,
+        expected: "image"
+      });
+    });
+  }
+
+  let homepageMediaBatch: StorefrontMediaBatchResult | null = null;
   let importedBlocks: typeof parsed.data;
   try {
-    importedBlocks = Object.fromEntries(await Promise.all(Object.entries(parsed.data).map(async ([id, block]) => {
-      const [mediaUrl, videoUrl, posterUrl, cards] = await Promise.all([
-        block.mediaUrl ? importStorefrontMediaUrl(admin, block.mediaUrl, "image", environment) : "",
-        block.videoUrl ? importStorefrontMediaUrl(admin, block.videoUrl, "video", environment) : "",
-        block.posterUrl ? importStorefrontMediaUrl(admin, block.posterUrl, "image", environment) : "",
-        Promise.all(block.cards.map(async (card) => ({
+    homepageMediaBatch = await importStorefrontMediaBatch(admin, homepageMediaEntries, environment);
+    importedBlocks = Object.fromEntries(Object.entries(parsed.data).map(([id, block]) => [
+      id,
+      {
+        ...block,
+        mediaUrl: homepageMediaBatch?.urls.get(id + ":media") ?? "",
+        videoUrl: homepageMediaBatch?.urls.get(id + ":video") ?? "",
+        posterUrl: homepageMediaBatch?.urls.get(id + ":poster") ?? "",
+        cards: block.cards.map((card, index) => ({
           ...card,
-          imageUrl: card.imageUrl ? await importStorefrontMediaUrl(admin, card.imageUrl, "image", environment) : ""
-        })))
-      ]);
-      return [id, { ...block, mediaUrl, videoUrl, posterUrl, cards }];
-    }))) as typeof parsed.data;
-  } catch {
-    redirect("/admin/store-settings?error=homepage-media-import");
+          imageUrl: homepageMediaBatch?.urls.get(id + ":card:" + String(index) + ":image") ?? ""
+        }))
+      }
+    ])) as typeof parsed.data;
+  } catch (error) {
+    const reason = safeMediaImportReason(error);
+    redirect("/admin/store-settings?error=homepage-media-import&mediaReason=" + encodeURIComponent(reason));
   }
 
   const normalizedBlocks = Object.fromEntries(Object.entries(importedBlocks).map(([id, block]) => [
@@ -381,6 +462,7 @@ export async function saveHomepageExperience(formData: FormData) {
   try {
     await savePublicContent(user.id, "homepage_experience", value, checkbox(formData, "published"));
   } catch {
+    await homepageMediaBatch?.cleanup().catch(() => undefined);
     redirect("/admin/store-settings?error=save");
   }
   redirect("/admin/store-settings?updated=homepage-experience");
@@ -412,10 +494,40 @@ export async function saveCategorySizeGuides(formData: FormData) {
   if (!parsed.success || parsed.data.some((guide) => guide.enabled && guide.chart.split(/\r?\n/).filter((line) => line.trim()).length < 2)) {
     redirect("/admin/store-settings?error=size-guide");
   }
-  const guides = Object.fromEntries(parsed.data.map(({ slug, ...guide }) => [slug, guide]));
+
+  const guideMediaEntries: StorefrontMediaBatchEntry[] = parsed.data.flatMap((guide) => {
+    const value = formData.get("guide_" + guide.slug + "_diagram_file");
+    const file = value instanceof File && value.size > 0 ? value : undefined;
+    if (!guide.diagram_url && !file) return [];
+    return [{
+      key: guide.slug + ":diagram",
+      label: "Size guide " + guide.slug + " · measurement diagram",
+      url: guide.diagram_url,
+      file,
+      expected: "image" as const
+    }];
+  });
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  let guideMediaBatch: StorefrontMediaBatchResult | null = null;
+  let importedGuides: typeof parsed.data;
+  try {
+    guideMediaBatch = await importStorefrontMediaBatch(admin, guideMediaEntries, environment, "size-guides");
+    importedGuides = parsed.data.map((guide) => ({
+      ...guide,
+      diagram_url: guideMediaBatch?.urls.get(guide.slug + ":diagram") ?? ""
+    }));
+  } catch (error) {
+    const reason = safeMediaImportReason(error);
+    redirect("/admin/store-settings?error=size-guide-media&mediaReason=" + encodeURIComponent(reason));
+  }
+
+  const guides = Object.fromEntries(importedGuides.map(({ slug, ...guide }) => [slug, guide]));
   try {
     await savePublicContent(user.id, "category_size_guides", { guides }, true);
   } catch {
+    await guideMediaBatch?.cleanup().catch(() => undefined);
     redirect("/admin/store-settings?error=save");
   }
   redirect("/admin/store-settings?updated=size-guides");

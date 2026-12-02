@@ -40,6 +40,11 @@ function field(data: FormData, name: string) {
   return String(data.get(name) ?? "").trim();
 }
 
+function safeMediaError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : "The media file could not be imported.";
+  return raw.replaceAll("\n", " ").replaceAll("\r", " ").trim().slice(0, 220);
+}
+
 function revalidateCatalog() {
   revalidatePath("/admin/products");
   revalidatePath("/admin/inventory");
@@ -494,14 +499,19 @@ export async function importProductMediaFromUrls(formData: FormData) {
   try {
     images = [];
     let totalBytes = 0;
-    for (const url of urls) {
-      const media = await importPublicMediaUrl(url);
-      totalBytes += media.bytes.length;
-      if (totalBytes > MEDIA_BATCH_LIMIT_BYTES) throw new Error("The total media batch must not exceed 40 MB.");
-      images.push(media);
+    for (const [index, url] of urls.entries()) {
+      try {
+        const media = await importPublicMediaUrl(url);
+        totalBytes += media.bytes.length;
+        if (totalBytes > MEDIA_BATCH_LIMIT_BYTES) throw new Error("The total media batch must not exceed 40 MB.");
+        images.push(media);
+      } catch (error) {
+        throw new Error("URL " + String(index + 1) + ": " + safeMediaError(error));
+      }
     }
-  } catch {
-    redirect("/admin/products/" + productId + "?error=media-import");
+  } catch (error) {
+    const reason = safeMediaError(error);
+    redirect("/admin/products/" + productId + "?error=media-import&mediaReason=" + encodeURIComponent(reason));
   }
 
   const result = await persistProductMediaBatch({
