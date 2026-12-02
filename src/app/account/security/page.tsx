@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { hashAccountIdentifier } from "@/lib/auth/security";
 import { signOutOtherSessions } from "./actions";
 
 export const metadata = { title: "Security and sessions" };
@@ -27,12 +28,18 @@ export default async function AccountSecurityPage({ searchParams }: PageProps) {
   if (error || !userData.user) redirect("/account/login");
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const { data: sessions, error: sessionsError } = await admin.from("auth_login_sessions")
+  const accountKeyHash = hashAccountIdentifier(userData.user.email || "");
+  const [{ data: sessions, error: sessionsError }, { data: loginEvents, error: eventsError }] = await Promise.all([
+    admin.from("auth_login_sessions")
     .select("session_id,user_agent,authentication_level,status,created_at,last_seen_at,expires_at,ended_at,end_reason")
     .eq("deployment_environment", environment)
     .eq("user_id", userData.user.id)
     .order("last_seen_at", { ascending: false })
-    .limit(25);
+    .limit(25),
+    admin.from("auth_login_events").select("outcome,failure_reason,user_agent,created_at")
+      .eq("deployment_environment", environment).eq("account_key_hash", accountKeyHash)
+      .order("created_at", { ascending: false }).limit(25)
+  ]);
   const currentId = currentSession.session?.id;
   const otherActive = (sessions || []).some((item) => item.status === "active" && item.session_id !== currentId);
 
@@ -43,6 +50,17 @@ export default async function AccountSecurityPage({ searchParams }: PageProps) {
     </div>
     {messages.revoked && <p className="auth-message auth-message--success" role="status">Other active sessions have been signed out.</p>}
     {messages.error && <p className="auth-message auth-message--error" role="alert">We could not sign out other sessions. Please retry.</p>}
+    <section className="account-panel">
+      <p className="eyebrow">SIGN-IN HISTORY</p><h2>Recent login attempts</h2>
+      <p className="account-muted">Successful sign-ins and failed password attempts are recorded without storing passwords or raw IP addresses.</p>
+      {eventsError && <p className="auth-message auth-message--error">Login history could not be loaded.</p>}
+      {(loginEvents || []).length ? <div className="account-session-list">{(loginEvents || []).map((item, index) => <article className="account-session-card" key={item.created_at + "-" + index}>
+        <strong>{item.outcome.replaceAll("_", " ")}</strong>
+        <small>{new Date(item.created_at).toLocaleString("en-PK")}</small>
+        {item.failure_reason && <small>{item.failure_reason.replaceAll("_", " ")}</small>}
+        {item.user_agent && <small>{labelDevice(item.user_agent)}</small>}
+      </article>)}</div> : <p className="account-muted">No sign-in attempts are recorded for this email yet.</p>}
+    </section>
     <section className="account-panel">
       <p className="eyebrow">ACTIVE SESSIONS</p><h2>Where you are signed in</h2>
       <p className="account-muted">Session history is recorded when you sign in through the Naffeez website. It may not show sessions created through third-party integrations or direct Supabase Auth clients.</p>
