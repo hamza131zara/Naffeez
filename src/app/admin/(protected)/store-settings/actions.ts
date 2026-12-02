@@ -391,30 +391,42 @@ export async function saveHomepageExperience(formData: FormData) {
   }
 
   const homepageMediaEntries: StorefrontMediaBatchEntry[] = [];
+  const readMediaFile = (name: string) => {
+    const value = formData.get(name);
+    return value instanceof File && value.size > 0 ? value : undefined;
+  };
   for (const [id, block] of Object.entries(parsed.data)) {
-    if (block.mediaUrl) homepageMediaEntries.push({
+    const mediaFile = readMediaFile("homepage_" + id + "_media_file");
+    if (block.mediaUrl || mediaFile) homepageMediaEntries.push({
       key: id + ":media",
       label: "Homepage section " + id + " · image",
       url: block.mediaUrl,
+      file: mediaFile,
       expected: "image"
     });
-    if (block.videoUrl) homepageMediaEntries.push({
+    const videoFile = readMediaFile("homepage_" + id + "_video_file");
+    if (block.videoUrl || videoFile) homepageMediaEntries.push({
       key: id + ":video",
       label: "Homepage section " + id + " · video",
       url: block.videoUrl,
+      file: videoFile,
       expected: "video"
     });
-    if (block.posterUrl) homepageMediaEntries.push({
+    const posterFile = readMediaFile("homepage_" + id + "_poster_file");
+    if (block.posterUrl || posterFile) homepageMediaEntries.push({
       key: id + ":poster",
       label: "Homepage section " + id + " · video poster",
       url: block.posterUrl,
+      file: posterFile,
       expected: "image"
     });
     block.cards.forEach((card, index) => {
-      if (card.imageUrl) homepageMediaEntries.push({
+      const cardFile = readMediaFile("homepage_" + id + "_card_" + String(index) + "_image_file");
+      if (card.imageUrl || cardFile) homepageMediaEntries.push({
         key: id + ":card:" + String(index) + ":image",
         label: "Homepage section " + id + " · card " + String(index + 1) + " image",
         url: card.imageUrl,
+        file: cardFile,
         expected: "image"
       });
     });
