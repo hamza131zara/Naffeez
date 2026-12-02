@@ -352,7 +352,10 @@ export async function createProductVariant(formData: FormData) {
     priceOverride: field(formData, "priceOverride"),
     initialStock: field(formData, "initialStock") || "0"
   });
-  if (!parsed.success) redirect("/admin/products?error=variant");
+  if (!isSingleVariantSizeLabel(field(formData, "sizeLabel"))) {
+    redirect("/admin/products/" + field(formData, "productId") + "?error=variant-size");
+  }
+  if (!parsed.success) redirect("/admin/products/" + field(formData, "productId") + "?error=variant");
   if (parsed.data.initialStock > 0) await requireAdminPermission("inventory.manage");
   let priceOverrideMinor: number | null = null;
   if (parsed.data.priceOverride) {
@@ -429,6 +432,9 @@ export async function updateProductVariant(formData: FormData) {
     colorCode: field(formData, "colorCode"),
     priceOverride: field(formData, "priceOverride")
   });
+  if (!isSingleVariantSizeLabel(field(formData, "sizeLabel"))) {
+    redirect("/admin/products/" + productId + "?error=variant-size");
+  }
   if (!parsed.success) redirect("/admin/products/" + productId + "?error=variant");
   let priceOverrideMinor: number | null = null;
   if (parsed.data.priceOverride) {
