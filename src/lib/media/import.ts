@@ -544,9 +544,29 @@ export function isManagedStorefrontMediaUrl(rawUrl: string): boolean {
 export type StorefrontMediaBatchEntry = {
   key: string;
   label: string;
-  url: string;
+  /** Direct HTTPS, Google Drive or supported provider URL. */
+  url?: string;
+  /** A file selected in the admin form; its signature is verified server-side. */
+  file?: File;
   expected: MediaKind;
 };
+
+async function importUploadedMediaFile(file: File, expected: MediaKind): Promise<ImportedMedia> {
+  const maxBytes = expected === "video" ? VIDEO_LIMIT_BYTES : IMAGE_LIMIT_BYTES;
+  if (file.size < 1) throw new Error("Choose a non-empty media file.");
+  if (file.size > maxBytes) {
+    throw new Error(expected === "video"
+      ? "The selected video exceeds the 25 MiB limit."
+      : "The selected image exceeds the 8 MiB limit.");
+  }
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const detected = detectMediaFile(bytes);
+  if (!detected) throw new Error("The selected file is not a supported JPEG, PNG, WebP, AVIF, MP4 or WebM file.");
+  if (detected.mediaType !== expected) {
+    throw new Error("The selected file type does not match the " + expected + " field.");
+  }
+  return { bytes, ...detected, sourceProvider: "upload" };
+}
 
 export type StorefrontMediaBatchResult = {
   urls: Map<string, string>;
@@ -571,11 +591,15 @@ export async function importStorefrontMediaBatch(
   }
 
   const prepared = await Promise.all(entries.map(async (entry) => {
-    const trimmed = entry.url.trim();
-    if (!trimmed || isManagedStorefrontMediaUrl(trimmed)) {
-      return { entry, existingUrl: trimmed, media: null };
-    }
+    const trimmed = (entry.url ?? "").trim();
     try {
+      if (entry.file && entry.file.size > 0) {
+        if (trimmed) throw new Error("Choose either a device upload or a public URL for this media field, not both.");
+        return { entry, existingUrl: "", media: await importUploadedMediaFile(entry.file, entry.expected) };
+      }
+      if (!trimmed || isManagedStorefrontMediaUrl(trimmed)) {
+        return { entry, existingUrl: trimmed, media: null };
+      }
       return { entry, existingUrl: "", media: await importPublicMediaUrl(trimmed, entry.expected) };
     } catch (error) {
       const reason = error instanceof Error ? error.message : "The media file could not be imported.";
