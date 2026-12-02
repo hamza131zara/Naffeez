@@ -4,6 +4,7 @@ import { StoreFooter } from "@/components/store-footer";
 import { NoticeRegion } from "@/components/notice-region";
 import { SupportChatWidget } from "@/components/support-chat-widget";
 import "./globals.css";
+import "./auth-security.css";
 import { getPublishedStorefrontContent } from "@/lib/storefront/content";
 
 export const metadata: Metadata = {
