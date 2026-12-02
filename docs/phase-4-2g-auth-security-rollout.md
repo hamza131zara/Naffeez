@@ -2,7 +2,7 @@
 
 ## Current scope
 
-This phase is Staging-first. The migration `20261202133000_auth_security_sessions_recovery.sql` has been applied to the shared Naffeez Supabase project.
+This phase is Staging-first. The migration `20261202135647_auth_security_sessions_recovery.sql` has been applied to the shared Naffeez Supabase project.
 
 - `staging.login_protection_enabled = true`
 - `production.login_protection_enabled = false`
