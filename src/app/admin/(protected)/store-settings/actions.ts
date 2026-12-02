@@ -177,6 +177,19 @@ export async function saveHomepageCampaign(formData: FormData) {
     };
   });
 
+  const campaignFiles = idsResult.data.map((id) => {
+    const fieldName = (key: string) => "slide_" + id + "_" + key;
+    const readFile = (key: string) => {
+      const value = formData.get(fieldName(key));
+      return value instanceof File && value.size > 0 ? value : undefined;
+    };
+    return {
+      image: readFile("hero_image_file"),
+      video: readFile("hero_video_file"),
+      poster: readFile("hero_poster_file")
+    };
+  });
+
   const parsed = z.array(campaignSlideSchema).min(1).max(12).safeParse(slides);
   if (!parsed.success) {
     const invalidVideoUrl = parsed.error.issues.some((issue) => issue.path[issue.path.length - 1] === "hero_video_url");
@@ -187,13 +200,16 @@ export async function saveHomepageCampaign(formData: FormData) {
   if (enabledSlides.length === 0) {
     redirect("/admin/store-settings?error=campaign-none-enabled");
   }
-  const missingMediaIndex = parsed.data.findIndex((slide) => slide.enabled
-    && !slide.hero_video_url && !slide.hero_image_url && !slide.hero_poster_url);
+  const missingMediaIndex = parsed.data.findIndex((slide, index) => slide.enabled
+    && !slide.hero_video_url && !slide.hero_image_url && !slide.hero_poster_url
+    && !campaignFiles[index].video && !campaignFiles[index].image && !campaignFiles[index].poster);
   if (missingMediaIndex >= 0) {
     redirect("/admin/store-settings?error=campaign-media&campaign=" + String(missingMediaIndex + 1));
   }
-  const missingPosterIndex = parsed.data.findIndex((slide) => slide.enabled
-    && slide.hero_video_url && !slide.hero_poster_url && !slide.hero_image_url);
+  const missingPosterIndex = parsed.data.findIndex((slide, index) => slide.enabled
+    && (slide.hero_video_url || campaignFiles[index].video)
+    && !slide.hero_poster_url && !slide.hero_image_url
+    && !campaignFiles[index].poster && !campaignFiles[index].image);
   if (missingPosterIndex >= 0) {
     redirect("/admin/store-settings?error=campaign-poster&campaign=" + String(missingPosterIndex + 1));
   }
@@ -203,22 +219,26 @@ export async function saveHomepageCampaign(formData: FormData) {
   const campaignMediaEntries: StorefrontMediaBatchEntry[] = [];
   parsed.data.forEach((slide, index) => {
     const campaignNumber = index + 1;
-    if (slide.hero_video_url) campaignMediaEntries.push({
+    const files = campaignFiles[index];
+    if (slide.hero_video_url || files.video) campaignMediaEntries.push({
       key: String(index) + ":video",
       label: "Campaign " + campaignNumber + " · Hero video",
       url: slide.hero_video_url,
+      file: files.video,
       expected: "video"
     });
-    if (slide.hero_image_url) campaignMediaEntries.push({
+    if (slide.hero_image_url || files.image) campaignMediaEntries.push({
       key: String(index) + ":image",
       label: "Campaign " + campaignNumber + " · Hero image",
       url: slide.hero_image_url,
+      file: files.image,
       expected: "image"
     });
-    if (slide.hero_poster_url) campaignMediaEntries.push({
+    if (slide.hero_poster_url || files.poster) campaignMediaEntries.push({
       key: String(index) + ":poster",
       label: "Campaign " + campaignNumber + " · Video poster",
       url: slide.hero_poster_url,
+      file: files.poster,
       expected: "image"
     });
   });
