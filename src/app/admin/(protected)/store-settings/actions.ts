@@ -499,7 +499,13 @@ export async function saveCategorySizeGuides(formData: FormData) {
     is_sample: z.boolean()
   })).max(100);
   const parsed = schema.safeParse(rows);
-  if (!parsed.success || parsed.data.some((guide) => guide.enabled && guide.chart.split(/\r?\n/).filter((line) => line.trim()).length < 2)) {
+  const hasCompleteChart = (chart: string) => {
+    const rows = chart.split(/\r?\n/).map((line) => line.split("|").map((cell) => cell.trim())).filter((row) => row.some(Boolean));
+    if (rows.length < 2 || rows[0].length < 2) return false;
+    const columnCount = rows[0].length;
+    return rows.slice(1).every((row) => row.length === columnCount && row.every((cell) => cell.length > 0));
+  };
+  if (!parsed.success || parsed.data.some((guide) => guide.enabled && !hasCompleteChart(guide.chart))) {
     redirect("/admin/store-settings?error=size-guide");
   }
 
