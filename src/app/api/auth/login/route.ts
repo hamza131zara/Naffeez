@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
         p_user_id: signInData.user.id,
         p_user_agent: context.userAgent
       });
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
       return NextResponse.json({ error: "This account does not have an active Naffeez staff login." }, { status: 403 });
     }
     role = membership.role;
@@ -161,7 +161,7 @@ export async function POST(request: NextRequest) {
   const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
   const sessionId = getAuthSessionId(signInData.session.access_token);
   if (!sessionId) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return NextResponse.json({ error: "A secure session could not be created. Please try again." }, { status: 503 });
   }
   const { error: recordError } = await admin.rpc("auth_record_login_event", {
