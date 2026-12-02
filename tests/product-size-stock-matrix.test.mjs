@@ -14,7 +14,7 @@ const dbTypes = read("src/lib/supabase/database.types.ts");
 test("the admin matrix offers S, M, L and XL with independent enable and quantity controls", () => {
   assert.match(matrix, /STANDARD_SIZES = \["S", "M", "L", "XL"\]/);
   assert.match(matrix, /checked=\{row\.enabled\}/);
-  assert.match(matrix, /quantity: row\.quantity/);
+  assert.match(matrix, /quantity: Number\\(row\\.quantity\\)/);
   assert.match(matrix, /name="sizes_json"/);
   assert.match(matrix, /Add another size/);
   assert.match(matrix, /One Size/);
