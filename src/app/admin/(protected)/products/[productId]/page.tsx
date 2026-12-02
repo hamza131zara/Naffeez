@@ -16,7 +16,8 @@ import {
   updateProductVariant,
   uploadProductMedia,
   importProductMediaFromUrls,
-  updateProductHomepagePlacements
+  updateProductHomepagePlacements,
+  setProductMediaCardOrder
 } from "../actions";
 
 export const metadata = { title: "Edit Product" };
@@ -25,7 +26,7 @@ type RouteParams = Promise<{ productId: string }>;
 
 export default async function AdminProductDetailPage({ params, searchParams }: {
   params: RouteParams;
-  searchParams: Promise<{ error?: string; mediaReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "media-added"?: string }>;
+  searchParams: Promise<{ error?: string; mediaReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "media-added"?: string; "media-order-updated"?: string }>;
 }) {
   const { productId } = await params;
   const { role } = await requireAdminPermission("products.view");
@@ -47,7 +48,8 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
   ]);
   if (!product) notFound();
 
-  const media = await Promise.all((product.product_media || []).map(async (item) => {
+  const orderedProductMedia = (product.product_media || []).slice().sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  const media = await Promise.all(orderedProductMedia.map(async (item) => {
     let signedUrl: string | null = null;
     let posterSignedUrl: string | null = null;
     try {
@@ -91,9 +93,11 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         : queryParams.error === "media-save" ? "The files were validated but could not be saved to Naffeez storage. Please retry or contact the administrator."
         : queryParams.error === "media-links" ? "Add between 1 and 10 public media URLs, one per line."
         : queryParams.error === "media" ? "Select between 1 and 10 supported image or video files."
+        : queryParams.error === "media-hover-needs-two" ? "Upload at least two product images before selecting a hover image."
+        : queryParams.error === "media-order" ? "The card image order could not be updated. Please retry."
         : "The last operation could not be completed (" + queryParams.error + ")."}
     </p>}
-    {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["media-added"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
+    {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["media-added"] || queryParams["media-order-updated"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
     <nav className="admin-product-workflow-nav" aria-label="Product management steps">
       <a href="#product-details"><span>01</span> Product details</a>
       <a href="#product-variants"><span>02</span> Sizes & stock</a>
@@ -217,17 +221,40 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
 
     <section className="admin-settings-panel" id="product-gallery">
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT GALLERY</p><h2>Product images and videos</h2>
-        <p>Images and MP4/WebM videos are stored in the private product-media bucket and served through signed URLs. You can upload files or import public Google Drive, Pixabay, Pexels and direct media URLs.</p></div></div>
+        <p>Images and MP4/WebM videos are stored in the private product-media bucket and served through signed URLs. You can upload files or import public Google Drive, Pixabay, Pexels and direct media URLs. For product cards, choose which image is the main image and which is shown on hover.</p></div></div>
+      <p className="form-note">Card image order: the main image appears first; the hover image crossfades on pointer hover. Other images remain in the product detail gallery.</p>
       {media.length ? <div className="admin-media-grid">
-        {media.map((item) => <article key={item.id} className="admin-media-card">
-          {item.signedUrl ? (item.mediaType === "video" ? <video controls playsInline preload="metadata" poster={item.posterSignedUrl || undefined} className="admin-media-preview"><source src={item.signedUrl} type={item.storage_path.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"} /></video> : <Image src={item.signedUrl} alt={item.alt_text || product.title} width={720} height={900} unoptimized />) : <div className="admin-media-placeholder">Media unavailable</div>}
-          <div><strong>{item.alt_text || product.title}</strong><small>{item.mediaType} · {item.source_provider} · order {item.sort_order}</small></div>
-          {canManage && <form action={deleteProductMedia}>
-            <input type="hidden" name="productId" value={product.id} />
-            <input type="hidden" name="mediaId" value={item.id} />
-            <button className="text-action text-action--danger" type="submit">Remove media</button>
-          </form>}
-        </article>)}
+        {media.map((item) => {
+          const cardImages = media.filter((entry) => entry.mediaType === "image" && entry.media_role !== "zoom");
+          const cardImageIndex = item.mediaType === "image" && item.media_role !== "zoom" ? cardImages.findIndex((entry) => entry.id === item.id) : -1;
+          return <article key={item.id} className="admin-media-card">
+            {item.signedUrl ? (item.mediaType === "video" ? <video controls playsInline preload="metadata" poster={item.posterSignedUrl || undefined} className="admin-media-preview"><source src={item.signedUrl} type={item.storage_path.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"} /></video> : <Image src={item.signedUrl} alt={item.alt_text || product.title} width={720} height={900} unoptimized />) : <div className="admin-media-placeholder">Media unavailable</div>}
+            <div><strong>{item.alt_text || product.title}</strong><small>{item.mediaType} · {item.source_provider} · order {item.sort_order}</small>
+              {cardImageIndex === 0 && <span className="admin-status-pill is-published">Card main image</span>}
+              {cardImageIndex === 1 && <span className="admin-status-pill is-published">Card hover image</span>}
+              {cardImageIndex > 1 && <span className="admin-status-pill">Detail gallery image</span>}
+            </div>
+            {canManage && cardImageIndex >= 0 && <div className="admin-media-card__card-order">
+              <form action={setProductMediaCardOrder}>
+                <input type="hidden" name="productId" value={product.id} />
+                <input type="hidden" name="mediaId" value={item.id} />
+                <input type="hidden" name="role" value="main" />
+                <button className="text-action" type="submit" disabled={cardImageIndex === 0}>Set as main</button>
+              </form>
+              <form action={setProductMediaCardOrder}>
+                <input type="hidden" name="productId" value={product.id} />
+                <input type="hidden" name="mediaId" value={item.id} />
+                <input type="hidden" name="role" value="hover" />
+                <button className="text-action" type="submit" disabled={cardImageIndex === 1 || cardImages.length < 2}>Set as hover</button>
+              </form>
+            </div>}
+            {canManage && <form action={deleteProductMedia}>
+              <input type="hidden" name="productId" value={product.id} />
+              <input type="hidden" name="mediaId" value={item.id} />
+              <button className="text-action text-action--danger" type="submit">Remove media</button>
+            </form>}
+          </article>;
+        })}
       </div> : <div className="empty-state"><p>No gallery images uploaded yet.</p></div>}
       {canManage && <div className="admin-media-upload-grid">
         <form action={uploadProductMedia} className="admin-media-upload-card" encType="multipart/form-data">
