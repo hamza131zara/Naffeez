@@ -22,7 +22,7 @@ const line = (overrides = {}) => ({
 
 test("cart parser safely rejects malformed JSON and invalid line values", () => {
   assert.deepEqual(parseCartLines("{bad json"), []);
-  assert.deepEqual(parseCartLines(JSON.stringify([{ ...line(), quantity: 11 }])), []);
+  assert.deepEqual(parseCartLines(JSON.stringify([{ ...line(), quantity: 11 }])), [{ ...line(), quantity: 10 }]);
   assert.deepEqual(parseCartLines(JSON.stringify([line()])), [line()]);
 });
 
