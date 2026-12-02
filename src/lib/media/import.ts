@@ -615,9 +615,10 @@ export async function importStorefrontMediaBatch(
   const urls = new Map<string, string>();
   const cleanup = async () => {
     if (!uploadedPaths.length) return;
-    const paths = uploadedPaths.splice(0, uploadedPaths.length);
+    const paths = [...uploadedPaths];
     const { error } = await admin.storage.from("storefront-media").remove(paths);
     if (error) throw new Error("Some temporary media files could not be removed after a failed save.");
+    uploadedPaths.length = 0;
   };
 
   try {
