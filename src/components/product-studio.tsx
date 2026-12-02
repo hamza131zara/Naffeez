@@ -18,7 +18,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
 }) {
   const isStagingSample = product.slug.startsWith("sample-");
   const activeVariants = product.variants.filter((variant) => variant.isActive);
-  const purchasableVariants = activeVariants.filter((variant) => Boolean(variant.sizeLabel) && isSingleVariantSizeLabel(variant.sizeLabel));
+  const purchasableVariants = activeVariants.filter((variant) => Boolean(variant.sizeLabel) && isSingleVariantSizeLabel(variant.sizeLabel ?? ""));
   const sizeOptionsNeedCorrection = activeVariants.length > 0 && purchasableVariants.length === 0;
   const colors = [...new Set(purchasableVariants.map((variant) => variant.colorName).filter((value): value is string => Boolean(value)))];
   const [color, setColor] = useState(colors[0] ?? "");
