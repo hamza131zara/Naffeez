@@ -6,6 +6,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { AdminProductMediaUrlImporter } from "@/components/admin-product-media-url-importer";
+import { AdminProductSizeMatrix } from "@/components/admin-product-size-matrix";
 import { normalizeHomepageBlocks } from "@/lib/storefront/homepage-experience";
 import {
   createProductVariant,
@@ -26,7 +27,7 @@ type RouteParams = Promise<{ productId: string }>;
 
 export default async function AdminProductDetailPage({ params, searchParams }: {
   params: RouteParams;
-  searchParams: Promise<{ error?: string; mediaReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "media-added"?: string; "media-order-updated"?: string }>;
+  searchParams: Promise<{ error?: string; mediaReason?: string; matrixReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "size-matrix-created"?: string; "media-added"?: string; "media-order-updated"?: string }>;
 }) {
   const { productId } = await params;
   const { role } = await requireAdminPermission("products.view");
@@ -70,6 +71,21 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     return { ...item, signedUrl, posterSignedUrl, mediaType: item.media_type === "video" ? "video" : "image" };
   }));
   const variants = product.product_variants || [];
+  const sizeMatrixSources = variants.flatMap((variant) => {
+    const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
+    const label = variant.size_label || "";
+    const hasCombinedSizeLabel = label.includes(",") || label.includes(";") || label.includes("\\n") || label.includes("\\r");
+    if (!hasCombinedSizeLabel || !stock || stock.quantity_reserved !== 0) return [];
+    return [{
+      id: variant.id,
+      sizeLabel: label,
+      colorName: variant.color_name,
+      colorCode: variant.color_code,
+      quantityOnHand: stock.quantity_on_hand,
+      quantityReserved: stock.quantity_reserved,
+      availableQuantity: stock.quantity_on_hand - stock.quantity_reserved
+    }];
+  });
   const homepageBlocks = normalizeHomepageBlocks(homepageContent?.value_json);
   const productTitles = new Map((placementProducts || []).map((item) => [item.slug, item.title]));
   const selectedPiecesPosition = homepageBlocks.selectedPieces.productSlugs.findIndex((slug) => slug === product.slug);
@@ -89,6 +105,8 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
 
     {queryParams.error && <p className="auth-message auth-message--error" role="alert">
       {queryParams.error === "variant-size" ? "Enter one size per variant (for example M). To offer S, M, L and XL, create four separate variants and assign stock to each."
+        : queryParams.error === "size-matrix-duplicate" ? "The same size was selected more than once. Choose each size only once."
+        : queryParams.error === "size-matrix" ? "The size and stock matrix could not be saved. " + (queryParams.matrixReason || "Check the colour, sizes, quantities and stock source, then try again.")
         : queryParams.error === "media-import" ? <><span>One or more media links could not be imported.</span><br /><strong>Import details:</strong> {queryParams.mediaReason || "Check the public file URL, sharing permissions, supported media type and size."}</>
         : queryParams.error === "media-size" ? "Media size limit exceeded: images up to 8 MiB, videos up to 25 MiB, and up to 40 MiB total per batch."
         : queryParams.error === "media-type" ? "Unsupported media. Use JPEG, PNG, WebP, AVIF, MP4 or WebM files."
@@ -99,7 +117,8 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         : queryParams.error === "media-order" ? "The card image order could not be updated. Please retry."
         : "The last operation could not be completed (" + queryParams.error + ")."}
     </p>}
-    {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["media-added"] || queryParams["media-order-updated"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
+    {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["size-matrix-created"] || queryParams["media-added"] || queryParams["media-order-updated"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
+    {queryParams["size-matrix-created"] && <p className="auth-message auth-message--success" role="status">Size variants and stock quantities saved. The storefront will show each size's current availability.</p>}
     <nav className="admin-product-workflow-nav" aria-label="Product management steps">
       <a href="#product-details"><span>01</span> Product details</a>
       <a href="#product-variants"><span>02</span> Sizes & stock</a>
@@ -208,17 +227,12 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         })}
       </div> : <div className="empty-state"><p>No variants have been created for this product yet.</p></div>}
 
-      {canManage && <form action={createProductVariant} className="admin-form-grid admin-add-variant">
-        <input type="hidden" name="productId" value={product.id} />
-        <h3 className="admin-form-heading">Add a variant</h3>
-        <label className="admin-field"><span>SKU</span><input name="sku" maxLength={80} /></label>
-        <label className="admin-field"><span>Size</span><input name="sizeLabel" maxLength={40} placeholder="e.g. S" required /><small>One size per variant. Add S, M, L and XL as four separate variants, each with its own opening stock.</small></label>
-        <label className="admin-field"><span>Colour</span><input name="colorName" maxLength={80} /></label>
-        <label className="admin-field"><span>Colour code</span><input name="colorCode" maxLength={16} placeholder="#111111" /></label>
-        <label className="admin-field"><span>Price override (PKR, optional)</span><input name="priceOverride" type="number" min="0" step="0.01" /></label>
-        <label className="admin-field"><span>Opening stock</span><input name="initialStock" type="number" min="0" step="1" defaultValue="0" /></label>
-        <button className="button button--primary" type="submit">Add variant</button>
-      </form>}
+      {canManage && <AdminProductSizeMatrix
+        productId={product.id}
+        sourceVariants={sizeMatrixSources}
+        defaultColorName={variants[0]?.color_name || ""}
+        defaultColorCode={variants[0]?.color_code || ""}
+      />}
     </section>
 
     <section className="admin-settings-panel" id="product-gallery">
