@@ -21,6 +21,18 @@ export async function getAuthSecurityContext(request: NextRequest, accountIdenti
   };
 }
 
+export function getAuthSessionId(accessToken: string): string | null {
+  try {
+    const payload = accessToken.split(".")[1];
+    if (!payload) return null;
+    const normalized = payload.replace(/-/g, "+").replace(/_/g, "/");
+    const decoded = Buffer.from(normalized, "base64").toString("utf8");
+    const sessionId = (JSON.parse(decoded) as { session_id?: unknown }).session_id;
+    return typeof sessionId === "string" && /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(sessionId)
+      ? sessionId : null;
+  } catch { return null; }
+}
+
 export function hashAccountIdentifier(email: string) {
   const secret = process.env.AUTH_SECURITY_HASH_SECRET || process.env.SUPABASE_SECRET_KEY;
   if (!secret) throw new Error("AUTH_SECURITY_HASH_SECRET or SUPABASE_SECRET_KEY is required.");
