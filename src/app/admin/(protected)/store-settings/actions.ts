@@ -494,10 +494,40 @@ export async function saveCategorySizeGuides(formData: FormData) {
   if (!parsed.success || parsed.data.some((guide) => guide.enabled && guide.chart.split(/\r?\n/).filter((line) => line.trim()).length < 2)) {
     redirect("/admin/store-settings?error=size-guide");
   }
-  const guides = Object.fromEntries(parsed.data.map(({ slug, ...guide }) => [slug, guide]));
+
+  const guideMediaEntries: StorefrontMediaBatchEntry[] = parsed.data.flatMap((guide) => {
+    const value = formData.get("guide_" + guide.slug + "_diagram_file");
+    const file = value instanceof File && value.size > 0 ? value : undefined;
+    if (!guide.diagram_url && !file) return [];
+    return [{
+      key: guide.slug + ":diagram",
+      label: "Size guide " + guide.slug + " · measurement diagram",
+      url: guide.diagram_url,
+      file,
+      expected: "image" as const
+    }];
+  });
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  let guideMediaBatch: StorefrontMediaBatchResult | null = null;
+  let importedGuides: typeof parsed.data;
+  try {
+    guideMediaBatch = await importStorefrontMediaBatch(admin, guideMediaEntries, environment, "size-guides");
+    importedGuides = parsed.data.map((guide) => ({
+      ...guide,
+      diagram_url: guideMediaBatch?.urls.get(guide.slug + ":diagram") ?? ""
+    }));
+  } catch (error) {
+    const reason = safeMediaImportReason(error);
+    redirect("/admin/store-settings?error=size-guide-media&mediaReason=" + encodeURIComponent(reason));
+  }
+
+  const guides = Object.fromEntries(importedGuides.map(({ slug, ...guide }) => [slug, guide]));
   try {
     await savePublicContent(user.id, "category_size_guides", { guides }, true);
   } catch {
+    await guideMediaBatch?.cleanup().catch(() => undefined);
     redirect("/admin/store-settings?error=save");
   }
   redirect("/admin/store-settings?updated=size-guides");
