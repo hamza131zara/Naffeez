@@ -14,7 +14,6 @@ function isCartLine(value) {
     value.unitPriceMinor >= 0 &&
     Number.isInteger(value.quantity) &&
     value.quantity >= 1 &&
-    value.quantity <= MAX_CART_QUANTITY &&
     (value.image === null || typeof value.image === "string")
   );
 }
@@ -23,14 +22,18 @@ export function parseCartLines(value) {
   if (typeof value !== "string" || !value.trim()) return [];
   try {
     const parsed = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.filter(isCartLine) : [];
+    return Array.isArray(parsed)
+      ? parsed.filter(isCartLine).map((line) => ({ ...line, quantity: Math.min(MAX_CART_QUANTITY, line.quantity) }))
+      : [];
   } catch {
     return [];
   }
 }
 
 export function addCartLine(lines, line, availableQuantity, maxQuantity = MAX_CART_QUANTITY) {
-  const safeLines = Array.isArray(lines) ? lines.filter(isCartLine) : [];
+  const safeLines = Array.isArray(lines)
+    ? lines.filter(isCartLine).map((item) => ({ ...item, quantity: Math.min(MAX_CART_QUANTITY, item.quantity) }))
+    : [];
   if (!line || typeof line.variantId !== "string" || !line.variantId) {
     return { lines: safeLines, status: "invalid" };
   }
@@ -45,8 +48,8 @@ export function addCartLine(lines, line, availableQuantity, maxQuantity = MAX_CA
   const existing = safeLines.find((item) => item.variantId === line.variantId);
   const currentQuantity = existing?.quantity ?? 0;
 
-  if (currentQuantity >= limit) return { lines: safeLines, status: "max-quantity" };
   if (currentQuantity >= available) return { lines: safeLines, status: "stock-limit" };
+  if (currentQuantity >= limit) return { lines: safeLines, status: "max-quantity" };
 
   const nextQuantity = currentQuantity + 1;
   if (existing) {
