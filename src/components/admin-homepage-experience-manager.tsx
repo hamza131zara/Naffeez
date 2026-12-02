@@ -258,10 +258,13 @@ export function AdminHomepageExperienceManager({
                   <div className="admin-form-grid">
                     {textInput(id, "mediaUrl", "Image URL / Google Drive / Pixabay / Pexels link (optional)")}
                     {textInput(id, "mediaAlt", "Image alternative text")}
-                    <p className="admin-field-help">Paste a direct public HTTPS file URL or an individual Google Drive file-sharing link. Public Pixabay and Pexels photo/video pages are supported when they expose a downloadable media file. Imported assets are copied into Naffeez storage; Drive folders are not supported.</p>
+                    <label className="admin-field"><span>Or upload section image from your device</span><input name={"homepage_" + id + "_media_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Choose a file or use the URL field, not both.</small></label>
+                    <p className="admin-field-help">Use a direct, downloadable HTTPS image file URL or an individual Google Drive file link shared as Anyone with the link · Viewer. Pixabay/Pexels pages are supported only when they expose a downloadable asset. If a provider returns 403, use its direct CDN file URL or upload the file above. Drive folders are not supported.</p>
                     {id === "community" && <>
-                      {textInput(id, "videoUrl", "Video URL / Google Drive / Pixabay / Pexels link") }
-                      {textInput(id, "posterUrl", "Video poster image URL / Google Drive link") }
+                      {textInput(id, "videoUrl", "Video URL / Google Drive / Pixabay / Pexels link")}
+                      <label className="admin-field"><span>Or upload section video from your device</span><input name={"homepage_" + id + "_video_file"} type="file" accept="video/mp4,video/webm" /><small>MP4/WebM · up to 25 MiB. Choose a file or use the URL field, not both.</small></label>
+                      {textInput(id, "posterUrl", "Video poster image URL / Google Drive link")}
+                      <label className="admin-field"><span>Or upload video poster from your device</span><input name={"homepage_" + id + "_poster_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB.</small></label>
                     </>}
                     {(id === "productStudio" || id === "editorialLeft" || id === "editorialRight") && (
                       <label className="admin-field">
@@ -315,6 +318,7 @@ export function AdminHomepageExperienceManager({
                           {id === "reviews" && <label className="admin-field homepage-editor-field--wide"><span>Customer comment (genuine review)</span><textarea rows={3} value={card.body} maxLength={1200} onChange={(event) => updateCard(id, index, { body: event.target.value })} /></label>}
                           {id === "customerGallery" && <>
                             <label className="admin-field homepage-editor-field--wide"><span>Customer image URL / Google Drive / Pixabay / Pexels link</span><input value={card.imageUrl} maxLength={2048} onChange={(event) => updateCard(id, index, { imageUrl: event.target.value })} /></label>
+                            <label className="admin-field homepage-editor-field--wide"><span>Or upload customer image from your device</span><input name={"homepage_" + id + "_card_" + String(index) + "_image_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Choose a file or use the URL field, not both.</small></label>
                             <label className="admin-field"><span>Image alternative text</span><input value={card.imageAlt} maxLength={240} onChange={(event) => updateCard(id, index, { imageAlt: event.target.value })} /></label>
                             <label className="admin-field"><span>Product link (optional internal path)</span><input value={card.href} maxLength={160} onChange={(event) => updateCard(id, index, { href: event.target.value })} /></label>
                           </>}
