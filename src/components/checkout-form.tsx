@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
 import { formatPKR } from "@/lib/format";
+import { parseCartLines } from "@/lib/cart/cart-helpers.mjs";
 import {
   previewCheckoutQuote,
   createCustomerCheckoutOrder,
@@ -70,33 +71,9 @@ function getServerCartSnapshot() {
   return SERVER_CART_SNAPSHOT;
 }
 
-function isCartLine(value: unknown): value is CartLine {
-  if (!value || typeof value !== "object") return false;
-  const line = value as Record<string, unknown>;
-  return typeof line.productId === "string" &&
-    typeof line.slug === "string" &&
-    typeof line.title === "string" &&
-    typeof line.variantId === "string" &&
-    (line.sizeLabel === null || typeof line.sizeLabel === "string") &&
-    (line.colorName === null || typeof line.colorName === "string") &&
-    typeof line.unitPriceMinor === "number" &&
-    Number.isSafeInteger(line.unitPriceMinor) &&
-    line.unitPriceMinor >= 0 &&
-    typeof line.quantity === "number" &&
-    Number.isInteger(line.quantity) &&
-    line.quantity >= 1 &&
-    line.quantity <= 10 &&
-    (line.image === null || typeof line.image === "string");
-}
-
 function parseCartSnapshot(snapshot: string): CartLine[] {
   if (snapshot === SERVER_CART_SNAPSHOT) return [];
-  try {
-    const parsed: unknown = JSON.parse(snapshot);
-    return Array.isArray(parsed) ? parsed.filter(isCartLine) : [];
-  } catch {
-    return [];
-  }
+  return parseCartLines(snapshot);
 }
 
 export function CheckoutForm({
