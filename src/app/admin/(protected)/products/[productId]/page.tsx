@@ -9,7 +9,6 @@ import { AdminProductMediaUrlImporter } from "@/components/admin-product-media-u
 import { AdminProductSizeMatrix } from "@/components/admin-product-size-matrix";
 import { normalizeHomepageBlocks } from "@/lib/storefront/homepage-experience";
 import {
-  createProductVariant,
   deleteProduct,
   deleteProductMedia,
   setProductVariantActive,
