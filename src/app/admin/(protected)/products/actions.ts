@@ -10,6 +10,7 @@ import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { detectMediaFile, importPublicMediaUrl, type ImportedMedia } from "@/lib/media/import";
+import { normalizeHomepageBlocks, type HomepageBlockRecord } from "@/lib/storefront/homepage-experience";
 
 const slugSchema = z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const productSchema = z.object({
@@ -51,6 +52,100 @@ function revalidateCatalog() {
   revalidatePath("/shop");
   revalidatePath("/");
 }
+
+export async function updateProductHomepagePlacements(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  if (!uuidSchema.safeParse(productId).success) redirect("/admin/products?error=product");
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const [{ data: product }, { data: currentContent }] = await Promise.all([
+    admin.from("products").select("id,slug,status").eq("id", productId).eq("deployment_environment", environment).maybeSingle(),
+    admin.from("storefront_content").select("value_json,is_published").eq("key", "homepage_experience").eq("deployment_environment", environment).maybeSingle()
+  ]);
+  if (!product) redirect("/admin/products?error=missing");
+
+  const requested = {
+    selectedPieces: field(formData, "selectedPiecesPosition"),
+    spotlights: field(formData, "spotlightsPosition"),
+    productStudio: field(formData, "productStudioEnabled") === "on",
+    editorialLeft: field(formData, "editorialLeftEnabled") === "on",
+    editorialRight: field(formData, "editorialRightEnabled") === "on"
+  };
+  const hasPlacement = Boolean(
+    requested.selectedPieces || requested.spotlights ||
+    requested.productStudio || requested.editorialLeft || requested.editorialRight
+  );
+  if (product.status !== "published" && hasPlacement) {
+    redirect("/admin/products/" + productId + "?placement-error=publish-first#homepage-placements");
+  }
+
+  const beforeValue = currentContent?.value_json && typeof currentContent.value_json === "object"
+    && !Array.isArray(currentContent.value_json)
+    ? currentContent.value_json as Record<string, unknown>
+    : {};
+  const blocks = normalizeHomepageBlocks(beforeValue);
+  const nextBlocks: HomepageBlockRecord = { ...blocks };
+
+  const updateOrderedSlot = (blockId: "selectedPieces" | "spotlights", rawPosition: string, capacity: number) => {
+    const current = Array.from({ length: capacity }, (_, index) => blocks[blockId].productSlugs[index] || "");
+    const position = rawPosition ? Number(rawPosition) : 0;
+    if (!Number.isInteger(position) || position < 0 || position > capacity) return false;
+    const occupant = position > 0 ? current[position - 1] : "";
+    if (occupant && occupant !== product.slug) return false;
+    const updated = current.map((slug) => slug === product.slug ? "" : slug);
+    if (position > 0) updated[position - 1] = product.slug;
+    nextBlocks[blockId] = { ...blocks[blockId], productSlugs: updated };
+    return true;
+  };
+
+  if (!updateOrderedSlot("selectedPieces", requested.selectedPieces, 8)
+    || !updateOrderedSlot("spotlights", requested.spotlights, 3)) {
+    redirect("/admin/products/" + productId + "?placement-error=occupied#homepage-placements");
+  }
+
+  const updateSingle = (blockId: "productStudio" | "editorialLeft" | "editorialRight", enabled: boolean) => {
+    const current = blocks[blockId].productSlug;
+    if (enabled && current && current !== product.slug) return false;
+    nextBlocks[blockId] = {
+      ...blocks[blockId],
+      productSlug: enabled ? product.slug : current === product.slug ? "" : current
+    };
+    return true;
+  };
+
+  if (!updateSingle("productStudio", requested.productStudio)
+    || !updateSingle("editorialLeft", requested.editorialLeft)
+    || !updateSingle("editorialRight", requested.editorialRight)) {
+    redirect("/admin/products/" + productId + "?placement-error=occupied#homepage-placements");
+  }
+
+  const nextValue = { ...beforeValue, blocks: nextBlocks };
+  const { error } = await admin.from("storefront_content").upsert({
+    key: "homepage_experience",
+    deployment_environment: environment,
+    value_json: nextValue,
+    is_published: currentContent?.is_published ?? true,
+    updated_by: user.id,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "key,deployment_environment" });
+  if (error) redirect("/admin/products/" + productId + "?placement-error=save#homepage-placements");
+
+  await recordAdminAudit({
+    actorId: user.id,
+    action: "product.homepage_placements.update",
+    entityType: "product",
+    entityId: productId,
+    before: beforeValue,
+    after: nextValue
+  });
+  revalidatePath("/");
+  revalidatePath("/admin/store-settings");
+  revalidatePath("/admin/products/" + productId);
+  redirect("/admin/products/" + productId + "?placements-updated=1#homepage-placements");
+}
+
 
 export async function createProduct(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
