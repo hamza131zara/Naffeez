@@ -64,7 +64,12 @@ export function AddToBagButton({ product, variantId, disabled, disabledReason }:
       return;
     }
 
-    window.localStorage.setItem(CART_KEY, JSON.stringify(result.lines));
+    try {
+      window.localStorage.setItem(CART_KEY, JSON.stringify(result.lines));
+    } catch {
+      setFeedback("Your browser could not save the bag. Check storage settings and try again.");
+      return;
+    }
     window.dispatchEvent(new Event("naffeez:cart-updated"));
     setFeedback("Added to bag ✓");
   }
