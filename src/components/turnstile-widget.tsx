@@ -37,7 +37,6 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string) => void 
     renderWidget();
     return () => {
       widgetId.current = null;
-      onToken("");
     };
   }, [siteKey, onToken]);
 
