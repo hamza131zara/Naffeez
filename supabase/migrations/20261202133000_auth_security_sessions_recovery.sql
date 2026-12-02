@@ -21,10 +21,10 @@ insert into public.auth_security_settings (
   deployment_environment, login_protection_enabled,
   second_attempt_cooldown_seconds, third_attempt_cooldown_seconds,
   ip_attempt_limit, ip_window_seconds, ip_block_seconds,
-  session_history_days, require_admin_turnstile
+  session_history_days, require_admin_turnstile, require_recovery_turnstile
 ) values
-  ('staging', true, 30, 7200, 12, 900, 900, 90, false),
-  ('production', false, 30, 7200, 12, 900, 900, 90, false)
+  ('staging', true, 30, 7200, 12, 900, 900, 90, false, false),
+  ('production', false, 30, 7200, 12, 900, 900, 90, false, false)
 on conflict (deployment_environment) do nothing;
 
 create table if not exists public.auth_login_throttles (
@@ -35,7 +35,7 @@ create table if not exists public.auth_login_throttles (
   window_started_at timestamptz not null default now(),
   blocked_until timestamptz null,
   updated_at timestamptz not null default now(),
-  primary key (deployment_environment, account_key_hash, ip_key_hash)
+  primary key (deployment_environment, account_key_hash)
 );
 
 create table if not exists public.auth_login_ip_throttles (
@@ -180,8 +180,7 @@ begin
   select blocked_until into v_account_block
   from public.auth_login_throttles
   where deployment_environment = p_environment
-    and account_key_hash = p_account_key_hash
-    and ip_key_hash = p_ip_key_hash;
+    and account_key_hash = p_account_key_hash;
 
   select blocked_until into v_ip_block
   from public.auth_login_ip_throttles
@@ -262,9 +261,9 @@ begin
       deployment_environment, account_key_hash, ip_key_hash,
       failed_attempts, window_started_at, blocked_until, updated_at
     ) values (p_environment, p_account_key_hash, p_ip_key_hash, 0, pg_catalog.now(), null, pg_catalog.now())
-    on conflict (deployment_environment, account_key_hash, ip_key_hash)
-    do update set failed_attempts = 0, window_started_at = pg_catalog.now(),
-      blocked_until = null, updated_at = pg_catalog.now();
+    on conflict (deployment_environment, account_key_hash)
+    do update set ip_key_hash = excluded.ip_key_hash, failed_attempts = 0,
+      window_started_at = pg_catalog.now(), blocked_until = null, updated_at = pg_catalog.now();
 
     insert into public.auth_login_ip_throttles (
       deployment_environment, ip_key_hash, failed_attempts, window_started_at, blocked_until, updated_at
@@ -300,8 +299,9 @@ begin
     ) values (
       p_environment, p_account_key_hash, p_ip_key_hash, 1, pg_catalog.now(), pg_catalog.now()
     )
-    on conflict (deployment_environment, account_key_hash, ip_key_hash)
+    on conflict (deployment_environment, account_key_hash)
     do update set
+      ip_key_hash = excluded.ip_key_hash,
       failed_attempts = case
         when public.auth_login_throttles.window_started_at < pg_catalog.now() - interval '24 hours' then 1
         else public.auth_login_throttles.failed_attempts + 1
@@ -323,8 +323,7 @@ begin
     set blocked_until = case when v_cooldown > 0 then pg_catalog.now() + pg_catalog.make_interval(secs => v_cooldown) else null end,
         updated_at = pg_catalog.now()
     where deployment_environment = p_environment
-      and account_key_hash = p_account_key_hash
-      and ip_key_hash = p_ip_key_hash;
+      and account_key_hash = p_account_key_hash;
 
     insert into public.auth_login_ip_throttles (
       deployment_environment, ip_key_hash, failed_attempts, window_started_at, updated_at
