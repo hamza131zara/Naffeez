@@ -66,5 +66,5 @@ export function addCartLine(lines, line, availableQuantity, maxQuantity = MAX_CA
 
 export function isSingleVariantSizeLabel(value) {
   const label = typeof value === "string" ? value.trim() : "";
-  return Boolean(label) && !label.includes(",") && !label.includes(";") && !label.includes("\\n") && !label.includes("\\r");
+  return Boolean(label) && !label.includes(",") && !label.includes(";") && !label.includes(String.fromCharCode(10)) && !label.includes(String.fromCharCode(13));
 }
