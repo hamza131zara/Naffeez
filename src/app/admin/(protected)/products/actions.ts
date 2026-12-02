@@ -617,6 +617,67 @@ export async function importProductMediaFromUrls(formData: FormData) {
   redirect("/admin/products/" + productId + "?media-added=" + result.count);
 }
 
+export async function setProductMediaCardOrder(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  const mediaId = field(formData, "mediaId");
+  const role = field(formData, "role");
+  if (!uuidSchema.safeParse(productId).success || !uuidSchema.safeParse(mediaId).success
+    || !["main", "hover"].includes(role)) redirect("/admin/products");
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: product } = await admin.from("products").select("id").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  if (!product) redirect("/admin/products?error=missing");
+
+  const { data: mediaRows, error: mediaError } = await admin.from("product_media")
+    .select("id,media_type,media_role,sort_order")
+    .eq("product_id", productId)
+    .order("sort_order", { ascending: true });
+  if (mediaError || !mediaRows?.some((item) => item.id === mediaId)) {
+    redirect("/admin/products/" + productId + "?error=media-order");
+  }
+
+  const images = mediaRows.filter((item) => item.media_type === "image" && item.media_role !== "zoom");
+  const selected = images.find((item) => item.id === mediaId);
+  if (!selected) redirect("/admin/products/" + productId + "?error=media-order");
+  if (role === "hover" && images.length < 2) redirect("/admin/products/" + productId + "?error=media-hover-needs-two");
+
+  let orderedImages = [...images];
+  if (role === "main") {
+    orderedImages = [selected, ...images.filter((item) => item.id !== mediaId)];
+  } else {
+    const currentMain = images.find((item) => item.id !== mediaId);
+    if (!currentMain) redirect("/admin/products/" + productId + "?error=media-hover-needs-two");
+    orderedImages = [currentMain, selected, ...images.filter((item) => item.id !== currentMain.id && item.id !== mediaId)];
+  }
+  const nonCardMedia = mediaRows.filter((item) => item.media_type !== "image" || item.media_role === "zoom");
+  const orderedMedia = [...orderedImages, ...nonCardMedia];
+  const previousOrders = new Map(mediaRows.map((item) => [item.id, item.sort_order]));
+  let failed = false;
+  for (const [index, item] of orderedMedia.entries()) {
+    const { error } = await admin.from("product_media").update({ sort_order: index }).eq("id", item.id).eq("product_id", productId);
+    if (error) { failed = true; break; }
+  }
+  if (failed) {
+    for (const item of mediaRows) {
+      await admin.from("product_media").update({ sort_order: item.sort_order ?? 0 }).eq("id", item.id).eq("product_id", productId);
+    }
+    redirect("/admin/products/" + productId + "?error=media-order");
+  }
+
+  await recordAdminAudit({
+    actorId: user.id,
+    action: "product_media.card_order",
+    entityType: "product",
+    entityId: productId,
+    before: mediaRows.map((item) => ({ id: item.id, sort_order: item.sort_order })),
+    after: orderedMedia.map((item, index) => ({ id: item.id, sort_order: index }))
+  });
+  revalidateCatalog();
+  redirect("/admin/products/" + productId + "?media-order-updated=1");
+}
+
 export async function deleteProductMedia(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const productId = field(formData, "productId");
