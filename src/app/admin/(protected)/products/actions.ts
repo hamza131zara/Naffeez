@@ -12,6 +12,7 @@ import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { detectMediaFile, importPublicMediaUrl, type ImportedMedia } from "@/lib/media/import";
 import { normalizeHomepageBlocks, type HomepageBlockRecord } from "@/lib/storefront/homepage-experience";
 import { isSingleVariantSizeLabel } from "@/lib/cart/cart-helpers.mjs";
+import type { Json } from "@/lib/supabase/database.types";
 
 const slugSchema = z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const productSchema = z.object({
@@ -411,6 +412,85 @@ export async function createProductVariant(formData: FormData) {
   await recordAdminAudit({ actorId: user.id, action: "product_variant.create", entityType: "product_variant", entityId: variant.id, after: variant });
   revalidateCatalog();
   redirect("/admin/products/" + parsed.data.productId + "?variant-created=1");
+}
+
+export async function createProductSizeMatrix(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  const sourceVariantId = field(formData, "sourceVariantId");
+  const colorName = field(formData, "colorName");
+  const colorCode = field(formData, "colorCode");
+  const skuPrefix = field(formData, "skuPrefix");
+  const rawPriceOverride = field(formData, "priceOverride");
+
+  if (!uuidSchema.safeParse(productId).success ||
+      (sourceVariantId && !uuidSchema.safeParse(sourceVariantId).success)) {
+    redirect("/admin/products?error=variant");
+  }
+
+  let rawSizes: unknown;
+  try {
+    rawSizes = JSON.parse(field(formData, "sizes_json"));
+  } catch {
+    redirect("/admin/products/" + productId + "?error=size-matrix");
+  }
+
+  const sizeMatrixSchema = z.array(z.object({
+    size_label: z.string().trim().min(1).max(40).refine(
+      isSingleVariantSizeLabel,
+      "Enter one size per row."
+    ),
+    quantity: z.number().int().min(0).max(1000000)
+  })).min(1).max(20);
+  const parsedSizes = sizeMatrixSchema.safeParse(rawSizes);
+  if (!parsedSizes.success || !colorName.trim() || colorName.length > 80 ||
+      (colorCode && !/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(colorCode)) ||
+      skuPrefix.length > 20) {
+    redirect("/admin/products/" + productId + "?error=size-matrix");
+  }
+
+  if (new Set(parsedSizes.data.map((item) => item.size_label.toLowerCase())).size !== parsedSizes.data.length) {
+    redirect("/admin/products/" + productId + "?error=size-matrix-duplicate");
+  }
+
+  let priceOverrideMinor: number | null = null;
+  if (rawPriceOverride) {
+    if (!/^\d+(?:\.\d{1,2})?$/.test(rawPriceOverride)) {
+      redirect("/admin/products/" + productId + "?error=size-matrix");
+    }
+    const price = Number(rawPriceOverride);
+    if (!Number.isFinite(price) || price < 0 || price > 10000000) {
+      redirect("/admin/products/" + productId + "?error=size-matrix");
+    }
+    priceOverrideMinor = Math.round(price * 100);
+  }
+
+  const needsInventoryPermission = Boolean(
+    sourceVariantId || parsedSizes.data.some((item) => item.quantity > 0)
+  );
+  if (needsInventoryPermission) await requireAdminPermission("inventory.manage");
+
+  const environment = await getDeploymentEnvironment();
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.rpc("admin_create_product_size_matrix", {
+    p_actor_id: user.id,
+    p_environment: environment,
+    p_product_id: productId,
+    p_color_name: colorName,
+    p_color_code: colorCode || null,
+    p_sku_prefix: skuPrefix || null,
+    p_price_override_minor: priceOverrideMinor,
+    p_items: parsedSizes.data as Json,
+    p_source_variant_id: sourceVariantId || null
+  });
+
+  if (error) {
+    const reason = encodeURIComponent(safeMediaError(error).slice(0, 180));
+    redirect("/admin/products/" + productId + "?error=size-matrix&matrixReason=" + reason);
+  }
+
+  revalidateCatalog();
+  redirect("/admin/products/" + productId + "?size-matrix-created=1");
 }
 
 export async function updateProductVariant(formData: FormData) {
