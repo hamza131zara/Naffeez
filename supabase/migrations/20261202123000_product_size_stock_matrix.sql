@@ -252,7 +252,7 @@ begin
       select
         (entry.value ->> 'variant_id')::uuid as variant_id,
         (entry.value ->> 'quantity')::integer as quantity
-      from jsonb_array_elements(v_created) as entry(value)
+      from jsonb_array_elements(v_created) with ordinality as entry(value, ordinality)
       order by entry.ordinality
     loop
       v_remaining := v_target.quantity;
