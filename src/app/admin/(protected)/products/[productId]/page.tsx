@@ -25,7 +25,7 @@ type RouteParams = Promise<{ productId: string }>;
 
 export default async function AdminProductDetailPage({ params, searchParams }: {
   params: RouteParams;
-  searchParams: Promise<{ error?: string; mediaReason?: string; placement?: string; created?: string; updated?: string; placementsUpdated?: string; "variant-created"?: string; "media-added"?: string }>;
+  searchParams: Promise<{ error?: string; mediaReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "media-added"?: string }>;
 }) {
   const { productId } = await params;
   const { role } = await requireAdminPermission("products.view");
