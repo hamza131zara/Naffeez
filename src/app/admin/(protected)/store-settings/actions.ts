@@ -201,8 +201,8 @@ export async function saveHomepageCampaign(formData: FormData) {
     redirect("/admin/store-settings?error=campaign-none-enabled");
   }
   const missingMediaIndex = parsed.data.findIndex((slide, index) => slide.enabled
-    && !slide.hero_video_url && !slide.hero_image_url && !slide.hero_poster_url
-    && !campaignFiles[index].video && !campaignFiles[index].image && !campaignFiles[index].poster);
+    && !slide.hero_video_url && !slide.hero_image_url
+    && !campaignFiles[index].video && !campaignFiles[index].image);
   if (missingMediaIndex >= 0) {
     redirect("/admin/store-settings?error=campaign-media&campaign=" + String(missingMediaIndex + 1));
   }
