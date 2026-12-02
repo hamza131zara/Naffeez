@@ -24,9 +24,10 @@ export function ProductCard({ product, showMedia = true }: Props) {
   const [compared, setCompared] = useState(false);
   const [quickView, setQuickView] = useState(false);
   const [quickViewIndex, setQuickViewIndex] = useState(0);
-  const primary = product.images[0];
+  const cardImages = product.images.filter((image) => image.mediaRole !== "zoom");
+  const primary = cardImages[0];
   const primaryVideo = !primary ? product.gallery.find((media) => media.mediaType === "video") : undefined;
-  const secondary = product.images.find((image) => image.id !== primary?.id && image.mediaRole !== "zoom");
+  const secondary = cardImages[1];
   const quickViewMedia = product.gallery[quickViewIndex] ?? product.gallery[0];
   const compareAtPrice = product.compareAtPriceMinor && product.compareAtPriceMinor > product.basePriceMinor ? product.compareAtPriceMinor : null;
 

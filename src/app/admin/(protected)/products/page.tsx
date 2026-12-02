@@ -38,20 +38,35 @@ export default async function AdminProductsPage({ searchParams }: {
     {canManage && <section className="admin-settings-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">CATALOG</p><h2>Add a product</h2>
         <p>Set the core product details first. Variants, stock and gallery media are managed after creation.</p></div></div>
-      <form action={createProduct} className="admin-form-grid">
-        <label className="admin-field"><span>Product title</span><input name="title" required minLength={2} maxLength={160} placeholder="e.g. Oxford Cotton Shirt" /></label>
-        <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="oxford-cotton-shirt" /></label>
-        <label className="admin-field"><span>Sale price (PKR)</span><input name="price" type="number" min="0" max="10000000" step="0.01" required /></label>
-        <label className="admin-field"><span>Original price (PKR, optional)</span><input name="compareAtPrice" type="number" min="0" max="10000000" step="0.01" /></label>
-        <label className="admin-field"><span>Category</span><select name="categoryId" defaultValue=""><option value="">No category</option>{(categories || []).filter((category) => category.is_active).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
-        <label className="admin-field"><span>Material / fabric</span><input name="material" maxLength={120} /></label>
-        <label className="admin-field"><span>Fit</span><input name="fit" maxLength={120} placeholder="Regular, slim, relaxed…" /></label>
-        <label className="admin-field"><span>Season</span><input name="season" list="naffeez-season-options" maxLength={120} placeholder="Winter, summer, seasonal…" /></label>
-        <datalist id="naffeez-season-options"><option value="Winter" /><option value="Summer" /><option value="Seasonal" /><option value="All season" /><option value="Spring" /><option value="Autumn" /></datalist>
-        <label className="admin-field"><span>Audience</span><select name="audience" defaultValue="men"><option value="men">Men</option><option value="unisex">Unisex</option><option value="women">Women</option><option value="kids">Kids</option><option value="all">All audiences</option></select></label>
-        <label className="admin-field"><span>Initial status</span><select name="status" defaultValue="draft"><option value="draft">Save as draft</option><option value="published">Publish immediately</option></select></label>
-        <label className="admin-field admin-field--wide"><span>Description</span><textarea name="description" rows={3} maxLength={12000} /></label>
-        <button className="button button--primary" type="submit">Create product</button>
+      <form action={createProduct} className="admin-product-create-form">
+        <section className="admin-product-create-step">
+          <div className="admin-product-create-step__heading"><span>01</span><div><h3>Product identity</h3><p>Start with the name customers will recognise and where it belongs in your catalogue.</p></div></div>
+          <div className="admin-form-grid">
+            <label className="admin-field"><span>Product title</span><input name="title" required minLength={2} maxLength={160} placeholder="e.g. Oxford Cotton Shirt" /></label>
+            <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="oxford-cotton-shirt" /><small>Lowercase words separated by hyphens.</small></label>
+            <label className="admin-field"><span>Category</span><select name="categoryId" defaultValue=""><option value="">Choose a category</option>{(categories || []).filter((category) => category.is_active).map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+            <label className="admin-field"><span>Audience</span><select name="audience" defaultValue="men"><option value="men">Men</option><option value="unisex">Unisex</option><option value="women">Women</option><option value="kids">Kids</option><option value="all">All audiences</option></select></label>
+            <label className="admin-field admin-field--wide"><span>Product description</span><textarea name="description" rows={4} maxLength={12000} placeholder="Describe the fabric, details and how the product fits." /></label>
+          </div>
+        </section>
+        <section className="admin-product-create-step">
+          <div className="admin-product-create-step__heading"><span>02</span><div><h3>Pricing and product details</h3><p>Set your selling price, optional original price and useful product attributes.</p></div></div>
+          <div className="admin-form-grid">
+            <label className="admin-field"><span>Sale price (PKR)</span><input name="price" type="number" min="0" max="10000000" step="0.01" required /></label>
+            <label className="admin-field"><span>Original price (PKR, optional)</span><input name="compareAtPrice" type="number" min="0" max="10000000" step="0.01" /><small>Must be higher than the sale price.</small></label>
+            <label className="admin-field"><span>Material / fabric</span><input name="material" maxLength={120} placeholder="Cotton, fleece, linen…" /></label>
+            <label className="admin-field"><span>Fit</span><input name="fit" maxLength={120} placeholder="Regular, slim, relaxed…" /></label>
+            <label className="admin-field"><span>Season</span><input name="season" list="naffeez-season-options" maxLength={120} placeholder="Winter, summer, seasonal…" /></label>
+            <datalist id="naffeez-season-options"><option value="Winter" /><option value="Summer" /><option value="Seasonal" /><option value="All season" /><option value="Spring" /><option value="Autumn" /></datalist>
+          </div>
+        </section>
+        <section className="admin-product-create-step">
+          <div className="admin-product-create-step__heading"><span>03</span><div><h3>Save and continue</h3><p>We recommend saving as a draft first. You can add gallery images, variants and stock, choose homepage positions and preview the product before publishing.</p></div></div>
+          <div className="admin-product-create-step__footer">
+            <label className="admin-field"><span>Publication status</span><select name="status" defaultValue="draft"><option value="draft">Save as draft</option><option value="published">Publish immediately</option></select></label>
+            <button className="button button--primary" type="submit">Create product and continue</button>
+          </div>
+        </section>
       </form>
     </section>}
 
@@ -72,6 +87,7 @@ export default async function AdminProductsPage({ searchParams }: {
               <td><span className={"admin-status-pill " + (product.status === "published" ? "is-published" : "")}>{product.status}</span></td>
               <td><div className="admin-table-actions">
                 <Link className="text-action" href={"/admin/products/" + product.id}>Edit</Link>
+                <Link className="text-action" href={product.status === "published" ? "/products/" + product.slug : "/admin/products/" + product.id + "/preview"} target="_blank" rel="noreferrer">Preview</Link>
                 {canManage && <form action={setProductStatus}>
                   <input type="hidden" name="productId" value={product.id} />
                   <input type="hidden" name="status" value={product.status === "published" ? "draft" : "published"} />

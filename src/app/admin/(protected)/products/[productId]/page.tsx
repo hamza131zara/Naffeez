@@ -6,6 +6,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { AdminProductMediaUrlImporter } from "@/components/admin-product-media-url-importer";
+import { normalizeHomepageBlocks } from "@/lib/storefront/homepage-experience";
 import {
   createProductVariant,
   deleteProduct,
@@ -14,7 +15,9 @@ import {
   updateProduct,
   updateProductVariant,
   uploadProductMedia,
-  importProductMediaFromUrls
+  importProductMediaFromUrls,
+  updateProductHomepagePlacements,
+  setProductMediaCardOrder
 } from "../actions";
 
 export const metadata = { title: "Edit Product" };
@@ -23,7 +26,7 @@ type RouteParams = Promise<{ productId: string }>;
 
 export default async function AdminProductDetailPage({ params, searchParams }: {
   params: RouteParams;
-  searchParams: Promise<{ error?: string; mediaReason?: string; created?: string; updated?: string; "variant-created"?: string; "media-added"?: string }>;
+  searchParams: Promise<{ error?: string; mediaReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "media-added"?: string; "media-order-updated"?: string }>;
 }) {
   const { productId } = await params;
   const { role } = await requireAdminPermission("products.view");
@@ -33,17 +36,20 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const [{ data: product }, { data: categories }] = await Promise.all([
+  const [{ data: product }, { data: categories }, { data: homepageContent }, { data: placementProducts }] = await Promise.all([
     admin.from("products")
       .select("id,title,slug,description,status,base_price_minor,compare_at_price_minor,category_id,material,fit,season,audience,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,media_type,poster_storage_path,source_provider,zoom_storage_path,detail_label)")
       .eq("id", productId)
       .eq("deployment_environment", environment)
       .maybeSingle(),
-    admin.from("categories").select("id,name,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true })
+    admin.from("categories").select("id,name,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true }),
+    admin.from("storefront_content").select("value_json").eq("key", "homepage_experience").eq("deployment_environment", environment).maybeSingle(),
+    admin.from("products").select("slug,title,status").eq("deployment_environment", environment).eq("status", "published").not("slug", "like", "sample-%").order("title", { ascending: true }).limit(100)
   ]);
   if (!product) notFound();
 
-  const media = await Promise.all((product.product_media || []).map(async (item) => {
+  const orderedProductMedia = (product.product_media || []).slice().sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+  const media = await Promise.all(orderedProductMedia.map(async (item) => {
     let signedUrl: string | null = null;
     let posterSignedUrl: string | null = null;
     try {
@@ -64,12 +70,21 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     return { ...item, signedUrl, posterSignedUrl, mediaType: item.media_type === "video" ? "video" : "image" };
   }));
   const variants = product.product_variants || [];
+  const homepageBlocks = normalizeHomepageBlocks(homepageContent?.value_json);
+  const productTitles = new Map((placementProducts || []).map((item) => [item.slug, item.title]));
+  const selectedPiecesPosition = homepageBlocks.selectedPieces.productSlugs.findIndex((slug) => slug === product.slug);
+  const spotlightPosition = homepageBlocks.spotlights.productSlugs.findIndex((slug) => slug === product.slug);
+  const placementLabel = (slug: string) => slug ? productTitles.get(slug) || slug : "Available";
 
   return <div className="admin-content">
     <header className="admin-page-heading">
       <div><p className="eyebrow">PRODUCT CATALOG / EDIT</p><h1>{product.title}</h1>
         <p>Update product details, variants, gallery and availability.</p></div>
-      <Link className="button button--secondary" href="/admin/products">Back to products</Link>
+      <div className="admin-product-heading-actions">
+        <Link className="button button--secondary" href={product.status === "published" ? "/products/" + product.slug : "/admin/products/" + product.id + "/preview"} target="_blank" rel="noreferrer">Preview product ↗</Link>
+        <Link className="button button--secondary" href="/admin/inventory">Manage inventory</Link>
+        <Link className="button button--secondary" href="/admin/products">Back to products</Link>
+      </div>
     </header>
 
     {queryParams.error && <p className="auth-message auth-message--error" role="alert">
@@ -79,11 +94,19 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         : queryParams.error === "media-save" ? "The files were validated but could not be saved to Naffeez storage. Please retry or contact the administrator."
         : queryParams.error === "media-links" ? "Add between 1 and 10 public media URLs, one per line."
         : queryParams.error === "media" ? "Select between 1 and 10 supported image or video files."
+        : queryParams.error === "media-hover-needs-two" ? "Upload at least two product images before selecting a hover image."
+        : queryParams.error === "media-order" ? "The card image order could not be updated. Please retry."
         : "The last operation could not be completed (" + queryParams.error + ")."}
     </p>}
-    {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["media-added"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
+    {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["media-added"] || queryParams["media-order-updated"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
+    <nav className="admin-product-workflow-nav" aria-label="Product management steps">
+      <a href="#product-details"><span>01</span> Product details</a>
+      <a href="#product-variants"><span>02</span> Sizes & stock</a>
+      <a href="#product-gallery"><span>03</span> Product photos</a>
+      <a href="#homepage-placements"><span>04</span> Homepage locations</a>
+    </nav>
 
-    <section className="admin-settings-panel">
+    <section className="admin-settings-panel" id="product-details">
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT DETAILS</p><h2>Core information</h2>
         <p>Prices are stored as integer minor units (PKR × 100).</p></div>
         <span className={"admin-status-pill " + (product.status === "published" ? "is-published" : "")}>{product.status}</span>
@@ -106,7 +129,50 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       </form> : <p>You have read-only access to this product.</p>}
     </section>
 
-    <section className="admin-settings-panel">
+    {queryParams["placement-error"] && <p className="auth-message auth-message--error" role="alert">
+      {queryParams["placement-error"] === "occupied" ? "That position is already assigned to another product. Choose an available position; other product placements have not been changed."
+        : queryParams["placement-error"] === "publish-first" ? "Publish this product before assigning it to homepage locations."
+        : "Homepage placements could not be saved. Please retry."}
+    </p>}
+    {queryParams["placements-updated"] && <p className="auth-message auth-message--success" role="status">This product’s homepage placements were saved. Other products’ positions were preserved.</p>}
+
+    <section className="admin-settings-panel" id="homepage-placements">
+      <div className="admin-panel-heading"><div><p className="eyebrow">STOREFRONT PLACEMENT</p><h2>Where this product appears</h2>
+        <p>Choose the homepage locations for this product. Occupied positions are protected. Moving this product changes only its own position and never shifts another product.</p></div></div>
+      {product.status !== "published" && <p className="form-note">Publish this product before assigning new homepage placements. Existing placements can still be removed.</p>}
+      {canManage ? <form action={updateProductHomepagePlacements} className="admin-form-grid admin-product-placement-form">
+        <input type="hidden" name="productId" value={product.id} />
+        <label className="admin-field"><span>Selected Pieces · carousel position</span>
+          <select name="selectedPiecesPosition" defaultValue={selectedPiecesPosition >= 0 ? String(selectedPiecesPosition + 1) : ""}>
+            <option value="">Not shown in this carousel</option>
+            {Array.from({ length: 8 }, (_, index) => {
+              const occupant = homepageBlocks.selectedPieces.productSlugs[index] || "";
+              const disabled = Boolean(occupant && occupant !== product.slug);
+              return <option key={index} value={String(index + 1)} disabled={disabled}>Position {index + 1} · {occupant === product.slug ? "This product" : placementLabel(occupant)}</option>;
+            })}
+          </select>
+        </label>
+        <label className="admin-field"><span>Product spotlights · position</span>
+          <select name="spotlightsPosition" defaultValue={spotlightPosition >= 0 ? String(spotlightPosition + 1) : ""}>
+            <option value="">Not shown in spotlights</option>
+            {Array.from({ length: 3 }, (_, index) => {
+              const occupant = homepageBlocks.spotlights.productSlugs[index] || "";
+              const disabled = Boolean(occupant && occupant !== product.slug);
+              return <option key={index} value={String(index + 1)} disabled={disabled}>Spotlight {index + 1} · {occupant === product.slug ? "This product" : placementLabel(occupant)}</option>;
+            })}
+          </select>
+        </label>
+        <div className="admin-product-placement-options">
+          <label className="admin-checkbox"><input type="checkbox" name="productStudioEnabled" defaultChecked={homepageBlocks.productStudio.productSlug === product.slug} disabled={Boolean(homepageBlocks.productStudio.productSlug && homepageBlocks.productStudio.productSlug !== product.slug) || (product.status !== "published" && homepageBlocks.productStudio.productSlug !== product.slug)} /> Feature in Product Studio {homepageBlocks.productStudio.productSlug && homepageBlocks.productStudio.productSlug !== product.slug ? "· occupied by " + placementLabel(homepageBlocks.productStudio.productSlug) : ""}</label>
+          <label className="admin-checkbox"><input type="checkbox" name="editorialLeftEnabled" defaultChecked={homepageBlocks.editorialLeft.productSlug === product.slug} disabled={Boolean(homepageBlocks.editorialLeft.productSlug && homepageBlocks.editorialLeft.productSlug !== product.slug) || (product.status !== "published" && homepageBlocks.editorialLeft.productSlug !== product.slug)} /> Feature in Editorial · left {homepageBlocks.editorialLeft.productSlug && homepageBlocks.editorialLeft.productSlug !== product.slug ? "· occupied by " + placementLabel(homepageBlocks.editorialLeft.productSlug) : ""}</label>
+          <label className="admin-checkbox"><input type="checkbox" name="editorialRightEnabled" defaultChecked={homepageBlocks.editorialRight.productSlug === product.slug} disabled={Boolean(homepageBlocks.editorialRight.productSlug && homepageBlocks.editorialRight.productSlug !== product.slug) || (product.status !== "published" && homepageBlocks.editorialRight.productSlug !== product.slug)} /> Feature in Editorial · right {homepageBlocks.editorialRight.productSlug && homepageBlocks.editorialRight.productSlug !== product.slug ? "· occupied by " + placementLabel(homepageBlocks.editorialRight.productSlug) : ""}</label>
+        </div>
+        <p className="admin-field-help">Each location is independent. Leave a location unassigned to keep this product out of it. To free an occupied slot, open the product currently assigned there and remove its placement first.</p>
+        <button className="button button--primary" type="submit">Save this product’s placements</button>
+      </form> : <p>You have read-only access to homepage placements.</p>}
+    </section>
+
+    <section className="admin-settings-panel" id="product-variants">
       <div className="admin-panel-heading"><div><p className="eyebrow">VARIANTS</p><h2>Sizes, colours and SKUs</h2>
         <p>Each variant has its own stock level and optional price override.</p></div></div>
       {variants.length ? <div className="admin-variant-list">
@@ -154,19 +220,42 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       </form>}
     </section>
 
-    <section className="admin-settings-panel">
+    <section className="admin-settings-panel" id="product-gallery">
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT GALLERY</p><h2>Product images and videos</h2>
-        <p>Images and MP4/WebM videos are stored in the private product-media bucket and served through signed URLs. You can upload files or import public Google Drive, Pixabay, Pexels and direct media URLs.</p></div></div>
+        <p>Images and MP4/WebM videos are stored in the private product-media bucket and served through signed URLs. You can upload files or import public Google Drive, Pixabay, Pexels and direct media URLs. For product cards, choose which image is the main image and which is shown on hover.</p></div></div>
+      <p className="form-note">Card image order: the main image appears first; the hover image crossfades on pointer hover. Other images remain in the product detail gallery.</p>
       {media.length ? <div className="admin-media-grid">
-        {media.map((item) => <article key={item.id} className="admin-media-card">
-          {item.signedUrl ? (item.mediaType === "video" ? <video controls playsInline preload="metadata" poster={item.posterSignedUrl || undefined} className="admin-media-preview"><source src={item.signedUrl} type={item.storage_path.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"} /></video> : <Image src={item.signedUrl} alt={item.alt_text || product.title} width={720} height={900} unoptimized />) : <div className="admin-media-placeholder">Media unavailable</div>}
-          <div><strong>{item.alt_text || product.title}</strong><small>{item.mediaType} · {item.source_provider} · order {item.sort_order}</small></div>
-          {canManage && <form action={deleteProductMedia}>
-            <input type="hidden" name="productId" value={product.id} />
-            <input type="hidden" name="mediaId" value={item.id} />
-            <button className="text-action text-action--danger" type="submit">Remove media</button>
-          </form>}
-        </article>)}
+        {media.map((item) => {
+          const cardImages = media.filter((entry) => entry.mediaType === "image" && entry.media_role !== "zoom");
+          const cardImageIndex = item.mediaType === "image" && item.media_role !== "zoom" ? cardImages.findIndex((entry) => entry.id === item.id) : -1;
+          return <article key={item.id} className="admin-media-card">
+            {item.signedUrl ? (item.mediaType === "video" ? <video controls playsInline preload="metadata" poster={item.posterSignedUrl || undefined} className="admin-media-preview"><source src={item.signedUrl} type={item.storage_path.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"} /></video> : <Image src={item.signedUrl} alt={item.alt_text || product.title} width={720} height={900} unoptimized />) : <div className="admin-media-placeholder">Media unavailable</div>}
+            <div><strong>{item.alt_text || product.title}</strong><small>{item.mediaType} · {item.source_provider} · order {item.sort_order}</small>
+              {cardImageIndex === 0 && <span className="admin-status-pill is-published">Card main image</span>}
+              {cardImageIndex === 1 && <span className="admin-status-pill is-published">Card hover image</span>}
+              {cardImageIndex > 1 && <span className="admin-status-pill">Detail gallery image</span>}
+            </div>
+            {canManage && cardImageIndex >= 0 && <div className="admin-media-card__card-order">
+              <form action={setProductMediaCardOrder}>
+                <input type="hidden" name="productId" value={product.id} />
+                <input type="hidden" name="mediaId" value={item.id} />
+                <input type="hidden" name="role" value="main" />
+                <button className="text-action" type="submit" disabled={cardImageIndex === 0}>Set as main</button>
+              </form>
+              <form action={setProductMediaCardOrder}>
+                <input type="hidden" name="productId" value={product.id} />
+                <input type="hidden" name="mediaId" value={item.id} />
+                <input type="hidden" name="role" value="hover" />
+                <button className="text-action" type="submit" disabled={cardImageIndex === 1 || cardImages.length < 2}>Set as hover</button>
+              </form>
+            </div>}
+            {canManage && <form action={deleteProductMedia}>
+              <input type="hidden" name="productId" value={product.id} />
+              <input type="hidden" name="mediaId" value={item.id} />
+              <button className="text-action text-action--danger" type="submit">Remove media</button>
+            </form>}
+          </article>;
+        })}
       </div> : <div className="empty-state"><p>No gallery images uploaded yet.</p></div>}
       {canManage && <div className="admin-media-upload-grid">
         <form action={uploadProductMedia} className="admin-media-upload-card" encType="multipart/form-data">

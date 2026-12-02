@@ -7,7 +7,6 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
-import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { HOMEPAGE_BLOCK_IDS } from "@/lib/storefront/homepage-experience";
 import {
   importStorefrontMediaBatch,
@@ -470,7 +469,16 @@ export async function saveHomepageExperience(formData: FormData) {
 
 export async function saveCategorySizeGuides(formData: FormData) {
   const { user } = await requireAdminPermission("storefront.manage");
-  const rows = LAUNCH_CATEGORIES.map((category) => ({
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: categories } = await admin.from("categories")
+    .select("id,name,slug")
+    .eq("deployment_environment", environment)
+    .eq("is_active", true)
+    .order("sort_order", { ascending: true });
+  if (!categories?.length) redirect("/admin/store-settings?error=size-guide");
+
+  const rows = categories.map((category) => ({
     slug: category.slug,
     enabled: checkbox(formData, "guide_" + category.slug + "_enabled"),
     title: text(formData, "guide_" + category.slug + "_title"),
@@ -489,9 +497,15 @@ export async function saveCategorySizeGuides(formData: FormData) {
     diagram_url: optionalHttpsUrl,
     measurement_guide: z.string().max(2000),
     is_sample: z.boolean()
-  })).length(LAUNCH_CATEGORIES.length);
+  })).max(100);
   const parsed = schema.safeParse(rows);
-  if (!parsed.success || parsed.data.some((guide) => guide.enabled && guide.chart.split(/\r?\n/).filter((line) => line.trim()).length < 2)) {
+  const hasCompleteChart = (chart: string) => {
+    const rows = chart.split(/\r?\n/).map((line) => line.split("|").map((cell) => cell.trim())).filter((row) => row.some(Boolean));
+    if (rows.length < 2 || rows[0].length < 2) return false;
+    const columnCount = rows[0].length;
+    return rows.slice(1).every((row) => row.length === columnCount && row.every((cell) => cell.length > 0));
+  };
+  if (!parsed.success || parsed.data.some((guide) => guide.enabled && !hasCompleteChart(guide.chart))) {
     redirect("/admin/store-settings?error=size-guide");
   }
 
@@ -508,8 +522,19 @@ export async function saveCategorySizeGuides(formData: FormData) {
     }];
   });
 
-  const admin = createSupabaseAdminClient();
-  const environment = await getDeploymentEnvironment();
+  const { data: previousContent } = await admin.from("storefront_content")
+    .select("value_json")
+    .eq("key", "category_size_guides")
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  const previousValue = previousContent?.value_json && typeof previousContent.value_json === "object"
+    && !Array.isArray(previousContent.value_json)
+    ? previousContent.value_json as Record<string, unknown>
+    : {};
+  const previousGuides = previousValue.guides && typeof previousValue.guides === "object"
+    && !Array.isArray(previousValue.guides)
+    ? previousValue.guides as Record<string, unknown>
+    : {};
   let guideMediaBatch: StorefrontMediaBatchResult | null = null;
   let importedGuides: typeof parsed.data;
   try {
@@ -523,7 +548,10 @@ export async function saveCategorySizeGuides(formData: FormData) {
     redirect("/admin/store-settings?error=size-guide-media&mediaReason=" + encodeURIComponent(reason));
   }
 
-  const guides = Object.fromEntries(importedGuides.map(({ slug, ...guide }) => [slug, guide]));
+  const guides = {
+    ...previousGuides,
+    ...Object.fromEntries(importedGuides.map(({ slug, ...guide }) => [slug, guide]))
+  };
   try {
     await savePublicContent(user.id, "category_size_guides", { guides }, true);
   } catch {
