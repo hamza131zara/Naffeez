@@ -251,6 +251,13 @@ begin
   );
 
   if p_outcome = 'success' then
+    delete from public.auth_login_events
+    where deployment_environment = p_environment
+      and created_at < pg_catalog.now() - pg_catalog.make_interval(days => coalesce(v_settings.session_history_days, 90));
+    delete from public.auth_login_sessions
+    where deployment_environment = p_environment
+      and created_at < pg_catalog.now() - pg_catalog.make_interval(days => coalesce(v_settings.session_history_days, 90));
+
     insert into public.auth_login_throttles (
       deployment_environment, account_key_hash, ip_key_hash,
       failed_attempts, window_started_at, blocked_until, updated_at
