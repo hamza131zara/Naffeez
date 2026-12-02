@@ -50,6 +50,14 @@ const NAVIGATION: NavEntry[] = [
     roles: INVENTORY_ROLES
   },
   {
+    label: "Security & Support",
+    roles: ADMIN_ROLES,
+    items: [
+      { label: "Account recovery", href: "/admin/account-recovery", roles: ADMIN_ROLES },
+      { label: "Security settings", href: "/admin/security", roles: ["super_admin"] }
+    ]
+  },
+  {
     label: "Store",
     items: [
       { label: "Store Settings", href: "/admin/store-settings", roles: ["super_admin"] },

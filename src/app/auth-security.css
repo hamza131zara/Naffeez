@@ -1,0 +1,31 @@
+/* Authentication security and account recovery components. */
+.auth-human-check { display:grid; gap:9px; padding:12px; border:1px solid var(--border); background:var(--surface-soft); }
+.auth-human-check > span { color:var(--text-muted); font-size:9px; font-weight:800; letter-spacing:.12em; }
+.auth-turnstile { min-height:65px; max-width:100%; overflow:hidden; }
+.auth-field-note { margin:0; color:var(--text-muted); font-size:11px; line-height:1.55; }
+.auth-form__help { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; }
+.admin-mfa-card { width:min(100%,520px); }
+.admin-mfa-explainer { display:grid; gap:6px; padding:14px; border:1px solid var(--border); background:var(--surface-soft); color:var(--text-secondary); font-size:12px; line-height:1.6; }
+.admin-mfa-explainer strong { color:var(--text); }
+.admin-mfa-qr { display:grid; place-items:center; padding:16px; border:1px solid var(--border); background:#fff; }
+.admin-mfa-qr img { display:block; width:min(240px,100%); height:auto; }
+.admin-mfa-secret { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px; border:1px solid var(--border); background:var(--surface-soft); }
+.admin-mfa-secret code { overflow-wrap:anywhere; font-size:12px; }
+.account-recovery-result { display:grid; gap:10px; padding:16px; border:1px solid var(--border); background:var(--surface-soft); font-size:13px; line-height:1.6; }
+.account-recovery-result > * { margin:0; }
+.account-recovery-reference { font-weight:750; }
+.account-recovery-reference code { padding:4px 7px; border:1px solid var(--border); background:var(--surface); }
+.account-session-list { display:grid; gap:10px; margin-top:16px; }
+.account-session-card { display:grid; gap:6px; padding:14px; border:1px solid var(--border); background:var(--surface-soft); }
+.account-session-card > div { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.account-session-card p,.account-session-card small { margin:0; color:var(--text-muted); font-size:11px; }
+.account-security-actions { margin-top:18px; }
+.admin-recovery-list { display:grid; gap:14px; }
+.admin-recovery-card { display:grid; gap:16px; }
+.admin-recovery-card .admin-panel-heading { margin:0; }
+.admin-recovery-card .admin-order-definition-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media(max-width:640px) {
+  .admin-mfa-secret { align-items:flex-start; flex-direction:column; }
+  .admin-recovery-card .admin-order-definition-list { grid-template-columns:minmax(0,1fr); }
+  .auth-form__help { flex-direction:column; }
+}

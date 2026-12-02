@@ -4,6 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { getAuthSessionId } from "@/lib/auth/security";
 
 const profileSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
@@ -128,6 +131,24 @@ export async function deleteCustomerAddress(formData: FormData) {
 
 export async function signOutCustomer() {
   const supabase = await createSupabaseServerClient();
-  if (supabase) await supabase.auth.signOut();
+  if (supabase) {
+    const [{ data: userData }, { data: sessionData }] = await Promise.all([
+      supabase.auth.getUser(),
+      supabase.auth.getSession()
+    ]);
+    const sessionId = sessionData.session ? getAuthSessionId(sessionData.session.access_token) : null;
+    if (userData.user && sessionId) {
+      const admin = createSupabaseAdminClient();
+      const environment = await getDeploymentEnvironment();
+      await admin.from("auth_login_sessions").update({
+        status: "revoked",
+        ended_at: new Date().toISOString(),
+        end_reason: "customer_signed_out"
+      }).eq("deployment_environment", environment)
+        .eq("session_id", sessionId)
+        .eq("user_id", userData.user.id);
+    }
+    await supabase.auth.signOut();
+  }
   redirect("/account/login");
 }
