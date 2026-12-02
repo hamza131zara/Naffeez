@@ -26,12 +26,14 @@ export function AdminProductSizeMatrix({
   productId,
   sourceVariants,
   defaultColorName = "",
-  defaultColorCode = ""
+  defaultColorCode = "",
+  canManageInventory = false
 }: {
   productId: string;
   sourceVariants: LegacyVariantOption[];
   defaultColorName?: string;
   defaultColorCode?: string;
+  canManageInventory?: boolean;
 }) {
   const [colorName, setColorName] = useState(defaultColorName);
   const [colorCode, setColorCode] = useState(defaultColorCode);
@@ -81,7 +83,7 @@ export function AdminProductSizeMatrix({
         </div>
       </div>
 
-      {sourceVariants.length > 0 && (
+      {canManageInventory && sourceVariants.length > 0 && (
         <label className="admin-field">
           <span>Existing combined-size stock (optional)</span>
           <select value={sourceVariantId} onChange={(event) => selectSource(event.target.value)}>
@@ -182,7 +184,7 @@ export function AdminProductSizeMatrix({
                 max="1000000"
                 step="1"
                 value={row.quantity}
-                disabled={!row.enabled}
+                disabled={!row.enabled || !canManageInventory}
                 onChange={(event) => updateRow(row.sizeLabel, { quantity: event.target.value })}
                 aria-label={"Quantity for size " + row.sizeLabel}
               />
@@ -213,7 +215,9 @@ export function AdminProductSizeMatrix({
           <strong>{totalQuantity.toLocaleString("en-PK")} total units</strong>
         </div>
 
-        {!sourceVariant && <p className="admin-field-help">A checked size with quantity 0 is created as Sold out. Unchecked sizes are not added. Positive quantities are recorded as new opening stock.</p>}
+        {!canManageInventory
+          ? <p className="admin-field-help">You can select customer-visible sizes. An inventory manager must enter stock quantities or reassign existing inventory.</p>
+          : !sourceVariant && <p className="admin-field-help">A checked size with quantity 0 is created as Sold out. Unchecked sizes are not added. Positive quantities are recorded as new opening stock.</p>}
         {sourceVariant && !sourceTotalMatches && (
           <p className="auth-message auth-message--error" role="alert">
             The selected size quantities must total exactly {sourceVariant.availableQuantity}. Current total: {totalQuantity}.
