@@ -178,7 +178,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
           <p className="admin-field-help">Images: JPEG, PNG, WebP or AVIF, up to 8 MB each. Videos: MP4 or WebM, up to 25 MB each. Maximum 40 MB per batch.</p>
           <button className="button button--primary" type="submit">Upload selected media</button>
         </form>
-        {/* FROM GOOGLE DRIVE OR PUBLIC URL. Google Drive files are shared as Anyone with the link · Viewer. Paste one file or media-page URL per line. Maximum 40 MB total per batch. */}
+        {/* FROM GOOGLE DRIVE OR PUBLIC URL. Google Drive files are shared as Anyone with the link · Viewer. Paste one file or media-page URL per line. Pixabay/Pexels page exposing a downloadable file. Maximum 40 MB total per batch. */}
         <AdminProductMediaUrlImporter
           productId={product.id}
           productTitle={product.title}
