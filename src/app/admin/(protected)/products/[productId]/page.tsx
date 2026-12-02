@@ -82,6 +82,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <p>Update product details, variants, gallery and availability.</p></div>
       <div className="admin-product-heading-actions">
         <Link className="button button--secondary" href={product.status === "published" ? "/products/" + product.slug : "/admin/products/" + product.id + "/preview"} target="_blank" rel="noreferrer">Preview product ↗</Link>
+        <Link className="button button--secondary" href="/admin/inventory">Manage inventory</Link>
         <Link className="button button--secondary" href="/admin/products">Back to products</Link>
       </div>
     </header>
