@@ -582,8 +582,12 @@ export type StorefrontMediaBatchResult = {
 export async function importStorefrontMediaBatch(
   admin: ReturnType<typeof import("@/lib/supabase/admin").createSupabaseAdminClient>,
   entries: StorefrontMediaBatchEntry[],
-  environment: string
+  environment: string,
+  storageNamespace = "homepage"
 ): Promise<StorefrontMediaBatchResult> {
+  if (!/^[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(storageNamespace)) {
+    throw new Error("Invalid media storage namespace.");
+  }
   const keys = new Set<string>();
   for (const entry of entries) {
     if (!entry.key || keys.has(entry.key)) throw new Error("Media batch keys must be non-empty and unique.");
@@ -622,7 +626,7 @@ export async function importStorefrontMediaBatch(
         urls.set(item.entry.key, item.existingUrl);
         continue;
       }
-      const storagePath = environment + "/homepage/" + randomUUID() + "." + item.media.extension;
+      const storagePath = environment + "/" + storageNamespace + "/" + randomUUID() + "." + item.media.extension;
       const { error } = await admin.storage.from("storefront-media").upload(storagePath, item.media.bytes, {
         contentType: item.media.mimeType,
         upsert: false,
