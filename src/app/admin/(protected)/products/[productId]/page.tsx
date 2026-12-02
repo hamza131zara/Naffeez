@@ -74,7 +74,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
     const label = variant.size_label || "";
     const hasCombinedSizeLabel = label.includes(",") || label.includes(";") || label.includes(String.fromCharCode(10)) || label.includes(String.fromCharCode(13));
-    if (!hasCombinedSizeLabel || !stock || stock.quantity_reserved !== 0) return [];
+    if (!hasCombinedSizeLabel || !stock || stock.quantity_reserved !== 0 || !variant.color_name) return [];
     return [{
       id: variant.id,
       sizeLabel: label,
