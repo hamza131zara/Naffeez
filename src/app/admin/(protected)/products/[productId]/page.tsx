@@ -117,7 +117,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         : "The last operation could not be completed (" + queryParams.error + ")."}
     </p>}
     {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["size-matrix-created"] || queryParams["media-added"] || queryParams["media-order-updated"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
-    {queryParams["size-matrix-created"] && <p className="auth-message auth-message--success" role="status">Size variants and stock quantities saved. The storefront will show each size's current availability.</p>}
+    {queryParams["size-matrix-created"] && <p className="auth-message auth-message--success" role="status">Size variants and stock quantities saved. The storefront will show each size&apos;s current availability.</p>}
     <nav className="admin-product-workflow-nav" aria-label="Product management steps">
       <a href="#product-details"><span>01</span> Product details</a>
       <a href="#product-variants"><span>02</span> Sizes & stock</a>
