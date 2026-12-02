@@ -551,7 +551,7 @@ export type StorefrontMediaBatchEntry = {
   expected: MediaKind;
 };
 
-async function importUploadedMediaFile(file: File, expected: MediaKind): Promise<ImportedMedia> {
+export async function validateUploadedMediaFile(file: File, expected: MediaKind): Promise<ImportedMedia> {
   const maxBytes = expected === "video" ? VIDEO_LIMIT_BYTES : IMAGE_LIMIT_BYTES;
   if (file.size < 1) throw new Error("Choose a non-empty media file.");
   if (file.size > maxBytes) {
@@ -595,7 +595,7 @@ export async function importStorefrontMediaBatch(
     try {
       if (entry.file && entry.file.size > 0) {
         if (trimmed) throw new Error("Choose either a device upload or a public URL for this media field, not both.");
-        return { entry, existingUrl: "", media: await importUploadedMediaFile(entry.file, entry.expected) };
+        return { entry, existingUrl: "", media: await validateUploadedMediaFile(entry.file, entry.expected) };
       }
       if (!trimmed || isManagedStorefrontMediaUrl(trimmed)) {
         return { entry, existingUrl: trimmed, media: null };
