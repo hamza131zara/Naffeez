@@ -115,7 +115,7 @@ function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCamp
 
     let headline = read("headline", defaults.headline).replace(/\\n/g, "\n");
     if (index === 0 && headline === "Modern layers.Timeless style.") headline = "Modern layers.\nTimeless style.";
-    const hasMedia = Boolean(read("hero_video_url", defaults.hero_video_url) || read("hero_image_url", defaults.hero_image_url) || read("hero_poster_url", defaults.hero_poster_url));
+    const hasMedia = Boolean(read("hero_video_url", defaults.hero_video_url) || read("hero_image_url", defaults.hero_image_url));
     const id = typeof source?.id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(source.id)
       ? source.id
       : "campaign-" + (index + 1);
