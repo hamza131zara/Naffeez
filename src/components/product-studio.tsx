@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { Product } from "@/lib/catalog/types";
 import { ProductGallery } from "@/components/product-gallery";
 import { AddToBagButton } from "@/components/add-to-bag-button";
@@ -32,11 +32,10 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
     ? colorVariants.find((variant) => variant.sizeLabel === size) ?? null
     : sizes.length ? null : colorVariants[0] ?? null;
 
-  const galleryImages = useMemo(() => {
-    const selectedIds = new Set((selectedVariant ? [selectedVariant] : colorVariants).map((variant) => variant.id));
-    const scoped = product.gallery.filter((media) => !media.variantId || selectedIds.has(media.variantId));
-    return scoped.length ? scoped : product.gallery;
-  }, [product.gallery, selectedVariant, colorVariants]);
+  const galleryVariants = selectedVariant ? [selectedVariant] : colorVariants;
+  const selectedGalleryIds = new Set(galleryVariants.map((variant) => variant.id));
+  const scopedGalleryImages = product.gallery.filter((media) => !media.variantId || selectedGalleryIds.has(media.variantId));
+  const galleryImages = scopedGalleryImages.length ? scopedGalleryImages : product.gallery;
 
   const colorAvailableQuantity = colorVariants.reduce((sum, variant) => sum + variant.availableQuantity, 0);
   const allColorVariantsSoldOut = colorVariants.length > 0 && colorVariants.every((variant) => variant.availableQuantity === 0);
