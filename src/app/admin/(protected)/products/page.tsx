@@ -37,7 +37,7 @@ export default async function AdminProductsPage({ searchParams }: {
 
     {canManage && <section className="admin-settings-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">CATALOG</p><h2>Add a product</h2>
-        <p>Set the core details first. After creation, the product editor opens the Size & Stock Matrix so you can choose colours, tick available sizes and enter each size's quantity before publishing.</p></div></div>
+        <p>Set the core details first. After creation, the product editor opens the Size & Stock Matrix so you can choose colours, tick available sizes and enter each size&apos;s quantity before publishing.</p></div></div>
       <form action={createProduct} className="admin-product-create-form">
         <section className="admin-product-create-step">
           <div className="admin-product-create-step__heading"><span>01</span><div><h3>Product identity</h3><p>Start with the name customers will recognise and where it belongs in your catalogue.</p></div></div>
