@@ -15,6 +15,8 @@ export async function signOutOtherSessions() {
     supabase.auth.getSession()
   ]);
   if (userError || !userData.user || sessionError || !sessionData.session) redirect("/account/login");
+  const currentSessionId = getAuthSessionId(sessionData.session.access_token);
+  if (!currentSessionId) redirect("/account/security?error=revoke");
 
   const { error } = await supabase.auth.signOut({ scope: "others" });
   if (error) redirect("/account/security?error=revoke");
