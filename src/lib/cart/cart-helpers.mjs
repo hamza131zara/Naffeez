@@ -41,7 +41,8 @@ export function addCartLine(lines, line, availableQuantity, maxQuantity = MAX_CA
   const available = Number.isFinite(availableQuantity)
     ? Math.max(0, Math.floor(availableQuantity))
     : Number.POSITIVE_INFINITY;
-  const limit = Math.min(MAX_CART_QUANTITY, Math.max(1, Math.floor(maxQuantity)));
+  const requestedLimit = Number.isFinite(maxQuantity) ? Math.floor(maxQuantity) : MAX_CART_QUANTITY;
+  const limit = Math.min(MAX_CART_QUANTITY, Math.max(1, requestedLimit));
 
   if (available < 1) return { lines: safeLines, status: "out-of-stock" };
 
