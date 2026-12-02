@@ -21,6 +21,12 @@ export async function getAuthSecurityContext(request: NextRequest, accountIdenti
   };
 }
 
+export function hashAccountIdentifier(email: string) {
+  const secret = process.env.AUTH_SECURITY_HASH_SECRET || process.env.SUPABASE_SECRET_KEY;
+  if (!secret) throw new Error("AUTH_SECURITY_HASH_SECRET or SUPABASE_SECRET_KEY is required.");
+  return createHmac("sha256", secret).update("account:" + email.trim().toLowerCase()).digest("hex");
+}
+
 export function hashRecoveryIp(ip: string) {
   const secret = process.env.AUTH_SECURITY_HASH_SECRET || process.env.SUPABASE_SECRET_KEY;
   if (!secret) throw new Error("AUTH_SECURITY_HASH_SECRET or SUPABASE_SECRET_KEY is required.");
