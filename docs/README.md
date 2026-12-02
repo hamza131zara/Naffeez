@@ -73,6 +73,7 @@ This directory is the source of truth for product requirements, UX, visual desig
 
 ## Phase 4–6 execution plans
 
+- [Remaining Work and Final Release Sequence](RELEASE_READINESS_SEQUENCE.md) — Staging owner setup, content/business configuration, acceptance tests, invoice/PDF printing and parcel labels, transactional notifications, expiry scheduler, dependency/migration cleanup, Phase 5 QA, Hostinger domain connection, Production preparation and owner-authorized go-live.
 - [Phase 4 — MVP Development Execution Plan](phase-4/DEVELOPMENT_EXECUTION_PLAN.md)
 - [Phase 5 — QA, Security and Performance Plan](phase-5/QA_SECURITY_PERFORMANCE_PLAN.md)
 - [Phase 6 — Deployment, Operations and Maintenance Runbook](phase-6/DEPLOYMENT_OPERATIONS_MAINTENANCE_RUNBOOK.md)
