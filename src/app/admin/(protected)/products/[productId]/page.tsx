@@ -88,7 +88,8 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     </header>
 
     {queryParams.error && <p className="auth-message auth-message--error" role="alert">
-      {queryParams.error === "media-import" ? <><span>One or more media links could not be imported.</span><br /><strong>Import details:</strong> {queryParams.mediaReason || "Check the public file URL, sharing permissions, supported media type and size."}</>
+      {queryParams.error === "variant-size" ? "Enter one size per variant (for example M). To offer S, M, L and XL, create four separate variants and assign stock to each."
+        : queryParams.error === "media-import" ? <><span>One or more media links could not be imported.</span><br /><strong>Import details:</strong> {queryParams.mediaReason || "Check the public file URL, sharing permissions, supported media type and size."}</>
         : queryParams.error === "media-size" ? "Media size limit exceeded: images up to 8 MiB, videos up to 25 MiB, and up to 40 MiB total per batch."
         : queryParams.error === "media-type" ? "Unsupported media. Use JPEG, PNG, WebP, AVIF, MP4 or WebM files."
         : queryParams.error === "media-save" ? "The files were validated but could not be saved to Naffeez storage. Please retry or contact the administrator."
