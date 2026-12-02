@@ -30,7 +30,7 @@ const productSchema = z.object({
 const variantSchema = z.object({
   productId: z.string().uuid(),
   sku: z.string().trim().max(80),
-  sizeLabel: z.string().trim().max(40).refine((value) => value === "" || isSingleVariantSizeLabel(value), "Enter one size per variant. Do not combine sizes with commas."),
+  sizeLabel: z.string().trim().min(1).max(40).refine(isSingleVariantSizeLabel, "Enter one size per variant. Do not combine sizes with commas."),
   colorName: z.string().trim().max(80),
   colorCode: z.string().trim().max(16).regex(/^$|^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/),
   priceOverride: z.string().trim(),
