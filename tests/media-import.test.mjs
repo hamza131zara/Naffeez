@@ -7,7 +7,8 @@ import {
   isProviderPage,
   mediaDownloadFailureMessage,
   respondToPinnedLookup,
-  resolveProviderPageMediaUrl
+  resolveProviderPageMediaUrl,
+  validateUploadedMediaFile
 } from "../src/lib/media/import.ts";
 
 
@@ -71,6 +72,24 @@ test("does not label other provider 403 responses as Pixabay download failures",
   const message = mediaDownloadFailureMessage("images.pexels.com", "/photo.jpg", 403);
   assert.match(message, /HTTP 403/);
   assert.doesNotMatch(message, /cannot bypass Pixabay/);
+});
+
+test("validates a device-uploaded JPEG by file signature and expected media type", async () => {
+  const file = new File([Buffer.from([0xff, 0xd8, 0xff, 0x00])], "hero.jpg", { type: "image/jpeg" });
+  const media = await validateUploadedMediaFile(file, "image");
+  assert.equal(media.mediaType, "image");
+  assert.equal(media.mimeType, "image/jpeg");
+  assert.equal(media.sourceProvider, "upload");
+});
+
+test("rejects a device-uploaded file whose bytes do not match a supported media signature", async () => {
+  const file = new File([Buffer.from("<html>not an image</html>")], "hero.jpg", { type: "image/jpeg" });
+  await assert.rejects(() => validateUploadedMediaFile(file, "image"), /not a supported/);
+});
+
+test("rejects a video file selected in an image field", async () => {
+  const file = new File([Buffer.from("0000ftypisom0000")], "hero.mp4", { type: "video/mp4" });
+  await assert.rejects(() => validateUploadedMediaFile(file, "image"), /does not match the image field/);
 });
 
 test("recognizes the supported image signatures", () => {
