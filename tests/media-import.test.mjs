@@ -57,7 +57,7 @@ test("explains when Pixabay download endpoints refuse server-side downloads", ()
     "/images/download/u_p7mp6qzbbr-man-10597228_1920.jpg",
     403
   );
-  assert.match(message, /cdn\\.pixabay\\.com/);
+  assert.ok(message.includes("cdn.pixabay.com"));
   assert.match(message, /upload the file from your device/);
   assert.match(message, /cannot bypass Pixabay/);
 });
