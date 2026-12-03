@@ -22,11 +22,11 @@ export default async function AdminProductPreviewPage({ params }: { params: Para
   const admin = createSupabaseAdminClient();
   const [{ data: rawProduct }, { data: categories }, { data: sizeGuideRow }] = await Promise.all([
     admin.from("products")
-      .select("id,slug,title,description,base_price_minor,compare_at_price_minor,category_id,material,fit,season,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(quantity_on_hand,quantity_reserved)),product_media(id,storage_path,alt_text,sort_order,media_role,media_type,variant_id,zoom_storage_path,detail_label,poster_storage_path)")
+      .select("id,slug,title,description,base_price_minor,compare_at_price_minor,category_id,product_type,size_guide_slug,material,fit,season,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(quantity_on_hand,quantity_reserved)),product_media(id,storage_path,alt_text,sort_order,media_role,media_type,variant_id,zoom_storage_path,detail_label,poster_storage_path)")
       .eq("id", productId)
       .eq("deployment_environment", environment)
       .maybeSingle(),
-    admin.from("categories").select("id,name,slug").eq("deployment_environment", environment),
+    admin.from("categories").select("id,name,slug,parent_id").eq("deployment_environment", environment),
     admin.from("storefront_content").select("value_json").eq("key", "category_size_guides").eq("deployment_environment", environment).maybeSingle()
   ]);
   if (!rawProduct) notFound();
@@ -91,6 +91,8 @@ export default async function AdminProductPreviewPage({ params }: { params: Para
     material: rawProduct.material,
     fit: rawProduct.fit,
     season: rawProduct.season,
+    productType: rawProduct.product_type,
+    sizeGuideSlug: rawProduct.size_guide_slug,
     images: gallery.filter((item) => item.mediaType === "image").map((item) => ({
       id: item.id, src: item.src, alt: item.alt, sortOrder: item.sortOrder, mediaRole: item.mediaRole,
       variantId: item.variantId, zoomSrc: item.zoomSrc, detailLabel: item.detailLabel
@@ -102,7 +104,9 @@ export default async function AdminProductPreviewPage({ params }: { params: Para
   const category = (categories || []).find((item) => item.id === rawProduct.category_id);
   const content = record(sizeGuideRow?.value_json);
   const guides = record(content.guides);
-  const guide = record(category ? guides[category.slug] : null);
+  const selectedGuideSlug = rawProduct.size_guide_slug || category?.slug || "";
+  const guide = record(selectedGuideSlug ? guides[selectedGuideSlug] : null);
+  const parentCategory = category?.parent_id ? (categories || []).find((item) => item.id === category.parent_id) : null;
   const sizeGuide: CategorySizeGuide | null = guide.enabled === true ? {
     title: typeof guide.title === "string" ? guide.title : (category?.name || "Product") + " Size Guide",
     note: typeof guide.note === "string" ? guide.note : "",
@@ -125,7 +129,7 @@ export default async function AdminProductPreviewPage({ params }: { params: Para
           <Link className="text-action" href={"/products/" + rawProduct.slug} target="_blank" rel="noreferrer">Open public page ↗</Link>
         </div>
       </div>
-      <ProductStudio product={product} sizeGuide={sizeGuide} categoryLabel={category?.name || "Products"} previewMode />
+      <ProductStudio product={product} sizeGuide={sizeGuide} categoryLabel={[parentCategory?.name, category?.name].filter(Boolean).join(" / ") || "Products"} previewMode />
     </div>
   );
 }
