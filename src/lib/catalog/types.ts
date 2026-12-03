@@ -37,6 +37,8 @@ export type Product = {
   material: string | null;
   fit: string | null;
   season: string | null;
+  productType: "stuff" | "styles" | "variant";
+  sizeGuideSlug: string | null;
   images: ProductImage[];
   gallery: ProductMedia[];
   variants: ProductVariant[];
@@ -48,6 +50,7 @@ export type Category = {
   slug: string;
   description: string | null;
   sortOrder: number;
+  parentId: string | null;
 };
   
 export type Collection = {
