@@ -22,6 +22,8 @@ const productSchema = z.object({
   price: z.coerce.number().finite().min(0).max(10000000),
   compareAtPrice: z.string().trim().max(16).refine((value) => value === "" || /^\d+(?:\.\d{1,2})?$/.test(value)),
   categoryId: z.string().uuid().or(z.literal("")),
+  productType: z.enum(["stuff", "styles", "variant"]),
+  sizeGuideSlug: z.string().trim().max(120),
   material: z.string().trim().max(120),
   fit: z.string().trim().max(120),
   season: z.string().trim().max(120),
@@ -46,6 +48,26 @@ function field(data: FormData, name: string) {
 function safeMediaError(error: unknown): string {
   const raw = error instanceof Error ? error.message : "The media file could not be imported.";
   return raw.replaceAll("\n", " ").replaceAll("\r", " ").trim().slice(0, 220);
+}
+
+async function hasEnabledSizeGuide(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  environment: string,
+  slug: string
+): Promise<boolean> {
+  if (!slug) return true;
+  const { data } = await admin.from("storefront_content")
+    .select("value_json")
+    .eq("key", "category_size_guides")
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  const value = data?.value_json;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const guides = (value as Record<string, unknown>).guides;
+  if (!guides || typeof guides !== "object" || Array.isArray(guides)) return false;
+  const guide = (guides as Record<string, unknown>)[slug];
+  return Boolean(guide && typeof guide === "object" && !Array.isArray(guide)
+    && (guide as Record<string, unknown>).enabled === true);
 }
 
 function revalidateCatalog() {
@@ -158,6 +180,8 @@ export async function createProduct(formData: FormData) {
     price: field(formData, "price"),
     compareAtPrice: field(formData, "compareAtPrice"),
     categoryId: field(formData, "categoryId"),
+    productType: field(formData, "productType") || "styles",
+    sizeGuideSlug: field(formData, "sizeGuideSlug"),
     material: field(formData, "material"),
     fit: field(formData, "fit"),
     season: field(formData, "season"),
@@ -174,6 +198,9 @@ export async function createProduct(formData: FormData) {
     const { data: category } = await admin.from("categories").select("id").eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
     if (!category) redirect("/admin/products?error=category-environment");
   }
+  if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))) {
+    redirect("/admin/products?error=size-guide");
+  }
   const now = new Date().toISOString();
   const { data, error } = await admin.from("products").insert({
     deployment_environment: environment,
@@ -183,6 +210,8 @@ export async function createProduct(formData: FormData) {
     base_price_minor: Math.round(parsed.data.price * 100),
     compare_at_price_minor: compareAtMinor,
     category_id: parsed.data.categoryId || null,
+    product_type: parsed.data.productType,
+    size_guide_slug: parsed.data.sizeGuideSlug || null,
     material: parsed.data.material || null,
     fit: parsed.data.fit || null,
     season: parsed.data.season || null,
@@ -214,6 +243,8 @@ export async function updateProduct(formData: FormData) {
     price: field(formData, "price"),
     compareAtPrice: field(formData, "compareAtPrice"),
     categoryId: field(formData, "categoryId"),
+    productType: field(formData, "productType") || "styles",
+    sizeGuideSlug: field(formData, "sizeGuideSlug"),
     material: field(formData, "material"),
     fit: field(formData, "fit"),
     season: field(formData, "season"),
@@ -232,6 +263,9 @@ export async function updateProduct(formData: FormData) {
     const { data: category } = await admin.from("categories").select("id").eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
     if (!category) redirect("/admin/products/" + productId + "?error=category-environment");
   }
+  if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))) {
+    redirect("/admin/products/" + productId + "?error=size-guide");
+  }
 
   const now = new Date().toISOString();
   const { data, error } = await admin.from("products").update({
@@ -241,6 +275,8 @@ export async function updateProduct(formData: FormData) {
     base_price_minor: Math.round(parsed.data.price * 100),
     compare_at_price_minor: compareAtMinor,
     category_id: parsed.data.categoryId || null,
+    product_type: parsed.data.productType,
+    size_guide_slug: parsed.data.sizeGuideSlug || null,
     material: parsed.data.material || null,
     fit: parsed.data.fit || null,
     season: parsed.data.season || null,
@@ -301,19 +337,27 @@ export async function createCategory(formData: FormData) {
     name: z.string().trim().min(2).max(80),
     slug: slugSchema,
     description: z.string().trim().max(600),
-    sortOrder: z.coerce.number().int().min(0).max(10000)
+    sortOrder: z.coerce.number().int().min(0).max(10000),
+    parentId: z.string().uuid().or(z.literal(""))
   });
   const parsed = schema.safeParse({
     name: field(formData, "name"),
     slug: field(formData, "slug"),
     description: field(formData, "description"),
-    sortOrder: field(formData, "sortOrder") || "0"
+    sortOrder: field(formData, "sortOrder") || "0",
+    parentId: field(formData, "parentId")
   });
   if (!parsed.success) redirect("/admin/products?error=category");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
+  if (parsed.data.parentId) {
+    const { data: parent } = await admin.from("categories").select("id,parent_id")
+      .eq("id", parsed.data.parentId).eq("deployment_environment", environment).maybeSingle();
+    if (!parent || parent.parent_id) redirect("/admin/products?error=category-parent");
+  }
   const { data, error } = await admin.from("categories").insert({
     deployment_environment: environment,
+    parent_id: parsed.data.parentId || null,
     name: parsed.data.name,
     slug: parsed.data.slug,
     description: parsed.data.description || null,
@@ -485,7 +529,12 @@ export async function createProductSizeMatrix(formData: FormData) {
   });
 
   if (error) {
-    const reason = encodeURIComponent(String(error.message || "Check the selected sizes, quantities and stock source.").replaceAll("\\n", " ").replaceAll("\\r", " ").slice(0, 180));
+    const message = String(error.message || "Check the selected sizes, quantities and stock source.")
+      .replaceAll("\\n", " ").replaceAll("\\r", " ").slice(0, 180);
+    if (/A variant already exists for size/i.test(message)) {
+      redirect("/admin/products/" + productId + "?error=variant-exists&matrixReason=" + encodeURIComponent(message));
+    }
+    const reason = encodeURIComponent(message);
     redirect("/admin/products/" + productId + "?error=size-matrix&matrixReason=" + reason);
   }
 
@@ -570,9 +619,10 @@ async function persistProductMediaBatch(args: {
   productTitle: string;
   altText: string;
   actorId: string;
+  variantId: string | null;
   images: ProductMediaPayload[];
 }) {
-  const { admin, productId, productTitle, altText, actorId, images } = args;
+  const { admin, productId, productTitle, altText, actorId, variantId, images } = args;
   const { data: lastMedia } = await admin.from("product_media")
     .select("sort_order")
     .eq("product_id", productId)
@@ -581,7 +631,7 @@ async function persistProductMediaBatch(args: {
     .maybeSingle();
   let nextOrder = (lastMedia?.sort_order ?? -1) + 1;
   const paths: string[] = [];
-  const rows: Array<{ product_id: string; storage_path: string; alt_text: string; sort_order: number; media_role: string; media_type: string; source_provider: string; poster_storage_path: null }> = [];
+  const rows: Array<{ product_id: string; variant_id: string | null; storage_path: string; alt_text: string; sort_order: number; media_role: string; media_type: string; source_provider: string; poster_storage_path: null }> = [];
 
   for (const image of images) {
     const storagePath = productId + "/" + randomUUID() + "." + image.extension;
@@ -596,6 +646,7 @@ async function persistProductMediaBatch(args: {
     paths.push(storagePath);
     rows.push({
       product_id: productId,
+      variant_id: variantId,
       storage_path: storagePath,
       alt_text: altText || productTitle,
       sort_order: nextOrder++,
@@ -630,6 +681,7 @@ export async function uploadProductMedia(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const productId = field(formData, "productId");
   const altText = field(formData, "altText");
+  const variantId = field(formData, "variantId");
   const files = formData.getAll("files").filter((entry): entry is File => entry instanceof File && entry.size > 0);
   if (!uuidSchema.safeParse(productId).success || files.length < 1 || files.length > MEDIA_BATCH_LIMIT) {
     redirect("/admin/products/" + productId + "?error=media");
@@ -653,9 +705,15 @@ export async function uploadProductMedia(formData: FormData) {
   const { data: product } = await admin.from("products").select("id,title")
     .eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!product) redirect("/admin/products?error=missing");
+  if (variantId) {
+    const { data: variant } = await admin.from("product_variants").select("id")
+      .eq("id", variantId).eq("product_id", productId).eq("deployment_environment", environment).maybeSingle();
+    if (!variant) redirect("/admin/products/" + productId + "?error=media-colour");
+  }
 
   const result = await persistProductMediaBatch({
-    admin, productId, productTitle: product.title, altText, actorId: user.id, images
+    admin, productId, productTitle: product.title, altText, actorId: user.id,
+    variantId: variantId || null, images
   });
   if (!result.ok) redirect("/admin/products/" + productId + "?error=media-save");
   revalidateCatalog();
@@ -666,6 +724,7 @@ export async function importProductMediaFromUrls(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const productId = field(formData, "productId");
   const altText = field(formData, "altText");
+  const variantId = field(formData, "variantId");
   const urls = field(formData, "urls").split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
   if (!uuidSchema.safeParse(productId).success || urls.length < 1 || urls.length > MEDIA_BATCH_LIMIT) {
     redirect("/admin/products/" + productId + "?error=media-links");
@@ -676,6 +735,11 @@ export async function importProductMediaFromUrls(formData: FormData) {
   const { data: product } = await admin.from("products").select("id,title")
     .eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!product) redirect("/admin/products?error=missing");
+  if (variantId) {
+    const { data: variant } = await admin.from("product_variants").select("id")
+      .eq("id", variantId).eq("product_id", productId).eq("deployment_environment", environment).maybeSingle();
+    if (!variant) redirect("/admin/products/" + productId + "?error=media-colour");
+  }
 
   let images: ProductMediaPayload[];
   try {
@@ -697,7 +761,8 @@ export async function importProductMediaFromUrls(formData: FormData) {
   }
 
   const result = await persistProductMediaBatch({
-    admin, productId, productTitle: product.title, altText, actorId: user.id, images
+    admin, productId, productTitle: product.title, altText, actorId: user.id,
+    variantId: variantId || null, images
   });
   if (!result.ok) redirect("/admin/products/" + productId + "?error=media-save");
   revalidateCatalog();
