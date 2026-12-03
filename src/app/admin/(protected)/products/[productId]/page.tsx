@@ -18,7 +18,8 @@ import {
   uploadProductMedia,
   importProductMediaFromUrls,
   updateProductHomepagePlacements,
-  setProductMediaCardOrder
+  setProductMediaCardOrder,
+  setProductMediaGalleryColour
 } from "../actions";
 
 export const metadata = { title: "Edit Product" };
@@ -27,7 +28,7 @@ type RouteParams = Promise<{ productId: string }>;
 
 export default async function AdminProductDetailPage({ params, searchParams }: {
   params: RouteParams;
-  searchParams: Promise<{ error?: string; mediaReason?: string; matrixReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "size-matrix-created"?: string; "media-added"?: string; "media-order-updated"?: string }>;
+  searchParams: Promise<{ error?: string; mediaReason?: string; matrixReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "size-matrix-created"?: string; "media-added"?: string; "media-order-updated"?: string; "media-colour-updated"?: string }>;
 }) {
   const { productId } = await params;
   const { role } = await requireAdminPermission("products.view");
@@ -102,7 +103,12 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     if (!guide || typeof guide !== "object" || Array.isArray(guide) || (guide as Record<string, unknown>).enabled !== true) return [];
     return [{ slug: category.slug, title: typeof (guide as Record<string, unknown>).title === "string" ? String((guide as Record<string, unknown>).title) : category.name + " Size Guide", categoryName: category.name }];
   });
-  const mediaColourOptions = Array.from(new Map(existingVariants.filter((item) => item.colorName).map((item) => [item.colorName as string, { id: item.id, label: item.colorName as string }])).values());
+  const mediaColourOptions = Array.from(new Map(existingVariants.filter((item) => item.colorName).map((item) => {
+    const colorName = item.colorName as string;
+    const photoCount = media.filter((entry) => Boolean(entry.variant_id)
+      && variants.find((variant) => variant.id === entry.variant_id)?.color_name === colorName).length;
+    return [colorName, { id: item.id, label: colorName + " · " + photoCount + " photos", photoCount }];
+  })).values());
   const categoryForProduct = categoryRecords.find((item) => item.id === product.category_id);
   const defaultSizeGuideSlug = product.size_guide_slug || categoryForProduct?.slug || "";
   const homepageBlocks = normalizeHomepageBlocks(homepageContent?.value_json);
@@ -236,7 +242,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
                 <span>On hand: <strong>{stock?.quantity_on_hand ?? 0}</strong></span>
                 <span>Reserved: <strong>{stock?.quantity_reserved ?? 0}</strong></span>
                 <span>Available: <strong>{stock ? stock.quantity_on_hand - stock.quantity_reserved : 0}</strong></span>
-                <span>Colour photos: <strong>{media.filter((item) => item.variant_id === variant.id).length}</strong></span>
+                <span>Colour photos: <strong>{media.filter((item) => Boolean(item.variant_id) && variants.find((candidate) => candidate.id === item.variant_id)?.color_name === variant.color_name).length}</strong></span>
               </div>
               <button className="button button--secondary" type="submit">Save variant details</button>
             </form> : <div><strong>{variant.sku || "No SKU"}</strong><span>{variant.size_label || "No size"} / {variant.color_name || "No colour"}</span></div>}
@@ -258,7 +264,15 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     <section className="admin-settings-panel" id="product-gallery">
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT GALLERY</p><h2>Product images and videos</h2>
         <p>Images and MP4/WebM videos are stored in the private product-media bucket and served through signed URLs. You can upload files or import public Google Drive, Pixabay, Pexels and direct media URLs. For product cards, choose which image is the main image and which is shown on hover.</p></div></div>
-      <p className="form-note">Card image order: the main image appears first; the hover image crossfades on pointer hover. Other images remain in the product detail gallery.</p>
+      <p className="form-note">Upload or import around 7–10 clear photos for each colour. Assign each batch to its colour; shared photos appear with every colour. Card image order remains separate from the colour-specific detail gallery.</p>
+      {queryParams["media-colour-updated"] && <p className="auth-message auth-message--success" role="status">{queryParams["media-colour-updated"]} photo(s) reassigned to the selected colour gallery.</p>}
+      {canManage && mediaColourOptions.length > 0 && media.some((item) => !item.variant_id) && <form action={setProductMediaGalleryColour} className="admin-media-gallery-bulk">
+        <input type="hidden" name="productId" value={product.id} />
+        <input type="hidden" name="mediaId" value="all-shared" />
+        <label className="admin-field"><span>Assign all shared photos to one colour</span><select name="variantId" required defaultValue=""><option value="">Choose colour</option>{mediaColourOptions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+        <p className="admin-field-help">This moves every photo currently marked Shared into the selected colour gallery. Existing colour-specific galleries are unchanged.</p>
+        <button className="button button--secondary" type="submit">Assign all shared photos</button>
+      </form>
       {media.length ? <div className="admin-media-grid">
         {media.map((item) => {
           const cardImages = media.filter((entry) => entry.mediaType === "image" && entry.media_role !== "zoom");
@@ -284,6 +298,15 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
                 <button className="text-action" type="submit" disabled={cardImageIndex === 1 || cardImages.length < 2}>Set as hover</button>
               </form>
             </div>}
+            {canManage && <form action={setProductMediaGalleryColour} className="admin-media-card__gallery-form">
+              <input type="hidden" name="productId" value={product.id} />
+              <input type="hidden" name="mediaId" value={item.id} />
+              <label className="admin-field"><span>Gallery assignment</span><select name="variantId" defaultValue={item.variant_id || ""}>
+                <option value="">Shared product gallery</option>
+                {mediaColourOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+              </select></label>
+              <button className="text-action" type="submit">Save gallery assignment</button>
+            </form>}
             {canManage && <form action={deleteProductMedia}>
               <input type="hidden" name="productId" value={product.id} />
               <input type="hidden" name="mediaId" value={item.id} />
