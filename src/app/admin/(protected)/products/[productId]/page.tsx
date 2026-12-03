@@ -219,7 +219,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     <section className="admin-settings-panel" id="product-variants">
       <div className="admin-panel-heading"><div><p className="eyebrow">VARIANTS</p><h2>Sizes, colours and SKUs</h2>
         <p>Each variant has its own stock level and optional price override.</p></div></div>
-      {variants.length === 0 && <p className="auth-message auth-message--error" role="status">No colour/size variants exist for this product. This is why the storefront shows Out of stock and Add to Bag is disabled. Add the product colours and size quantities below.</p>}
+      {!variants.some((variant) => variant.is_active) && <p className="auth-message auth-message--error" role="status">No colour/size variants exist for this product. This is why the storefront shows Out of stock and Add to Bag is disabled. Add the product colours and size quantities below.</p>}
       {variants.length > 0 && <div className="admin-variant-list">
         {variants.map((variant) => {
           const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
