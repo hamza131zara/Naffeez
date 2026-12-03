@@ -109,7 +109,7 @@ test("parent category shop filters include products stored under active sub-cate
   assert.match(catalog, /\.eq\("parent_id", category\.id\)/);
   assert.match(catalog, /query\.in\("category_id", categoryIds\)/);
   assert.match(shopPage, /getActiveCategories/);
-  assert.match(shopPage, /item\.parentId === item\.id/);
+  assert.match(shopPage, /item\.parentId === category\.id/);
 });
 
 test("sold-out variants remain disabled and the customer sees an explicit Sold out label", () => {
