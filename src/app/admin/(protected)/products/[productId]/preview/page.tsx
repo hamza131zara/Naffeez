@@ -91,7 +91,7 @@ export default async function AdminProductPreviewPage({ params }: { params: Para
     material: rawProduct.material,
     fit: rawProduct.fit,
     season: rawProduct.season,
-    productType: rawProduct.product_type,
+    productType: rawProduct.product_type || "styles",
     sizeGuideSlug: rawProduct.size_guide_slug,
     images: gallery.filter((item) => item.mediaType === "image").map((item) => ({
       id: item.id, src: item.src, alt: item.alt, sortOrder: item.sortOrder, mediaRole: item.mediaRole,
