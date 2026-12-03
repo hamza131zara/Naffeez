@@ -40,9 +40,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
     (media) => Boolean(media.variantId) && selectedColorVariantIds.has(media.variantId!)
   );
   const sharedGallery = product.gallery.filter((media) => !media.variantId);
-  const galleryImages = colourSpecificGallery.length
-    ? [...sharedGallery, ...colourSpecificGallery]
-    : sharedGallery.length ? sharedGallery : product.gallery;
+  const galleryImages = [...sharedGallery, ...colourSpecificGallery];
 
   const colorAvailableQuantity = colorVariants.reduce((sum, variant) => sum + variant.availableQuantity, 0);
   const allColorVariantsSoldOut = colorVariants.length > 0 && colorVariants.every((variant) => variant.availableQuantity === 0);
