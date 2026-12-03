@@ -25,10 +25,12 @@ export default async function ProductStudioPage({ params }: { params: Params }) 
   if (!product) notFound();
 
   const category = categories.find((item) => item.id === product.categoryId);
+  const parentCategory = category?.parentId ? categories.find((item) => item.id === category.parentId) : null;
   const guides = sizeGuideContent.guides && typeof sizeGuideContent.guides === "object" && !Array.isArray(sizeGuideContent.guides)
     ? sizeGuideContent.guides as Record<string, unknown>
     : {};
-  const rawGuide = category ? guides[category.slug] : null;
+  const selectedGuideSlug = product.sizeGuideSlug || category?.slug || "";
+  const rawGuide = selectedGuideSlug ? guides[selectedGuideSlug] : null;
   const guideRecord = rawGuide && typeof rawGuide === "object" && !Array.isArray(rawGuide)
     ? rawGuide as Record<string, unknown>
     : null;
@@ -46,7 +48,11 @@ export default async function ProductStudioPage({ params }: { params: Params }) 
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <Link href="/">Home</Link> &nbsp;/&nbsp; <Link href="/shop">Shop</Link> &nbsp;/&nbsp; {product.title}
       </nav>
-      <ProductStudio product={product} sizeGuide={sizeGuide} categoryLabel={category?.name ?? "Products"} />
+      <ProductStudio
+        product={product}
+        sizeGuide={sizeGuide}
+        categoryLabel={[parentCategory?.name, category?.name].filter(Boolean).join(" / ") || "Products"}
+      />
       <ProductRecommendations currentProduct={product} products={catalogue.products} categories={categories} />
     </div>
   );

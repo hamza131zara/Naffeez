@@ -7,6 +7,7 @@ import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permi
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { AdminProductMediaUrlImporter } from "@/components/admin-product-media-url-importer";
 import { AdminProductSizeMatrix } from "@/components/admin-product-size-matrix";
+import { AdminProductCategoryFields } from "@/components/admin-product-category-fields";
 import { normalizeHomepageBlocks } from "@/lib/storefront/homepage-experience";
 import {
   deleteProduct,
@@ -17,7 +18,8 @@ import {
   uploadProductMedia,
   importProductMediaFromUrls,
   updateProductHomepagePlacements,
-  setProductMediaCardOrder
+  setProductMediaCardOrder,
+  setProductMediaGalleryColour
 } from "../actions";
 
 export const metadata = { title: "Edit Product" };
@@ -26,7 +28,7 @@ type RouteParams = Promise<{ productId: string }>;
 
 export default async function AdminProductDetailPage({ params, searchParams }: {
   params: RouteParams;
-  searchParams: Promise<{ error?: string; mediaReason?: string; matrixReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "size-matrix-created"?: string; "media-added"?: string; "media-order-updated"?: string }>;
+  searchParams: Promise<{ error?: string; mediaReason?: string; matrixReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "size-matrix-created"?: string; "media-added"?: string; "media-order-updated"?: string; "media-colour-updated"?: string }>;
 }) {
   const { productId } = await params;
   const { role } = await requireAdminPermission("products.view");
@@ -36,15 +38,16 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const [{ data: product }, { data: categories }, { data: homepageContent }, { data: placementProducts }] = await Promise.all([
+  const [{ data: product }, { data: categories }, { data: homepageContent }, { data: placementProducts }, { data: sizeGuideContent }] = await Promise.all([
     admin.from("products")
-      .select("id,title,slug,description,status,base_price_minor,compare_at_price_minor,category_id,material,fit,season,audience,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,media_type,poster_storage_path,source_provider,zoom_storage_path,detail_label)")
+      .select("id,title,slug,description,status,base_price_minor,compare_at_price_minor,category_id,product_type,size_guide_slug,material,fit,season,audience,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,media_type,poster_storage_path,source_provider,variant_id,zoom_storage_path,detail_label)")
       .eq("id", productId)
       .eq("deployment_environment", environment)
       .maybeSingle(),
-    admin.from("categories").select("id,name,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true }),
+    admin.from("categories").select("id,name,slug,parent_id,is_active,sort_order").eq("deployment_environment", environment).order("sort_order", { ascending: true }),
     admin.from("storefront_content").select("value_json").eq("key", "homepage_experience").eq("deployment_environment", environment).maybeSingle(),
-    admin.from("products").select("slug,title,status").eq("deployment_environment", environment).eq("status", "published").not("slug", "like", "sample-%").order("title", { ascending: true }).limit(100)
+    admin.from("products").select("slug,title,status").eq("deployment_environment", environment).eq("status", "published").not("slug", "like", "sample-%").order("title", { ascending: true }).limit(100),
+    admin.from("storefront_content").select("value_json").eq("key", "category_size_guides").eq("deployment_environment", environment).maybeSingle()
   ]);
   if (!product) notFound();
 
@@ -70,21 +73,44 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     return { ...item, signedUrl, posterSignedUrl, mediaType: item.media_type === "video" ? "video" : "image" };
   }));
   const variants = product.product_variants || [];
-  const sizeMatrixSources = variants.flatMap((variant) => {
+  const existingVariants = variants.map((variant) => {
     const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
-    const label = variant.size_label || "";
-    const hasCombinedSizeLabel = label.includes(",") || label.includes(";") || label.includes(String.fromCharCode(10)) || label.includes(String.fromCharCode(13));
-    if (!hasCombinedSizeLabel || !stock || stock.quantity_reserved !== 0 || !variant.color_name) return [];
-    return [{
+    return {
       id: variant.id,
-      sizeLabel: label,
+      sku: variant.sku,
+      sizeLabel: variant.size_label || "",
       colorName: variant.color_name,
       colorCode: variant.color_code,
-      quantityOnHand: stock.quantity_on_hand,
-      quantityReserved: stock.quantity_reserved,
-      availableQuantity: stock.quantity_on_hand - stock.quantity_reserved
-    }];
+      quantityOnHand: stock?.quantity_on_hand ?? 0,
+      quantityReserved: stock?.quantity_reserved ?? 0,
+      availableQuantity: stock ? stock.quantity_on_hand - stock.quantity_reserved : 0,
+      isActive: variant.is_active
+    };
   });
+  const sizeMatrixSources = existingVariants.filter((variant) => {
+    const label = variant.sizeLabel;
+    const hasCombinedSizeLabel = label.includes(",") || label.includes(";") || label.includes(String.fromCharCode(10)) || label.includes(String.fromCharCode(13));
+    return hasCombinedSizeLabel && variant.quantityReserved === 0 && Boolean(variant.colorName);
+  });
+  const categoryRecords = (categories || []) as Array<{ id: string; name: string; slug: string; parent_id: string | null; is_active: boolean; sort_order: number }>;
+  const categoryOptions = categoryRecords.map((item) => ({ id: item.id, name: item.name, parentId: item.parent_id, isActive: item.is_active }));
+  const guideValue = sizeGuideContent?.value_json && typeof sizeGuideContent.value_json === "object" && !Array.isArray(sizeGuideContent.value_json)
+    ? sizeGuideContent.value_json as Record<string, unknown> : {};
+  const guideRecords = guideValue.guides && typeof guideValue.guides === "object" && !Array.isArray(guideValue.guides)
+    ? guideValue.guides as Record<string, unknown> : {};
+  const enabledSizeGuides = categoryRecords.flatMap((category) => {
+    const guide = guideRecords[category.slug];
+    if (!guide || typeof guide !== "object" || Array.isArray(guide) || (guide as Record<string, unknown>).enabled !== true) return [];
+    return [{ slug: category.slug, title: typeof (guide as Record<string, unknown>).title === "string" ? String((guide as Record<string, unknown>).title) : category.name + " Size Guide", categoryName: category.name }];
+  });
+  const mediaColourOptions = Array.from(new Map(existingVariants.filter((item) => item.colorName).map((item) => {
+    const colorName = item.colorName as string;
+    const photoCount = media.filter((entry) => Boolean(entry.variant_id)
+      && variants.find((variant) => variant.id === entry.variant_id)?.color_name === colorName).length;
+    return [colorName, { id: item.id, label: colorName + " · " + photoCount + " photos", photoCount }];
+  })).values());
+  const categoryForProduct = categoryRecords.find((item) => item.id === product.category_id);
+  const defaultSizeGuideSlug = product.size_guide_slug || categoryForProduct?.slug || "";
   const homepageBlocks = normalizeHomepageBlocks(homepageContent?.value_json);
   const productTitles = new Map((placementProducts || []).map((item) => [item.slug, item.title]));
   const selectedPiecesPosition = homepageBlocks.selectedPieces.productSlugs.findIndex((slug) => slug === product.slug);
@@ -105,6 +131,9 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     {queryParams.error && <p className="auth-message auth-message--error" role="alert">
       {queryParams.error === "variant-size" ? "Enter one size per variant (for example M). To offer S, M, L and XL, create four separate variants and assign stock to each."
         : queryParams.error === "size-matrix-duplicate" ? "The same size was selected more than once. Choose each size only once."
+        : queryParams.error === "variant-exists" ? "That colour already has this size. The size was not duplicated. Update its stock in Inventory or choose another size/colour."
+        : queryParams.error === "size-guide" ? "Choose an enabled size chart from Store Settings → Category size guides."
+        : queryParams.error === "media-colour" ? "The selected colour variant is no longer available. Refresh the editor and try again."
         : queryParams.error === "size-matrix" ? "The size and stock matrix could not be saved. " + (queryParams.matrixReason || "Check the colour, sizes, quantities and stock source, then try again.")
         : queryParams.error === "media-import" ? <><span>One or more media links could not be imported.</span><br /><strong>Import details:</strong> {queryParams.mediaReason || "Check the public file URL, sharing permissions, supported media type and size."}</>
         : queryParams.error === "media-size" ? "Media size limit exceeded: images up to 8 MiB, videos up to 25 MiB, and up to 40 MiB total per batch."
@@ -136,7 +165,9 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" defaultValue={product.slug} /></label>
         <label className="admin-field"><span>Sale price (PKR)</span><input name="price" type="number" min="0" max="10000000" step="0.01" required defaultValue={(product.base_price_minor / 100).toFixed(2)} /></label>
         <label className="admin-field"><span>Original price (PKR, optional)</span><input name="compareAtPrice" type="number" min="0" max="10000000" step="0.01" defaultValue={product.compare_at_price_minor === null ? "" : (product.compare_at_price_minor / 100).toFixed(2)} /></label>
-        <label className="admin-field"><span>Category</span><select name="categoryId" defaultValue={product.category_id || ""}><option value="">No category</option>{(categories || []).map((category) => <option key={category.id} value={category.id} disabled={!category.is_active}>{category.name}{category.is_active ? "" : " (hidden)"}</option>)}</select></label>
+        <AdminProductCategoryFields categories={categoryOptions} defaultCategoryId={product.category_id || ""} />
+        <label className="admin-field"><span>Product type</span><select name="productType" defaultValue={product.product_type || "styles"}><option value="stuff">Stuff</option><option value="styles">Styles</option><option value="variant">Variant</option></select></label>
+        <label className="admin-field"><span>Size chart</span><select name="sizeGuideSlug" defaultValue={defaultSizeGuideSlug}><option value="">Use selected sub-category chart automatically</option>{enabledSizeGuides.map((guide) => <option key={guide.slug} value={guide.slug}>{guide.categoryName} · {guide.title}</option>)}</select><small>Enable and maintain charts in Store Settings → Category size guides.</small></label>
         <label className="admin-field"><span>Material / fabric</span><input name="material" maxLength={120} defaultValue={product.material || ""} /></label>
         <label className="admin-field"><span>Fit</span><input name="fit" maxLength={120} defaultValue={product.fit || ""} /></label>
         <label className="admin-field"><span>Season</span><input name="season" list="naffeez-season-options-edit" maxLength={120} defaultValue={product.season || ""} placeholder="Winter, summer, seasonal…" /></label>
@@ -194,7 +225,8 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     <section className="admin-settings-panel" id="product-variants">
       <div className="admin-panel-heading"><div><p className="eyebrow">VARIANTS</p><h2>Sizes, colours and SKUs</h2>
         <p>Each variant has its own stock level and optional price override.</p></div></div>
-      {variants.length ? <div className="admin-variant-list">
+      {!variants.some((variant) => variant.is_active) && <p className="auth-message auth-message--error" role="status">No colour/size variants exist for this product. This is why the storefront shows Out of stock and Add to Bag is disabled. Add the product colours and size quantities below.</p>}
+      {variants.length > 0 && <div className="admin-variant-list">
         {variants.map((variant) => {
           const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
           return <div className="admin-variant-card" key={variant.id}>
@@ -202,7 +234,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
               <input type="hidden" name="productId" value={product.id} />
               <input type="hidden" name="variantId" value={variant.id} />
               <label className="admin-field"><span>SKU</span><input name="sku" defaultValue={variant.sku || ""} maxLength={80} /></label>
-              <label className="admin-field"><span>Size</span><input name="sizeLabel" defaultValue={variant.size_label || ""} maxLength={40} placeholder="One size per variant, e.g. M" required /><small>Enter one size for this variant. To offer S, M, L and XL, create four separate variants and allocate stock to each.</small></label>
+              <label className="admin-field"><span>Size</span><input name="sizeLabel" defaultValue={variant.size_label || ""} maxLength={40} placeholder="One size per variant, e.g. M" required /></label>
               <label className="admin-field"><span>Colour</span><input name="colorName" defaultValue={variant.color_name || ""} maxLength={80} /></label>
               <label className="admin-field"><span>Colour code</span><input name="colorCode" defaultValue={variant.color_code || ""} placeholder="#111111" maxLength={16} /></label>
               <label className="admin-field"><span>Price override (PKR, optional)</span><input name="priceOverride" type="number" min="0" max="10000000" step="0.01" defaultValue={variant.price_override_minor === null ? "" : (variant.price_override_minor / 100).toFixed(2)} /></label>
@@ -210,8 +242,9 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
                 <span>On hand: <strong>{stock?.quantity_on_hand ?? 0}</strong></span>
                 <span>Reserved: <strong>{stock?.quantity_reserved ?? 0}</strong></span>
                 <span>Available: <strong>{stock ? stock.quantity_on_hand - stock.quantity_reserved : 0}</strong></span>
+                <span>Colour photos: <strong>{media.filter((item) => Boolean(item.variant_id) && variants.find((candidate) => candidate.id === item.variant_id)?.color_name === variant.color_name).length}</strong></span>
               </div>
-              <button className="button button--secondary" type="submit">Save variant</button>
+              <button className="button button--secondary" type="submit">Save variant details</button>
             </form> : <div><strong>{variant.sku || "No SKU"}</strong><span>{variant.size_label || "No size"} / {variant.color_name || "No colour"}</span></div>}
             <div className="admin-table-actions">
               <span className={"admin-status-pill " + (variant.is_active ? "is-published" : "")}>{variant.is_active ? "Active" : "Disabled"}</span>
@@ -224,28 +257,29 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
             </div>
           </div>;
         })}
-      </div> : <div className="empty-state"><p>No variants have been created for this product yet.</p></div>}
-
-      {canManage && <AdminProductSizeMatrix
-        productId={product.id}
-        sourceVariants={sizeMatrixSources}
-        defaultColorName={variants[0]?.color_name || ""}
-        defaultColorCode={variants[0]?.color_code || ""}
-        canManageInventory={hasAdminPermission(role, "inventory.manage")}
-      />}
+      </div>}
+      {canManage && <AdminProductSizeMatrix productId={product.id} existingVariants={existingVariants} sourceVariants={sizeMatrixSources} canManageInventory={hasAdminPermission(role, "inventory.manage")} />}
     </section>
 
     <section className="admin-settings-panel" id="product-gallery">
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT GALLERY</p><h2>Product images and videos</h2>
         <p>Images and MP4/WebM videos are stored in the private product-media bucket and served through signed URLs. You can upload files or import public Google Drive, Pixabay, Pexels and direct media URLs. For product cards, choose which image is the main image and which is shown on hover.</p></div></div>
-      <p className="form-note">Card image order: the main image appears first; the hover image crossfades on pointer hover. Other images remain in the product detail gallery.</p>
+      <p className="form-note">Upload or import around 7–10 clear photos for each colour. Assign each batch to its colour; shared photos appear with every colour. Card image order remains separate from the colour-specific detail gallery.</p>
+      {queryParams["media-colour-updated"] && <p className="auth-message auth-message--success" role="status">{queryParams["media-colour-updated"]} photo(s) reassigned to the selected colour gallery.</p>}
+      {canManage && mediaColourOptions.length > 0 && media.some((item) => !item.variant_id) && <form action={setProductMediaGalleryColour} className="admin-media-gallery-bulk">
+        <input type="hidden" name="productId" value={product.id} />
+        <input type="hidden" name="mediaId" value="all-shared" />
+        <label className="admin-field"><span>Assign all shared photos to one colour</span><select name="variantId" required defaultValue=""><option value="">Choose colour</option>{mediaColourOptions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
+        <p className="admin-field-help">This moves every photo currently marked Shared into the selected colour gallery. Existing colour-specific galleries are unchanged.</p>
+        <button className="button button--secondary" type="submit">Assign all shared photos</button>
+      </form>}
       {media.length ? <div className="admin-media-grid">
         {media.map((item) => {
           const cardImages = media.filter((entry) => entry.mediaType === "image" && entry.media_role !== "zoom");
           const cardImageIndex = item.mediaType === "image" && item.media_role !== "zoom" ? cardImages.findIndex((entry) => entry.id === item.id) : -1;
           return <article key={item.id} className="admin-media-card">
             {item.signedUrl ? (item.mediaType === "video" ? <video controls playsInline preload="metadata" poster={item.posterSignedUrl || undefined} className="admin-media-preview"><source src={item.signedUrl} type={item.storage_path.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"} /></video> : <Image src={item.signedUrl} alt={item.alt_text || product.title} width={720} height={900} unoptimized />) : <div className="admin-media-placeholder">Media unavailable</div>}
-            <div><strong>{item.alt_text || product.title}</strong><small>{item.mediaType} · {item.source_provider} · order {item.sort_order}</small>
+            <div><strong>{item.alt_text || product.title}</strong><small>{item.mediaType} · {item.source_provider} · order {item.sort_order} · {item.variant_id ? (variants.find((variant) => variant.id === item.variant_id)?.color_name || "Variant gallery") : "Shared gallery"}</small>
               {cardImageIndex === 0 && <span className="admin-status-pill is-published">Card main image</span>}
               {cardImageIndex === 1 && <span className="admin-status-pill is-published">Card hover image</span>}
               {cardImageIndex > 1 && <span className="admin-status-pill">Detail gallery image</span>}
@@ -264,6 +298,15 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
                 <button className="text-action" type="submit" disabled={cardImageIndex === 1 || cardImages.length < 2}>Set as hover</button>
               </form>
             </div>}
+            {canManage && <form action={setProductMediaGalleryColour} className="admin-media-card__gallery-form">
+              <input type="hidden" name="productId" value={product.id} />
+              <input type="hidden" name="mediaId" value={item.id} />
+              <label className="admin-field"><span>Gallery assignment</span><select name="variantId" defaultValue={item.variant_id || ""}>
+                <option value="">Shared product gallery</option>
+                {mediaColourOptions.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
+              </select></label>
+              <button className="text-action" type="submit">Save gallery assignment</button>
+            </form>}
             {canManage && <form action={deleteProductMedia}>
               <input type="hidden" name="productId" value={product.id} />
               <input type="hidden" name="mediaId" value={item.id} />
@@ -275,6 +318,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       {canManage && <div className="admin-media-upload-grid">
         <form action={uploadProductMedia} className="admin-media-upload-card" encType="multipart/form-data">
           <input type="hidden" name="productId" value={product.id} />
+          <label className="admin-field"><span>Gallery colour</span><select name="variantId" defaultValue=""><option value="">Shared product gallery</option>{mediaColourOptions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select><small>Choose a colour to show these images when customers select that swatch. Shared gallery images appear for every colour.</small></label>
           <p className="eyebrow">FROM YOUR DEVICE</p>
           <h3>Upload images and videos</h3>
           <label className="admin-field"><span>Select up to 10 files</span><input name="files" type="file" accept="image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm" multiple required /></label>
@@ -286,6 +330,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <AdminProductMediaUrlImporter
           productId={product.id}
           productTitle={product.title}
+          variantOptions={mediaColourOptions}
           action={importProductMediaFromUrls}
           clearDraft={Boolean(queryParams["media-added"])}
         />

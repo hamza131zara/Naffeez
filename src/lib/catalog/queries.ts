@@ -54,6 +54,8 @@ type RawProduct = {
   material: string | null;
   fit: string | null;
   season: string | null;
+  product_type: "stuff" | "styles" | "variant" | null;
+  size_guide_slug: string | null;
   product_media?: RawImage[] | null;
   product_variants?: RawVariant[] | null;
 };
@@ -156,6 +158,8 @@ async function mapProduct(
     material: row.material,
     fit: row.fit,
     season: row.season,
+    productType: row.product_type || "styles",
+    sizeGuideSlug: row.size_guide_slug,
     images,
     gallery,
     variants
@@ -163,7 +167,7 @@ async function mapProduct(
 }
 
 const PRODUCT_SELECT = `
-  id, slug, title, description, base_price_minor, compare_at_price_minor, category_id, material, fit, season,
+  id, slug, title, description, base_price_minor, compare_at_price_minor, category_id, material, fit, season, product_type, size_guide_slug,
   product_media(id, storage_path, alt_text, sort_order, media_role, media_type, poster_storage_path, source_provider, variant_id, zoom_storage_path, detail_label),
   product_variants(
     id, sku, size_label, color_name, color_code, price_override_minor, is_active,
@@ -197,14 +201,23 @@ export async function getPublishedProducts(options?: {
   if (options?.categorySlug) {
     const { data: category } = await client
       .from("categories")
-      .select("id")
+      .select("id,parent_id")
       .eq("slug", options.categorySlug)
       .eq("is_active", true)
       .eq("deployment_environment", environment)
       .maybeSingle();
 
     if (!category?.id) return { products: [], configured: true, unavailable: false };
-    query = query.eq("category_id", category.id);
+    let categoryIds = [category.id];
+    if (!category.parent_id) {
+      const { data: children } = await client.from("categories")
+        .select("id")
+        .eq("parent_id", category.id)
+        .eq("is_active", true)
+        .eq("deployment_environment", environment);
+      categoryIds = [...categoryIds, ...(children || []).map((item) => item.id)];
+    }
+    query = query.in("category_id", categoryIds);
   }
 
   if (options?.search?.trim()) {
@@ -334,7 +347,7 @@ export async function getActiveCategories(): Promise<Category[]> {
 
   const { data, error } = await client
     .from("categories")
-    .select("id, name, slug, description, sort_order")
+     .select("id, name, slug, description, sort_order, parent_id")
     .eq("is_active", true)
     .eq("deployment_environment", environment)
     .order("sort_order", { ascending: true });
@@ -349,7 +362,8 @@ export async function getActiveCategories(): Promise<Category[]> {
     name: row.name,
     slug: row.slug,
     description: row.description,
-    sortOrder: row.sort_order
+    sortOrder: row.sort_order,
+    parentId: row.parent_id
   })) as Category[];
 }
 
