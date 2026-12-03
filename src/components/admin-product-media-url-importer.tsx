@@ -5,11 +5,12 @@ import { useEffect, useState } from "react";
 type Props = {
   productId: string;
   productTitle: string;
+  variantOptions: { id: string; label: string }[];
   action: (formData: FormData) => void | Promise<void>;
   clearDraft?: boolean;
 };
 
-export function AdminProductMediaUrlImporter({ productId, productTitle, action, clearDraft = false }: Props) {
+export function AdminProductMediaUrlImporter({ productId, productTitle, variantOptions, action, clearDraft = false }: Props) {
   const draftKey = "naffeez:product-media-url-draft:" + productId;
   const [urls, setUrls] = useState("");
   const [ready, setReady] = useState(false);
@@ -50,6 +51,14 @@ export function AdminProductMediaUrlImporter({ productId, productTitle, action, 
       <input type="hidden" name="productId" value={productId} />
       <p className="eyebrow">FROM GOOGLE DRIVE OR PUBLIC URL</p>
       <h3>Import images and videos</h3>
+      <label className="admin-field">
+        <span>Gallery colour</span>
+        <select name="variantId" defaultValue="">
+          <option value="">Shared product gallery</option>
+          {variantOptions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+        </select>
+        <small>Choose a colour to show imported media when customers select that swatch. Shared gallery images appear for every colour.</small>
+      </label>
       <label className="admin-field">
         <span>Paste one file or media-page URL per line</span>
         <textarea
