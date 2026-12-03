@@ -1415,7 +1415,7 @@ export type Database = {
           fit: string | null
           id: string
           material: string | null
-          product_type: string
+          product_type: string | null
           published_at: string | null
           season: string | null
           size_guide_slug: string | null
@@ -1435,7 +1435,7 @@ export type Database = {
           fit?: string | null
           id?: string
           material?: string | null
-          product_type?: string
+          product_type?: string | null
           published_at?: string | null
           season?: string | null
           size_guide_slug?: string | null
