@@ -272,7 +272,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <label className="admin-field"><span>Assign all shared photos to one colour</span><select name="variantId" required defaultValue=""><option value="">Choose colour</option>{mediaColourOptions.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
         <p className="admin-field-help">This moves every photo currently marked Shared into the selected colour gallery. Existing colour-specific galleries are unchanged.</p>
         <button className="button button--secondary" type="submit">Assign all shared photos</button>
-      </form>
+      </form>}
       {media.length ? <div className="admin-media-grid">
         {media.map((item) => {
           const cardImages = media.filter((entry) => entry.mediaType === "image" && entry.media_role !== "zoom");
