@@ -3922,3 +3922,30 @@ video {
   .admin-size-matrix__existing-colour > div:first-child { align-items:flex-start; flex-direction:column; }
   .admin-size-matrix__form > .button { width:100%; }
 }
+
+
+/* Product gallery colour assignment controls. */
+.admin-media-gallery-bulk {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 15px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+.admin-media-gallery-bulk .admin-field { max-width: 460px; margin: 0; }
+.admin-media-gallery-bulk .admin-field-help { margin: 0; }
+.admin-media-card__gallery-form {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-soft);
+}
+.admin-media-card__gallery-form .admin-field { margin: 0; }
+.admin-media-card__gallery-form button { justify-self: start; }
+@media (max-width: 680px) {
+  .admin-media-gallery-bulk .button,
+  .admin-media-card__gallery-form button { width: 100%; }
+}
