@@ -201,14 +201,23 @@ export async function getPublishedProducts(options?: {
   if (options?.categorySlug) {
     const { data: category } = await client
       .from("categories")
-      .select("id")
+      .select("id,parent_id")
       .eq("slug", options.categorySlug)
       .eq("is_active", true)
       .eq("deployment_environment", environment)
       .maybeSingle();
 
     if (!category?.id) return { products: [], configured: true, unavailable: false };
-    query = query.eq("category_id", category.id);
+    let categoryIds = [category.id];
+    if (!category.parent_id) {
+      const { data: children } = await client.from("categories")
+        .select("id")
+        .eq("parent_id", category.id)
+        .eq("is_active", true)
+        .eq("deployment_environment", environment);
+      categoryIds = [...categoryIds, ...(children || []).map((item) => item.id)];
+    }
+    query = query.in("category_id", categoryIds);
   }
 
   if (options?.search?.trim()) {
