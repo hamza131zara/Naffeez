@@ -20,7 +20,7 @@ const dbTypes = read("src/lib/supabase/database.types.ts");
 test("the colour matrix supports S/M/L/XL, custom sizes and independent quantities per colour", () => {
   assert.match(matrix, /STANDARD_SIZES = \["S", "M", "L", "XL"\]/);
   assert.match(matrix, /newColorDraft/);
-  assert.match(matrix, /\+ Add another colour/);
+  assert.match(matrix, /Enter one colour at a time/);
   assert.match(matrix, /Add another size/);
   assert.match(matrix, /checked=\{Boolean\(existing\) \|\| row\.enabled\}/);
   assert.match(matrix, /quantity: Number\(row\.quantity\)/);
@@ -93,6 +93,9 @@ test("each colour gallery is attached to a variant and uploads validate the vari
   assert.match(action, /\.eq\("product_id", productId\).*\.eq\("deployment_environment", environment\)/s);
   assert.match(action, /variantId: variantId \|\| null/);
   assert.match(adminPage, /name="variantId"/);
+  assert.match(adminPage, /setProductMediaGalleryColour/);
+  assert.match(adminPage, /mediaId" value="all-shared"/);
+  assert.match(action, /setProductMediaGalleryColour/);
   assert.match(mediaImporter, /name="variantId"/);
   assert.match(mediaImporter, /Gallery colour/);
 });
