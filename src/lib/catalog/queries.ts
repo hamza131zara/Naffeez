@@ -54,7 +54,7 @@ type RawProduct = {
   material: string | null;
   fit: string | null;
   season: string | null;
-  product_type: "stuff" | "styles" | "variant";
+  product_type: "stuff" | "styles" | "variant" | null;
   size_guide_slug: string | null;
   product_media?: RawImage[] | null;
   product_variants?: RawVariant[] | null;
@@ -158,7 +158,7 @@ async function mapProduct(
     material: row.material,
     fit: row.fit,
     season: row.season,
-    productType: row.product_type,
+    productType: row.product_type || "styles",
     sizeGuideSlug: row.size_guide_slug,
     images,
     gallery,
