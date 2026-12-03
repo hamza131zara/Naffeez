@@ -265,7 +265,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
           const cardImageIndex = item.mediaType === "image" && item.media_role !== "zoom" ? cardImages.findIndex((entry) => entry.id === item.id) : -1;
           return <article key={item.id} className="admin-media-card">
             {item.signedUrl ? (item.mediaType === "video" ? <video controls playsInline preload="metadata" poster={item.posterSignedUrl || undefined} className="admin-media-preview"><source src={item.signedUrl} type={item.storage_path.toLowerCase().endsWith(".webm") ? "video/webm" : "video/mp4"} /></video> : <Image src={item.signedUrl} alt={item.alt_text || product.title} width={720} height={900} unoptimized />) : <div className="admin-media-placeholder">Media unavailable</div>}
-            <div><strong>{item.alt_text || product.title}</strong><small>{item.mediaType} · {item.source_provider} · order {item.sort_order}</small>
+            <div><strong>{item.alt_text || product.title}</strong><small>{item.mediaType} · {item.source_provider} · order {item.sort_order} · {item.variant_id ? (variants.find((variant) => variant.id === item.variant_id)?.color_name || "Variant gallery") : "Shared gallery"}</small>
               {cardImageIndex === 0 && <span className="admin-status-pill is-published">Card main image</span>}
               {cardImageIndex === 1 && <span className="admin-status-pill is-published">Card hover image</span>}
               {cardImageIndex > 1 && <span className="admin-status-pill">Detail gallery image</span>}
