@@ -851,6 +851,51 @@ export async function deleteProductMedia(formData: FormData) {
 }
 
 
+export async function setProductMediaGalleryColour(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  const mediaId = field(formData, "mediaId");
+  const variantId = field(formData, "variantId");
+  if (!uuidSchema.safeParse(productId).success
+    || (mediaId !== "all-shared" && !uuidSchema.safeParse(mediaId).success)
+    || (variantId && !uuidSchema.safeParse(variantId).success)) {
+    redirect("/admin/products?error=media-colour");
+  }
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: product } = await admin.from("products").select("id")
+    .eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  if (!product) redirect("/admin/products?error=missing");
+
+  if (variantId) {
+    const { data: variant } = await admin.from("product_variants").select("id")
+      .eq("id", variantId).eq("product_id", productId).eq("deployment_environment", environment).maybeSingle();
+    if (!variant) redirect("/admin/products/" + productId + "?error=media-colour");
+  }
+
+  let query = admin.from("product_media").update({ variant_id: variantId || null })
+    .eq("product_id", productId);
+  if (mediaId === "all-shared") query = query.is("variant_id", null);
+  else query = query.eq("id", mediaId);
+
+  const { data: updated, error } = await query.select("id,variant_id");
+  if (error || !updated?.length) redirect("/admin/products/" + productId + "?error=media-colour");
+  await recordAdminAudit({
+    actorId: user.id,
+    action: "product_media.gallery_assignment",
+    entityType: "product",
+    entityId: productId,
+    after: {
+      media_ids: updated.map((item) => item.id),
+      variant_id: variantId || null,
+      gallery_assignment_count: updated.length
+    }
+  });
+  revalidateCatalog();
+  redirect("/admin/products/" + productId + "?media-colour-updated=" + updated.length);
+}
+
 export async function setProductStatus(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const productId = field(formData, "productId");
