@@ -32,10 +32,17 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
     ? colorVariants.find((variant) => variant.sizeLabel === size) ?? null
     : sizes.length ? null : colorVariants[0] ?? null;
 
-  const galleryVariants = selectedVariant ? [selectedVariant] : colorVariants;
-  const selectedGalleryIds = new Set(galleryVariants.map((variant) => variant.id));
-  const scopedGalleryImages = product.gallery.filter((media) => !media.variantId || selectedGalleryIds.has(media.variantId));
-  const galleryImages = scopedGalleryImages.length ? scopedGalleryImages : product.gallery;
+  // A colour gallery is attached to one representative variant for that colour.
+  // Keep it scoped to every size variant of the selected colour so switching size
+  // does not hide the other product photos for the same colour.
+  const selectedColorVariantIds = new Set(colorVariants.map((variant) => variant.id));
+  const colourSpecificGallery = product.gallery.filter(
+    (media) => Boolean(media.variantId) && selectedColorVariantIds.has(media.variantId!)
+  );
+  const sharedGallery = product.gallery.filter((media) => !media.variantId);
+  const galleryImages = colourSpecificGallery.length
+    ? [...sharedGallery, ...colourSpecificGallery]
+    : sharedGallery.length ? sharedGallery : product.gallery;
 
   const colorAvailableQuantity = colorVariants.reduce((sum, variant) => sum + variant.availableQuantity, 0);
   const allColorVariantsSoldOut = colorVariants.length > 0 && colorVariants.every((variant) => variant.availableQuantity === 0);
