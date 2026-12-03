@@ -73,10 +73,6 @@ export function AdminProductSizeMatrix({
     }));
   }
 
-  function addColor() {
-    setColors((current) => [...current, newColorDraft("colour-" + String(current.length + 1))]);
-  }
-
   function addCustomSize(key: string) {
     const color = colors.find((item) => item.key === key);
     const value = color?.customSize.trim() || "";
@@ -103,9 +99,8 @@ export function AdminProductSizeMatrix({
         <div>
           <p className="eyebrow">COLOUR & SIZE INVENTORY</p>
           <h3>Build the product colour by colour</h3>
-          <p>Add one panel for each colour. Select the sizes offered in that colour and enter its opening quantity. Each colour/size combination becomes its own stock-tracked variant.</p>
+          <p>Enter one colour at a time. Save it to add its sizes and opening quantities; the saved-colour summary stays here when the form refreshes for the next colour.</p>
         </div>
-        <button className="button button--secondary" type="button" onClick={addColor}>+ Add another colour</button>
       </div>
 
       {existingVariants.length > 0 && (
@@ -259,9 +254,6 @@ export function AdminProductSizeMatrix({
         </article>;
       })}
 
-      <button className="button button--secondary admin-size-matrix__add-colour" type="button" onClick={addColor}>
-        + Add another colour
-      </button>
     </section>
   );
 }
