@@ -44,7 +44,7 @@ test("per-colour stock panels submit one colour's sizes and exact quantities wit
   assert.match(matrix, /name="colorCode"/);
   assert.match(matrix, /name="skuPrefix"/);
   assert.match(matrix, /name="priceOverride"/);
-  assert.match(matrix, /colour\.rows\.filter\(\(row\) => row\.enabled/);
+  assert.match(matrix, /color\.rows\.filter\(\(row\) => row\.enabled/);
   assert.match(matrix, /sourceTotalMatches = !source \|\| totalQuantity === source\.availableQuantity/);
   assert.match(matrix, /sourceVariantId/);
 });
