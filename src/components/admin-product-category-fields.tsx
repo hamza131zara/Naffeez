@@ -18,7 +18,7 @@ export function AdminProductCategoryFields({
   defaultCategoryId?: string;
 }) {
   const roots = useMemo(() => categories.filter((item) => !item.parentId)
-    .sort((a, b) => a.slug.localeCompare(b.slug)), [categories]);
+    .sort((a, b) => a.slug === "tops" ? -1 : b.slug === "tops" ? 1 : a.slug.localeCompare(b.slug)), [categories]);
   const selected = categories.find((item) => item.id === defaultCategoryId);
   const [parentId, setParentId] = useState(selected?.parentId || "");
   const [childId, setChildId] = useState(selected?.parentId ? selected.id : "");
