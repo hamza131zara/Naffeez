@@ -502,9 +502,9 @@ export async function saveCategorySizeGuides(formData: FormData) {
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { data: categories } = await admin.from("categories")
-    .select("id,name,slug")
+    .select("id,name,slug,parent_id")
     .eq("deployment_environment", environment)
-    .eq("is_active", true)
+    .not("parent_id", "is", null)
     .order("sort_order", { ascending: true });
   if (!categories?.length) redirect("/admin/store-settings?error=size-guide");
 
