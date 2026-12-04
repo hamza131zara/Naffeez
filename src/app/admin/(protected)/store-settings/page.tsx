@@ -2,6 +2,8 @@ import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { AdminHeroCampaignManager, type HeroCampaignDraft } from "@/components/admin-hero-campaign-manager";
 import { AdminHomepageExperienceManager } from "@/components/admin-homepage-experience-manager";
 import { AdminSizeChartTable } from "@/components/admin-size-chart-table";
+import { AdminStoreNavigationManager } from "@/components/admin-store-navigation-manager";
+import { normalizeStoreNavigation } from "@/lib/storefront/navigation";
 import { getPublishedProducts } from "@/lib/catalog/queries";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -14,6 +16,7 @@ import {
   savePrivateStoreProfile,
   saveSocialLinks,
   saveCategorySizeGuides,
+  saveCustomSizeGuide,
   saveHomepageExperience
 } from "./actions";
 
@@ -201,7 +204,7 @@ export default async function StoreSettingsPage({ searchParams }: {
   const admin = createSupabaseAdminClient();
   const { data: rows } = await admin.from("storefront_content")
     .select("key,value_json,is_published")
-    .in("key", ["announcement", "homepage_campaign", "social_links", "homepage_sections", "category_size_guides", "homepage_experience"])
+    .in("key", ["announcement", "homepage_campaign", "social_links", "homepage_sections", "category_size_guides", "homepage_experience", "store_navigation"])
     .eq("deployment_environment", environment);
   const content = Object.fromEntries(((rows || []) as StorefrontRow[]).map((row) => [row.key, row]));
   const announcement = content.announcement?.value_json;
@@ -211,10 +214,16 @@ export default async function StoreSettingsPage({ searchParams }: {
   const sizeGuideSetting = content.category_size_guides?.value_json;
   const sizeGuides = value(sizeGuideSetting, "guides", {}) as Record<string, Record<string, unknown>>;
   const experience = content.homepage_experience?.value_json;
-  const [{ products: homepageProducts }, { data: sizeGuideCategories }] = await Promise.all([
+  const navigationItems = normalizeStoreNavigation(content.store_navigation?.value_json);
+  const [{ products: homepageProducts }, { data: allSizeGuideCategories }] = await Promise.all([
     getPublishedProducts({ limit: 24 }),
-    admin.from("categories").select("id,name,slug,is_active").eq("deployment_environment", environment).eq("is_active", true).order("sort_order", { ascending: true })
+    admin.from("categories").select("id,name,slug,parent_id,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true })
   ]);
+  const sizeGuideCategories = (allSizeGuideCategories || []).filter((item) => item.parent_id);
+  const categoryGuideSlugs = new Set(sizeGuideCategories.map((item) => item.slug));
+  const customSizeGuides = Object.entries(sizeGuides).filter(([slug, guide]) =>
+    !categoryGuideSlugs.has(slug) && guide && guide.custom === true
+  );
   const socialSetting = content.social_links?.value_json;
   const socialLinks = Array.isArray(socialSetting?.links) ? socialSetting.links as Array<Record<string, unknown>> : [];
   const socialFor = (platform: string) => socialLinks.find((link) => link.platform === platform);
@@ -246,8 +255,22 @@ export default async function StoreSettingsPage({ searchParams }: {
         : params.error === "homepage-media-import" ? <><span>One or more homepage media links could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Check the direct-download URL, sharing permissions, media format and size."}</>
         : params.error === "size-guide-media" ? <><span>A category measurement diagram could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Use a directly downloadable image URL or upload the image from your device."}</>
         : params.error === "size-guide" ? "Each enabled category size guide needs a title and a chart with headings and at least one size row."
+        : params.error === "navigation" ? "Check that at least one navigation link is visible and that every label and internal page path is valid."
+        : params.error === "custom-size-guide" ? "A reusable chart needs a unique slug, a title, and a complete measurement table with at least one size row."
+        : params.error === "custom-size-guide-slug" ? "That chart slug is already used by a category. Choose another URL slug."
         : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
     </p>}
+
+    <section className="admin-settings-panel" id="store-navigation">
+      <div className="admin-panel-heading"><div><p className="eyebrow">STOREFRONT NAVBAR</p><h2>Customise the customer navigation</h2>
+        <p>Control the visible link names, page destinations, order and visibility for desktop and mobile.</p></div></div>
+      <AdminStoreNavigationManager initialItems={navigationItems} />
+    </section>
+
+    <section className="admin-settings-panel" id="homepage-settings">
+      <div className="admin-panel-heading"><div><p className="eyebrow">HOMEPAGE SETTINGS</p><h2>Homepage content and layout</h2>
+        <p>Manage the announcement, hero campaigns, homepage sections and editorial placements below.</p></div></div>
+    </section>
 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading">
@@ -318,7 +341,7 @@ export default async function StoreSettingsPage({ searchParams }: {
       </form>
     </section>
 
-    <section className="admin-settings-panel admin-size-guide-manager">
+    <section className="admin-settings-panel admin-size-guide-manager" id="category-size-guides">
       <div className="admin-panel-heading">
         <div><p className="eyebrow">PRODUCT CATALOGUE</p><h2>Category size guides</h2>
           <p>Save one chart per category. Every product assigned to that category will use the same guide, regardless of the selected colour.</p></div>
@@ -355,10 +378,62 @@ export default async function StoreSettingsPage({ searchParams }: {
         <p className="form-note">Size charts are saved separately for the current environment. Staging values do not affect Production.</p>
         <button className="button button--primary" type="submit">Save category size guides</button>
       </form>
+
+      <div className="admin-panel-heading admin-size-guide-library-heading">
+        <div><p className="eyebrow">REUSABLE CHART LIBRARY</p><h3>Create and manage named size charts</h3>
+          <p>Build a reusable chart once, then select it on any product—even when its size chart differs from the default for its sub-category.</p></div>
+        <span className="admin-status-pill">{customSizeGuides.length} custom charts</span>
+      </div>
+
+      <section className="admin-settings-panel admin-size-guide-card">
+        <div className="admin-panel-heading"><div><p className="eyebrow">NEW SIZE CHART</p><h3>Create a reusable chart</h3></div></div>
+        <form action={saveCustomSizeGuide} className="admin-form-grid" encType="multipart/form-data">
+          <label className="admin-field"><span>Chart URL slug</span><input name="custom_slug" required minLength={2} maxLength={120} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="relaxed-trouser-chart" /><small>Use lowercase letters and hyphens. This becomes the stable chart identifier.</small></label>
+          <label className="admin-field"><span>Customer-facing chart name</span><input name="custom_title" required minLength={2} maxLength={120} /></label>
+          <label className="admin-field"><span>Chart group</span><select name="custom_group" defaultValue="tops"><option value="tops">TOPS</option><option value="bottoms">BOTTOMS</option><option value="custom">Other / custom</option></select></label>
+          <label className="admin-checkbox"><input type="checkbox" name="custom_enabled" /> Enable for product selection after entering measurements</label>
+          <label className="admin-checkbox"><input type="checkbox" name="custom_sample" /> Mark measurements as Staging sample data</label>
+          <div className="admin-field admin-field--wide">
+            <AdminSizeChartTable name="custom_chart" defaultValue="" categoryName="Tops" groupLabel="TOPS" />
+          </div>
+          <TextArea label="Customer note" name="custom_note" rows={2} maxLength={500} />
+          <TextField label="Measurement diagram image URL (optional)" name="custom_diagram_url" type="url" help="Use a direct downloadable HTTPS image URL or an individual Google Drive file shared as Anyone with the link · Viewer." />
+          <label className="admin-field"><span>Or upload a measurement diagram</span><input name="custom_diagram_file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Use the URL or upload, not both.</small></label>
+          <TextArea label="Measurement instructions (one line per point)" name="custom_measurement_guide" rows={3} maxLength={2000} />
+          <button className="button button--primary" type="submit">Create reusable size chart</button>
+        </form>
+      </section>
+
+      {customSizeGuides.map(([slug, rawGuide]) => {
+        const guide = rawGuide as Record<string, unknown>;
+        const group = guide.group === "bottoms" ? "BOTTOMS" : guide.group === "custom" ? "CUSTOM" : "TOPS";
+        const templateCategory = group === "BOTTOMS" ? "Trousers" : group === "CUSTOM" ? "Custom" : "Tops";
+        return <section className="admin-settings-panel admin-size-guide-card" key={slug}>
+          <div className="admin-panel-heading"><div><p className="eyebrow">{group} · REUSABLE CHART</p><h3>{String(guide.title || slug)}</h3><small>/{slug}</small></div>
+            <span className={"admin-status-pill " + (guide.enabled === true ? "is-published" : "")}>{guide.enabled === true ? "Enabled" : "Disabled"}</span>
+          </div>
+          <form action={saveCustomSizeGuide} className="admin-form-grid" encType="multipart/form-data">
+            <input type="hidden" name="custom_slug" value={slug} />
+            <div className="admin-field"><span>Chart URL slug</span><strong>/{slug}</strong><small>The chart slug stays fixed after creation so assigned products keep their link.</small></div>
+            <TextField label="Customer-facing chart name" name="custom_title" defaultValue={String(guide.title || "")} />
+            <label className="admin-field"><span>Chart group</span><select name="custom_group" defaultValue={String(guide.group || "tops")}><option value="tops">TOPS</option><option value="bottoms">BOTTOMS</option><option value="custom">Other / custom</option></select></label>
+            <label className="admin-checkbox"><input type="checkbox" name="custom_enabled" defaultChecked={guide.enabled === true} /> Enable for product selection</label>
+            <label className="admin-checkbox"><input type="checkbox" name="custom_sample" defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>
+            <div className="admin-field admin-field--wide">
+              <AdminSizeChartTable name="custom_chart" defaultValue={String(guide.chart || "")} categoryName={templateCategory} groupLabel={group} />
+            </div>
+            <TextArea label="Customer note" name="custom_note" rows={2} maxLength={500} defaultValue={String(guide.note || "")} />
+            <TextField label="Measurement diagram image URL (optional)" name="custom_diagram_url" type="url" defaultValue={String(guide.diagram_url || "")} />
+            <label className="admin-field"><span>Replace measurement diagram (optional)</span><input name="custom_diagram_file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>Leave empty to keep the current diagram. Use the URL or upload, not both.</small></label>
+            <TextArea label="Measurement instructions (one line per point)" name="custom_measurement_guide" rows={3} maxLength={2000} defaultValue={String(guide.measurement_guide || "")} />
+            <button className="button button--primary" type="submit">Save reusable chart</button>
+          </form>
+        </section>;
+      })}
     </section>
 
     {isSuperAdmin ? <>
-      <section className="admin-settings-panel">
+      <section className="admin-settings-panel" id="store-identity-contact">
         <div className="admin-panel-heading"><div><p className="eyebrow">PRIVATE BUSINESS DETAILS</p><h2>Store identity and contact</h2>
           <p>Owner-only details. These fields are not returned by public storefront queries.</p></div></div>
         <form action={savePrivateStoreProfile} className="admin-form-grid">
@@ -373,7 +448,7 @@ export default async function StoreSettingsPage({ searchParams }: {
         </form>
       </section>
 
-      <section className="admin-settings-panel">
+      <section className="admin-settings-panel" id="delivery-policies">
         <div className="admin-panel-heading"><div><p className="eyebrow">PRIVATE OPERATIONS</p><h2>Delivery and policies</h2>
           <p>Not published to customers until the owner enters and approves the actual business rules.</p></div></div>
         <form action={savePrivateDeliveryPolicies} className="admin-form-grid">
@@ -388,7 +463,7 @@ export default async function StoreSettingsPage({ searchParams }: {
         </form>
       </section>
 
-      <section className="admin-settings-panel">
+      <section className="admin-settings-panel" id="payment-instructions">
         <div className="admin-panel-heading"><div><p className="eyebrow">PRIVATE PAYMENT INSTRUCTIONS</p><h2>COD, bank and Easypaisa</h2>
           <p>Account references stay private. Payment integrations are not activated by saving these instructions.</p></div></div>
         <form action={savePrivatePaymentInstructions} className="admin-form-grid">

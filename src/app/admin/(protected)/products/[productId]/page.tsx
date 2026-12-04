@@ -93,15 +93,22 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     return hasCombinedSizeLabel && variant.quantityReserved === 0 && Boolean(variant.colorName);
   });
   const categoryRecords = (categories || []) as Array<{ id: string; name: string; slug: string; parent_id: string | null; is_active: boolean; sort_order: number }>;
-  const categoryOptions = categoryRecords.map((item) => ({ id: item.id, name: item.name, parentId: item.parent_id, isActive: item.is_active }));
+  const categoryOptions = categoryRecords.map((item) => ({ id: item.id, name: item.name, slug: item.slug, parentId: item.parent_id, isActive: item.is_active }));
   const guideValue = sizeGuideContent?.value_json && typeof sizeGuideContent.value_json === "object" && !Array.isArray(sizeGuideContent.value_json)
     ? sizeGuideContent.value_json as Record<string, unknown> : {};
   const guideRecords = guideValue.guides && typeof guideValue.guides === "object" && !Array.isArray(guideValue.guides)
     ? guideValue.guides as Record<string, unknown> : {};
-  const enabledSizeGuides = categoryRecords.flatMap((category) => {
-    const guide = guideRecords[category.slug];
-    if (!guide || typeof guide !== "object" || Array.isArray(guide) || (guide as Record<string, unknown>).enabled !== true) return [];
-    return [{ slug: category.slug, title: typeof (guide as Record<string, unknown>).title === "string" ? String((guide as Record<string, unknown>).title) : category.name + " Size Guide", categoryName: category.name }];
+  const enabledSizeGuides = Object.entries(guideRecords).flatMap(([slug, rawGuide]) => {
+    if (!rawGuide || typeof rawGuide !== "object" || Array.isArray(rawGuide)) return [];
+    const guide = rawGuide as Record<string, unknown>;
+    if (guide.enabled !== true) return [];
+    const category = categoryRecords.find((item) => item.slug === slug);
+    const group = guide.group === "bottoms" ? "BOTTOMS" : guide.group === "custom" ? "CUSTOM" : "TOPS";
+    return [{
+      slug,
+      title: typeof guide.title === "string" ? guide.title : (category?.name || group + " Size Guide"),
+      categoryName: category?.name || group
+    }];
   });
   const mediaColourOptions = Array.from(new Map(existingVariants.filter((item) => item.colorName).map((item) => {
     const colorName = item.colorName as string;

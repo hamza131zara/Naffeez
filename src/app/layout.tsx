@@ -6,6 +6,7 @@ import { SupportChatWidget } from "@/components/support-chat-widget";
 import "./globals.css";
 import "./auth-security.css";
 import { getPublishedStorefrontContent } from "@/lib/storefront/content";
+import { normalizeStoreNavigation } from "@/lib/storefront/navigation";
 
 export const metadata: Metadata = {
   title: { default: "Naffeez — Modern Menswear", template: "%s | Naffeez" },
@@ -34,10 +35,16 @@ const themeBootstrap = `(() => {
 })();`;
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const announcement = await getPublishedStorefrontContent("announcement", {
-    text: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
-    enabled: true
-  });
+  const [announcement, navigationSetting] = await Promise.all([
+    getPublishedStorefrontContent("announcement", {
+      text: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
+      enabled: true
+    }),
+    getPublishedStorefrontContent("store_navigation", {
+      items: []
+    })
+  ]);
+  const navigationItems = normalizeStoreNavigation(navigationSetting);
   const announcementText = announcement.enabled === false
     ? ""
     : typeof announcement.text === "string" && announcement.text.trim()
@@ -54,7 +61,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <StoreHeader announcementText={announcementText} />
+        <StoreHeader announcementText={announcementText} navigationItems={navigationItems} />
         <main id="main-content">{children}</main>
         <StoreFooter />
         <NoticeRegion />

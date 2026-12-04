@@ -6,6 +6,7 @@ const source = (path) => readFileSync(new URL("../" + path, import.meta.url), "u
 const css = source("src/app/globals.css");
 const layout = source("src/app/layout.tsx");
 const header = source("src/components/store-header.tsx");
+const navigationConfig = source("src/lib/storefront/navigation.ts");
 const theme = source("src/components/theme-toggle.tsx");
 const searchForm = source("src/components/catalog-search-form.tsx");
 const shop = source("src/app/shop/page.tsx");
@@ -80,13 +81,14 @@ test("theme is restricted to Light/Dark and uses a monochrome, hydration-safe an
 });
 
 test("navigation has distinct Shop, Collections and New Arrivals destinations and uses SVG icons", () => {
-  assert.match(header, /\{ label: "Shop", href: "\/shop" \}/);
-  assert.match(header, /\{ label: "Collections", href: "\/collections" \}/);
-  assert.match(header, /\{ label: "New Arrivals", href: "\/new-arrivals" \}/);
+  assert.match(navigationConfig, /label: "Shop", href: "\/shop"/);
+  assert.match(navigationConfig, /label: "Collections", href: "\/collections"/);
+  assert.match(navigationConfig, /label: "New Arrivals", href: "\/new-arrivals"/);
   assert.match(header, /<StoreIcon name="search"/);
   assert.match(header, /<StoreIcon name="user"/);
   assert.match(header, /<StoreIcon name="heart"/);
   assert.match(header, /<StoreIcon name="bag"/);
+  assert.match(header, /visibleNavigation\.map/);
   assert.match(header, /aria-label="Naffeez home">NAFFEEZ/);
   assert.ok(footer.includes('className="wordmark wordmark--footer" href="/">NAFFEEZ'));
 });

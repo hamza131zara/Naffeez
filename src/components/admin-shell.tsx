@@ -58,10 +58,16 @@ const NAVIGATION: NavEntry[] = [
     ]
   },
   {
-    label: "Store",
+    label: "Site Settings",
+    roles: CONTENT_ROLES,
     items: [
-      { label: "Store Settings", href: "/admin/store-settings", roles: ["super_admin"] },
-      { label: "Checkout Settings", href: "/admin/checkout-settings", roles: ADMIN_ROLES }
+      { label: "Homepage Settings", href: "/admin/store-settings#homepage-settings", roles: CONTENT_ROLES },
+      { label: "Store Navigation", href: "/admin/store-settings#store-navigation", roles: CONTENT_ROLES },
+      { label: "Category Size Guides", href: "/admin/store-settings#category-size-guides", roles: CONTENT_ROLES },
+      { label: "Store Identity & Contact", href: "/admin/store-settings#store-identity-contact", roles: ["super_admin"] },
+      { label: "Delivery & Policies", href: "/admin/store-settings#delivery-policies", roles: ["super_admin"] },
+      { label: "COD, Bank & Easypaisa", href: "/admin/store-settings#payment-instructions", roles: ["super_admin"] },
+      { label: "Checkout Operations", href: "/admin/checkout-settings", roles: ADMIN_ROLES }
     ]
   },
   { label: "Promotions & Gift Cards", href: "/admin/promotions", roles: ADMIN_ROLES }
@@ -76,9 +82,10 @@ export function AdminShell({ children, email, role }: { children: React.ReactNod
   const visibleNavigation = NAVIGATION.filter((entry) => !entry.roles || entry.roles.includes(role));
 
   function renderLink(item: NavLink) {
-    const active = item.href === "/admin"
+    const hrefPath = item.href.split("#")[0];
+    const active = hrefPath === "/admin"
       ? pathname === "/admin"
-      : pathname === item.href || pathname.startsWith(item.href + "/");
+      : pathname === hrefPath || pathname.startsWith(hrefPath + "/");
     return <Link
       className={"admin-nav__item" + (active ? " admin-nav__item--active" : "")}
       href={item.href}
@@ -96,9 +103,12 @@ export function AdminShell({ children, email, role }: { children: React.ReactNod
           if (!isGroup(entry)) return renderLink(entry);
           const links = entry.items.filter((item) => !item.roles || item.roles.includes(role));
           if (!links.length) return null;
-          const groupActive = links.some((item) => item.href === "/admin"
-            ? pathname === "/admin"
-            : pathname === item.href || pathname.startsWith(item.href + "/"));
+          const groupActive = links.some((item) => {
+            const hrefPath = item.href.split("#")[0];
+            return hrefPath === "/admin"
+              ? pathname === "/admin"
+              : pathname === hrefPath || pathname.startsWith(hrefPath + "/");
+          });
           return <details className="admin-nav__group" key={entry.label} open={groupActive}>
             <summary className="admin-nav__group-summary">
               <span>{entry.label}</span><span className="admin-nav__chevron" aria-hidden="true" />
