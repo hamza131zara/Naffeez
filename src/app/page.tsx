@@ -2,7 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { ProductCarousel } from "@/components/product-carousel";
 import { getPublishedProducts, getActiveCategories } from "@/lib/catalog/queries";
-import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { StoreIcon } from "@/components/store-icon";
 import { getPublishedStorefrontContent, safePublicHttpsUrl, safePublicVideoUrl } from "@/lib/storefront/content";
 import { getPublishedJournalArticles } from "@/lib/journal/queries";
@@ -45,10 +44,17 @@ export default async function HomePage() {
     })
   ]);
 
-  const categoryCards = LAUNCH_CATEGORIES.map((category) => {
-    const configuredCategory = activeCategories.find((item) => item.slug === category.slug);
-    const categoryProduct = catalog.products.find((product) => product.categoryId === configuredCategory?.id && product.images[0]);
-    return { ...category, image: categoryProduct?.images[0] ?? null };
+  const rootCategories = activeCategories.filter((category) => !category.parentId)
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const categoryCards = rootCategories.map((category) => {
+    const childIds = new Set(activeCategories.filter((item) => item.parentId === category.id).map((item) => item.id));
+    const categoryProduct = catalog.products.find((product) => product.categoryId && childIds.has(product.categoryId) && product.images[0]);
+    return {
+      slug: category.slug,
+      label: category.name.toUpperCase(),
+      group: category.slug === "tops" ? "UPPER BODY" : category.slug === "bottoms" ? "LOWER BODY" : "COLLECTION",
+      image: categoryProduct?.images[0] ?? null
+    };
   });
   const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
   const selectedPieceSlugs = homeBlocks.selectedPieces.productSlugs.filter(Boolean);
