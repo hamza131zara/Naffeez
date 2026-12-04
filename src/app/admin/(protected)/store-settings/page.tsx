@@ -388,8 +388,8 @@ export default async function StoreSettingsPage({ searchParams }: {
       <section className="admin-settings-panel admin-size-guide-card">
         <div className="admin-panel-heading"><div><p className="eyebrow">NEW SIZE CHART</p><h3>Create a reusable chart</h3></div></div>
         <form action={saveCustomSizeGuide} className="admin-form-grid" encType="multipart/form-data">
-          <TextField label="Chart URL slug" name="custom_slug" help="Example: relaxed-trouser-chart. Use lowercase letters and hyphens." />
-          <TextField label="Customer-facing chart name" name="custom_title" />
+          <label className="admin-field"><span>Chart URL slug</span><input name="custom_slug" required minLength={2} maxLength={120} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="relaxed-trouser-chart" /><small>Use lowercase letters and hyphens. This becomes the stable chart identifier.</small></label>
+          <label className="admin-field"><span>Customer-facing chart name</span><input name="custom_title" required minLength={2} maxLength={120} /></label>
           <label className="admin-field"><span>Chart group</span><select name="custom_group" defaultValue="tops"><option value="tops">TOPS</option><option value="bottoms">BOTTOMS</option><option value="custom">Other / custom</option></select></label>
           <label className="admin-checkbox"><input type="checkbox" name="custom_enabled" /> Enable for product selection after entering measurements</label>
           <label className="admin-checkbox"><input type="checkbox" name="custom_sample" /> Mark measurements as Staging sample data</label>
