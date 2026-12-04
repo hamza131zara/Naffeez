@@ -22,7 +22,7 @@ export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_
           <Link className="wordmark" href="/" aria-label="Naffeez home">NAFFEEZ</Link>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-            {visibleNavigation.map((item) => <Link href={item.href} key={item.label}>{item.label}</Link>)}
+            {visibleNavigation.map((item) => <Link href={item.href} key={item.id}>{item.label}</Link>)}
             <span className="nav-coming-soon" aria-label="AI Style Studio coming soon">AI STYLE STUDIO <small>SOON</small></span>
           </nav>
 
@@ -56,7 +56,7 @@ export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_
         {menuOpen && (
           <nav className="mobile-nav container" id="mobile-navigation" aria-label="Mobile navigation">
             {visibleNavigation.map((item) => (
-              <Link href={item.href} key={item.label} onClick={() => setMenuOpen(false)}>{item.label}</Link>
+              <Link href={item.href} key={item.id} onClick={() => setMenuOpen(false)}>{item.label}</Link>
             ))}
             <Link href="/account" onClick={() => setMenuOpen(false)}>Account</Link>
             <Link href="/wishlist" onClick={() => setMenuOpen(false)}>Wishlist</Link>
