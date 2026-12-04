@@ -9,7 +9,7 @@ import { createCategory, setCategoryActive, setProductStatus, createProduct } fr
 export const metadata = { title: "Products" };
 
 export default async function AdminProductsPage({ searchParams }: {
-  searchParams: Promise<{ error?: string; deleted?: string; status?: string; "category-created"?: string }>;
+  searchParams: Promise<{ error?: string; deleted?: string; status?: string; "category-created"?: string; "category-updated"?: string }>;
 }) {
   const { role } = await requireAdminPermission("products.view");
   const canManage = hasAdminPermission(role, "products.manage");
@@ -26,16 +26,20 @@ export default async function AdminProductsPage({ searchParams }: {
     admin.from("storefront_content").select("value_json").eq("key", "category_size_guides").eq("deployment_environment", environment).maybeSingle()
   ]);
   const categoryRecords = (categories || []) as Array<{ id: string; name: string; slug: string; parent_id: string | null; is_active: boolean; sort_order: number }>;
-  const categoryOptions = categoryRecords.map((item) => ({ id: item.id, name: item.name, parentId: item.parent_id, isActive: item.is_active }));
+  const categoryOptions = categoryRecords.map((item) => ({ id: item.id, name: item.name, slug: item.slug, parentId: item.parent_id, isActive: item.is_active }));
   const guideValue = sizeGuideContent?.value_json && typeof sizeGuideContent.value_json === "object" && !Array.isArray(sizeGuideContent.value_json)
     ? sizeGuideContent.value_json as Record<string, unknown> : {};
   const guides = guideValue.guides && typeof guideValue.guides === "object" && !Array.isArray(guideValue.guides)
     ? guideValue.guides as Record<string, unknown> : {};
-  const enabledSizeGuides = categoryRecords.flatMap((category) => {
-    const guide = guides[category.slug];
-    if (!guide || typeof guide !== "object" || Array.isArray(guide) || (guide as Record<string, unknown>).enabled !== true) return [];
-    const title = typeof (guide as Record<string, unknown>).title === "string" ? String((guide as Record<string, unknown>).title) : category.name + " Size Guide";
-    return [{ slug: category.slug, categoryName: category.name, title }];
+  const enabledSizeGuides = Object.entries(guides).flatMap(([slug, rawGuide]) => {
+    if (!rawGuide || typeof rawGuide !== "object" || Array.isArray(rawGuide)) return [];
+    const guide = rawGuide as Record<string, unknown>;
+    if (guide.enabled !== true) return [];
+    const category = categoryRecords.find((item) => item.slug === slug);
+    const group = guide.group === "bottoms" ? "BOTTOMS" : guide.group === "custom" ? "CUSTOM" : "TOPS";
+    const categoryName = category?.name || group + " custom chart";
+    const title = typeof guide.title === "string" ? guide.title : categoryName + " Size Guide";
+    return [{ slug, categoryName, title }];
   });
 
   return <div className="admin-content">
@@ -47,11 +51,13 @@ export default async function AdminProductsPage({ searchParams }: {
 
     {params.error && <p className="auth-message auth-message--error" role="alert">
       {params.error === "category-parent" ? "Choose a top-level category as the parent. Sub-categories cannot contain another level."
-        : params.error === "category-save" ? "The category could not be saved. Check whether its name or URL slug already exists."
+        : params.error === "category-save" ? "The sub-category could not be saved. Check whether its name or URL slug already exists."
+        : params.error === "category-root" ? "TOPS and BOTTOMS are fixed categories and cannot be hidden or edited. Manage their sub-categories below."
         : params.error === "size-guide" ? "The selected size chart is not enabled. Enable it in Store Settings → Category size guides."
         : "The requested product operation could not be completed (" + params.error + "). Check the fields and try again."}
     </p>}
-    {params["category-created"] && <p className="auth-message auth-message--success" role="status">Category saved successfully.</p>}
+    {params["category-created"] && <p className="auth-message auth-message--success" role="status">Sub-category added successfully.</p>}
+    {params["category-updated"] && <p className="auth-message auth-message--success" role="status">Sub-category visibility updated.</p>}
     {params.deleted && <p className="auth-message auth-message--success" role="status">Product deleted.</p>}
     {params.status && <p className="auth-message auth-message--success" role="status">Product status updated.</p>}
 
@@ -123,29 +129,38 @@ export default async function AdminProductsPage({ searchParams }: {
       </div> : <div className="empty-state"><h2>No products have been added.</h2><p>Create your first draft above. No sample products or prices are inserted automatically.</p></div>}
     </section>
 
-    {canManage && <section className="admin-settings-panel">
-      <div className="admin-panel-heading"><div><p className="eyebrow">SHOP STRUCTURE</p><h2>Categories</h2>
-        <p>Categories control the storefront browse filters and product grouping.</p></div></div>
+    {canManage && <section className="admin-settings-panel" id="product-categories">
+      <div className="admin-panel-heading"><div><p className="eyebrow">SHOP STRUCTURE</p><h2>Two fixed categories</h2>
+        <p>TOPS and BOTTOMS stay fixed. Add the product types beneath them as sub-categories and hide or activate each type when needed.</p></div>
+        <span className="admin-role-pill">2 top-level categories</span>
+      </div>
       <form action={createCategory} className="admin-form-grid">
-        <label className="admin-field"><span>Category name</span><input name="name" required minLength={2} maxLength={80} placeholder="e.g. Bottom or Trousers" /></label>
-        <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="e.g. bottom or trousers" /></label>
-        <label className="admin-field"><span>Parent category (optional)</span><select name="parentId" defaultValue=""><option value="">Top-level category</option>{categoryRecords.filter((item) => !item.parent_id).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><small>Example: create Bottom first, then create Trousers with Bottom as its parent.</small></label>
-        <label className="admin-field"><span>Sort order</span><input name="sortOrder" type="number" min="0" max="10000" defaultValue="0" /></label>
-        <label className="admin-field"><span>Description</span><input name="description" maxLength={600} /></label>
-        <button className="button button--secondary" type="submit">Add category</button>
+        <label className="admin-field"><span>New sub-category name</span><input name="name" required minLength={2} maxLength={80} placeholder="e.g. Trousers, Hoodies or T-Shirts" /></label>
+        <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="e.g. formal-trousers" /></label>
+        <label className="admin-field"><span>Parent category</span><select name="parentId" defaultValue="" required><option value="">Choose TOPS or BOTTOMS</option>{categoryRecords.filter((item) => !item.parent_id).sort((a,b)=>a.slug.localeCompare(b.slug)).map((item) => <option key={item.id} value={item.id}>{item.name.toUpperCase()}</option>)}</select></label>
+        <label className="admin-field"><span>Display order</span><input name="sortOrder" type="number" min="0" max="10000" defaultValue="0" /></label>
+        <label className="admin-field admin-field--wide"><span>Sub-category description (optional)</span><input name="description" maxLength={600} placeholder="Short description for this product group." /></label>
+        <button className="button button--primary" type="submit">Add sub-category</button>
       </form>
-      <div className="admin-category-list">{categoryRecords.map((category) => {
-        const parent = category.parent_id ? categoryRecords.find((item) => item.id === category.parent_id) : null;
-        return <div key={category.id}>
-        <span><strong>{parent ? parent.name + " / " + category.name : category.name}</strong><small>/{category.slug}</small></span>
-        <span className={"admin-status-pill " + (category.is_active ? "is-published" : "")}>{category.is_active ? "Active" : "Hidden"}</span>
-        {canManage && <form action={setCategoryActive}>
-          <input type="hidden" name="categoryId" value={category.id} />
-          <input type="hidden" name="active" value={String(!category.is_active)} />
-          <button className="text-action" type="submit">{category.is_active ? "Hide" : "Activate"}</button>
-        </form>}
-      </div>;
-      })}</div>
+      <div className="admin-category-tree">
+        {categoryRecords.filter((item) => !item.parent_id).sort((a,b)=>a.slug.localeCompare(b.slug)).map((root) => (
+          <section className="admin-category-tree__root" key={root.id}>
+            <div className="admin-category-tree__root-heading"><strong>{root.name.toUpperCase()}</strong><span>Fixed category · cannot be hidden</span></div>
+            {categoryRecords.filter((item) => item.parent_id === root.id).sort((a,b)=>a.sort_order-b.sort_order || a.name.localeCompare(b.name)).map((category) => (
+              <div className="admin-category-tree__child" key={category.id}>
+                <span><strong>{category.name}</strong><small>/{category.slug}</small></span>
+                <span className={"admin-status-pill " + (category.is_active ? "is-published" : "")}>{category.is_active ? "Enabled" : "Disabled"}</span>
+                <form action={setCategoryActive}>
+                  <input type="hidden" name="categoryId" value={category.id} />
+                  <input type="hidden" name="active" value={String(!category.is_active)} />
+                  <button className="text-action" type="submit">{category.is_active ? "Disable" : "Enable"}</button>
+                </form>
+              </div>
+            ))}
+            {!categoryRecords.some((item) => item.parent_id === root.id) && <p className="admin-field-help">No sub-categories yet. Add the first one above.</p>}
+          </section>
+        ))}
+      </div>
     </section>}
   </div>;
 }
