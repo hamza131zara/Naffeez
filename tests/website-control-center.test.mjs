@@ -173,7 +173,7 @@ test("published Journal pages render content without injecting HTML", () => {
 
 test("admin navigation includes Phase 4.2B sections and content permissions", () => {
   assert.match(adminShell, /usePathname/);
-  for (const label of ["Products", "Inventory", "Collections", "Journal & Pages", "Store Settings"]) {
+  for (const label of ["Products", "Inventory", "Collections", "Journal & Pages", "Site Settings", "Store Navigation", "Category Size Guides"]) {
     assert.ok(adminShell.includes(label), "Missing admin nav label: " + label);
   }
   assert.match(permissions, /"pages\.manage"/);
