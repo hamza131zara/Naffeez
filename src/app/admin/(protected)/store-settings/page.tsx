@@ -414,7 +414,7 @@ export default async function StoreSettingsPage({ searchParams }: {
           </div>
           <form action={saveCustomSizeGuide} className="admin-form-grid" encType="multipart/form-data">
             <input type="hidden" name="custom_slug" value={slug} />
-            <TextField label="Chart URL slug" name="custom_slug_display" defaultValue={slug} help="The chart slug stays fixed after creation so assigned products keep their link." />
+            <div className="admin-field"><span>Chart URL slug</span><strong>/{slug}</strong><small>The chart slug stays fixed after creation so assigned products keep their link.</small></div>
             <TextField label="Customer-facing chart name" name="custom_title" defaultValue={String(guide.title || "")} />
             <label className="admin-field"><span>Chart group</span><select name="custom_group" defaultValue={String(guide.group || "tops")}><option value="tops">TOPS</option><option value="bottoms">BOTTOMS</option><option value="custom">Other / custom</option></select></label>
             <label className="admin-checkbox"><input type="checkbox" name="custom_enabled" defaultChecked={guide.enabled === true} /> Enable for product selection</label>
