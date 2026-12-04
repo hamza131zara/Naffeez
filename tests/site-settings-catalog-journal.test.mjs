@@ -93,7 +93,7 @@ test("category size charts preserve the existing chart editor and support new na
   assert.match(sizeChartTable, /addColumn/);
   assert.match(sizeChartTable, /addSizeRow/);
   assert.match(sizeChartTable, /templateHeaders/);
-  assert.match(storeSettingsPage, /Reusable Chart Library/);
+  assert.match(storeSettingsPage, /REUSABLE CHART LIBRARY/);
   assert.match(storeSettingsPage, /Create a reusable chart/);
   assert.match(storeSettingsPage, /Save reusable chart/);
   assert.match(storeActions, /export async function saveCustomSizeGuide/);
