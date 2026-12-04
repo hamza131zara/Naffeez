@@ -21,7 +21,7 @@ const productSchema = z.object({
   description: z.string().trim().max(12000),
   price: z.coerce.number().finite().min(0).max(10000000),
   compareAtPrice: z.string().trim().max(16).refine((value) => value === "" || /^\d+(?:\.\d{1,2})?$/.test(value)),
-  categoryId: z.string().uuid().or(z.literal("")),
+  categoryId: z.string().uuid(),
   productType: z.enum(["stuff", "styles", "variant"]),
   sizeGuideSlug: z.string().trim().max(120),
   material: z.string().trim().max(120),
@@ -171,6 +171,26 @@ export async function updateProductHomepagePlacements(formData: FormData) {
 }
 
 
+async function isAllowedCatalogueSubcategory(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  environment: string,
+  categoryId: string,
+  requireActive = true
+): Promise<boolean> {
+  const { data: category } = await admin.from("categories")
+    .select("id,parent_id,is_active")
+    .eq("id", categoryId)
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  if (!category || !category.parent_id || (requireActive && !category.is_active)) return false;
+  const { data: parent } = await admin.from("categories")
+    .select("id,slug,parent_id,is_active")
+    .eq("id", category.parent_id)
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  return Boolean(parent && !parent.parent_id && parent.is_active && ["tops", "bottoms"].includes(parent.slug));
+}
+
 export async function createProduct(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const parsed = productSchema.safeParse({
@@ -194,9 +214,8 @@ export async function createProduct(formData: FormData) {
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
-  if (parsed.data.categoryId) {
-    const { data: category } = await admin.from("categories").select("id").eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
-    if (!category) redirect("/admin/products?error=category-environment");
+  if (!(await isAllowedCatalogueSubcategory(admin, environment, parsed.data.categoryId, true))) {
+    redirect("/admin/products?error=category-environment");
   }
   if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))) {
     redirect("/admin/products?error=size-guide");
@@ -259,9 +278,10 @@ export async function updateProduct(formData: FormData) {
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("products").select("*").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/products?error=missing");
-  if (parsed.data.categoryId) {
-    const { data: category } = await admin.from("categories").select("id").eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
-    if (!category) redirect("/admin/products/" + productId + "?error=category-environment");
+  if (!(await isAllowedCatalogueSubcategory(
+    admin, environment, parsed.data.categoryId, parsed.data.categoryId !== before.category_id
+  ))) {
+    redirect("/admin/products/" + productId + "?error=category-environment");
   }
   if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))) {
     redirect("/admin/products/" + productId + "?error=size-guide");
@@ -338,7 +358,7 @@ export async function createCategory(formData: FormData) {
     slug: slugSchema,
     description: z.string().trim().max(600),
     sortOrder: z.coerce.number().int().min(0).max(10000),
-    parentId: z.string().uuid().or(z.literal(""))
+    parentId: z.string().uuid()
   });
   const parsed = schema.safeParse({
     name: field(formData, "name"),
@@ -350,14 +370,14 @@ export async function createCategory(formData: FormData) {
   if (!parsed.success) redirect("/admin/products?error=category");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
-  if (parsed.data.parentId) {
-    const { data: parent } = await admin.from("categories").select("id,parent_id")
-      .eq("id", parsed.data.parentId).eq("deployment_environment", environment).maybeSingle();
-    if (!parent || parent.parent_id) redirect("/admin/products?error=category-parent");
+  const { data: parent } = await admin.from("categories").select("id,slug,parent_id,is_active")
+    .eq("id", parsed.data.parentId).eq("deployment_environment", environment).maybeSingle();
+  if (!parent || parent.parent_id || !parent.is_active || !["tops", "bottoms"].includes(parent.slug)) {
+    redirect("/admin/products?error=category-parent");
   }
   const { data, error } = await admin.from("categories").insert({
     deployment_environment: environment,
-    parent_id: parsed.data.parentId || null,
+    parent_id: parsed.data.parentId,
     name: parsed.data.name,
     slug: parsed.data.slug,
     description: parsed.data.description || null,
@@ -378,6 +398,7 @@ export async function setCategoryActive(formData: FormData) {
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("categories").select("*").eq("id", id).eq("deployment_environment", environment).maybeSingle();
+  if (!before || !before.parent_id) redirect("/admin/products?error=category-root");
   const { data, error } = await admin.from("categories").update({ is_active: active, updated_at: new Date().toISOString() })
     .eq("id", id).eq("deployment_environment", environment).select("id,name,is_active").single();
   if (error || !data) redirect("/admin/products?error=category-save");
