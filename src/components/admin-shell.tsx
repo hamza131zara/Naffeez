@@ -103,9 +103,12 @@ export function AdminShell({ children, email, role }: { children: React.ReactNod
           if (!isGroup(entry)) return renderLink(entry);
           const links = entry.items.filter((item) => !item.roles || item.roles.includes(role));
           if (!links.length) return null;
-          const groupActive = links.some((item) => item.href === "/admin"
-            ? pathname === "/admin"
-            : pathname === item.href || pathname.startsWith(item.href + "/"));
+          const groupActive = links.some((item) => {
+            const hrefPath = item.href.split("#")[0];
+            return hrefPath === "/admin"
+              ? pathname === "/admin"
+              : pathname === hrefPath || pathname.startsWith(hrefPath + "/");
+          });
           return <details className="admin-nav__group" key={entry.label} open={groupActive}>
             <summary className="admin-nav__group-summary">
               <span>{entry.label}</span><span className="admin-nav__chevron" aria-hidden="true" />
