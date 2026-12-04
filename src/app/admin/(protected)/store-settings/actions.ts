@@ -39,7 +39,7 @@ function safeMediaImportReason(error: unknown): string {
 
 async function savePublicContent(
   actorId: string,
-  key: "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides" | "homepage_experience",
+  key: "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides" | "homepage_experience" | "store_navigation",
   value: Record<string, unknown>,
   published: boolean
 ) {
@@ -70,6 +70,36 @@ async function savePublicContent(
   });
   revalidatePath("/", "layout");
   revalidatePath("/admin/store-settings");
+}
+
+export async function saveStoreNavigation(formData: FormData) {
+  const { user } = await requireAdminPermission("storefront.manage");
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("navigation_json") ?? "[]"));
+  } catch {
+    redirect("/admin/store-settings?error=navigation#store-navigation");
+  }
+  const schema = z.array(z.object({
+    id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
+    label: z.string().trim().min(1).max(48),
+    href: internalPath,
+    enabled: z.boolean(),
+    sort_order: z.number().int().min(0).max(1000)
+  })).min(1).max(8);
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success || new Set(parsed.data.map((item) => item.id)).size !== parsed.data.length
+    || !parsed.data.some((item) => item.enabled)) {
+    redirect("/admin/store-settings?error=navigation#store-navigation");
+  }
+  try {
+    await savePublicContent(user.id, "store_navigation", {
+      items: parsed.data.map((item, index) => ({ ...item, sort_order: (index + 1) * 10 }))
+    }, true);
+  } catch {
+    redirect("/admin/store-settings?error=save#store-navigation");
+  }
+  redirect("/admin/store-settings?updated=navigation#store-navigation");
 }
 
 export async function saveAnnouncement(formData: FormData) {
