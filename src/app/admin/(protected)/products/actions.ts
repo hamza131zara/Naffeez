@@ -283,7 +283,8 @@ export async function updateProduct(formData: FormData) {
   ))) {
     redirect("/admin/products/" + productId + "?error=category-environment");
   }
-  if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))) {
+  if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))
+    && parsed.data.sizeGuideSlug !== before.size_guide_slug) {
     redirect("/admin/products/" + productId + "?error=size-guide");
   }
 
