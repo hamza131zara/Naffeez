@@ -165,7 +165,8 @@ test("orders preserve the payment account and QR instructions originally shown t
 test("admin settings, promotions and payment review are role-gated", () => {
   assert.ok(permissionMap.includes("promotions.manage"));
   assert.ok(permissionMap.includes("payments.settings"));
-  assert.ok(adminNavigation.includes("Checkout Settings"));
+  assert.ok(adminNavigation.includes("Checkout Operations"));
+  assert.ok(adminNavigation.includes("/admin/checkout-settings"));
   assert.ok(adminNavigation.includes("Promotions & Gift Cards"));
   assert.ok(checkoutSettingsActions.includes('requireAdminPermission("payments.settings")'));
   assert.ok(promotionActions.includes('requireAdminPermission("promotions.manage")'));
