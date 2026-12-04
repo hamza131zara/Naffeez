@@ -137,13 +137,13 @@ export default async function AdminProductsPage({ searchParams }: {
       <form action={createCategory} className="admin-form-grid">
         <label className="admin-field"><span>New sub-category name</span><input name="name" required minLength={2} maxLength={80} placeholder="e.g. Trousers, Hoodies or T-Shirts" /></label>
         <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="e.g. formal-trousers" /></label>
-        <label className="admin-field"><span>Parent category</span><select name="parentId" defaultValue="" required><option value="">Choose TOPS or BOTTOMS</option>{categoryRecords.filter((item) => !item.parent_id).sort((a,b)=>a.slug.localeCompare(b.slug)).map((item) => <option key={item.id} value={item.id}>{item.name.toUpperCase()}</option>)}</select></label>
+        <label className="admin-field"><span>Parent category</span><select name="parentId" defaultValue="" required><option value="">Choose TOPS or BOTTOMS</option>{categoryRecords.filter((item) => !item.parent_id).sort((a,b)=>a.sort_order-b.sort_order).map((item) => <option key={item.id} value={item.id}>{item.name.toUpperCase()}</option>)}</select></label>
         <label className="admin-field"><span>Display order</span><input name="sortOrder" type="number" min="0" max="10000" defaultValue="0" /></label>
         <label className="admin-field admin-field--wide"><span>Sub-category description (optional)</span><input name="description" maxLength={600} placeholder="Short description for this product group." /></label>
         <button className="button button--primary" type="submit">Add sub-category</button>
       </form>
       <div className="admin-category-tree">
-        {categoryRecords.filter((item) => !item.parent_id).sort((a,b)=>a.slug.localeCompare(b.slug)).map((root) => (
+        {categoryRecords.filter((item) => !item.parent_id).sort((a,b)=>a.sort_order-b.sort_order).map((root) => (
           <section className="admin-category-tree__root" key={root.id}>
             <div className="admin-category-tree__root-heading"><strong>{root.name.toUpperCase()}</strong><span>Fixed category · cannot be hidden</span></div>
             {categoryRecords.filter((item) => item.parent_id === root.id).sort((a,b)=>a.sort_order-b.sort_order || a.name.localeCompare(b.name)).map((category) => (
