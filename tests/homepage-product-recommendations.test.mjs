@@ -5,7 +5,7 @@ import { getRelatedProducts } from "../src/lib/catalog/recommendations.mjs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const manager = read("src/components/admin-homepage-experience-manager.tsx");
-const settings = read("src/app/admin/(protected)/store-settings/page.tsx");
+const settings = read("src/components/admin-store-settings-page.tsx");
 const actions = read("src/app/admin/(protected)/store-settings/actions.ts");
 const experience = read("src/lib/storefront/homepage-experience.ts");
 const home = read("src/app/page.tsx");
