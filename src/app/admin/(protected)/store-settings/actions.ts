@@ -81,7 +81,7 @@ export async function saveStoreNavigation(formData: FormData) {
   try {
     raw = JSON.parse(String(formData.get("navigation_json") ?? "[]"));
   } catch {
-    redirect("/admin/store-settings?error=navigation#store-navigation");
+    redirect("/admin/store-settings/navigation?error=navigation#store-navigation");
   }
   const schema = z.array(z.object({
     id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
@@ -93,16 +93,16 @@ export async function saveStoreNavigation(formData: FormData) {
   const parsed = schema.safeParse(raw);
   if (!parsed.success || new Set(parsed.data.map((item) => item.id)).size !== parsed.data.length
     || !parsed.data.some((item) => item.enabled)) {
-    redirect("/admin/store-settings?error=navigation#store-navigation");
+    redirect("/admin/store-settings/navigation?error=navigation#store-navigation");
   }
   try {
     await savePublicContent(user.id, "store_navigation", {
       items: parsed.data.map((item, index) => ({ ...item, sort_order: (index + 1) * 10 }))
     }, true);
   } catch {
-    redirect("/admin/store-settings?error=save#store-navigation");
+    redirect("/admin/store-settings/navigation?error=save#store-navigation");
   }
-  redirect("/admin/store-settings?updated=navigation#store-navigation");
+  redirect("/admin/store-settings/navigation?updated=navigation#store-navigation");
 }
 
 export async function saveAnnouncement(formData: FormData) {
@@ -306,7 +306,7 @@ export async function saveHomepageExperience(formData: FormData) {
   try {
     rawBlocks = JSON.parse(String(formData.get("homepage_blocks_json") ?? "{}"));
   } catch {
-    redirect("/admin/store-settings?error=homepage-experience");
+    redirect("/admin/store-settings/homepage-sections?error=homepage-experience");
   }
 
   const benefitItemSchema = z.object({
@@ -388,7 +388,7 @@ export async function saveHomepageExperience(formData: FormData) {
   });
 
   if (!parsed.success || !completeBlockSet || !validSlugs.success || !validProductPlacements) {
-    redirect("/admin/store-settings?error=homepage-experience");
+    redirect("/admin/store-settings/homepage-sections?error=homepage-experience");
   }
 
   const admin = createSupabaseAdminClient();
@@ -418,7 +418,7 @@ export async function saveHomepageExperience(formData: FormData) {
       }))
       .map((product) => product.slug));
     if (productError || requestedProductSlugs.some((slug) => !validProductSlugs.has(slug))) {
-      redirect("/admin/store-settings?error=homepage-products");
+      redirect("/admin/store-settings/homepage-sections?error=homepage-products");
     }
   }
 
@@ -483,7 +483,7 @@ export async function saveHomepageExperience(formData: FormData) {
     ])) as typeof parsed.data;
   } catch (error) {
     const reason = safeMediaImportReason(error);
-    redirect("/admin/store-settings?error=homepage-media-import&mediaReason=" + encodeURIComponent(reason));
+    redirect("/admin/store-settings/homepage-sections?error=homepage-media-import&mediaReason=" + encodeURIComponent(reason));
   }
 
   const normalizedBlocks = Object.fromEntries(Object.entries(importedBlocks).map(([id, block]) => [
@@ -495,9 +495,9 @@ export async function saveHomepageExperience(formData: FormData) {
     await savePublicContent(user.id, "homepage_experience", value, checkbox(formData, "published"));
   } catch {
     await homepageMediaBatch?.cleanup().catch(() => undefined);
-    redirect("/admin/store-settings?error=save");
+    redirect("/admin/store-settings/homepage-sections?error=save");
   }
-  redirect("/admin/store-settings?updated=homepage-experience");
+  redirect("/admin/store-settings/homepage-sections?updated=homepage-experience");
 }
 
 export async function saveCategorySizeGuides(formData: FormData) {
@@ -509,7 +509,7 @@ export async function saveCategorySizeGuides(formData: FormData) {
     .eq("deployment_environment", environment)
     .not("parent_id", "is", null)
     .order("sort_order", { ascending: true });
-  if (!categories?.length) redirect("/admin/store-settings?error=size-guide");
+  if (!categories?.length) redirect("/admin/store-settings/size-guides?error=size-guide");
 
   const rows = categories.map((category) => ({
     slug: category.slug,
@@ -539,7 +539,7 @@ export async function saveCategorySizeGuides(formData: FormData) {
     return rows.slice(1).every((row) => row.length === columnCount && row.every((cell) => cell.length > 0));
   };
   if (!parsed.success || parsed.data.some((guide) => guide.enabled && !hasCompleteChart(guide.chart))) {
-    redirect("/admin/store-settings?error=size-guide");
+    redirect("/admin/store-settings/size-guides?error=size-guide");
   }
 
   const guideMediaEntries: StorefrontMediaBatchEntry[] = parsed.data.flatMap((guide) => {
@@ -578,7 +578,7 @@ export async function saveCategorySizeGuides(formData: FormData) {
     }));
   } catch (error) {
     const reason = safeMediaImportReason(error);
-    redirect("/admin/store-settings?error=size-guide-media&mediaReason=" + encodeURIComponent(reason));
+    redirect("/admin/store-settings/size-guides?error=size-guide-media&mediaReason=" + encodeURIComponent(reason));
   }
 
   const guides = {
@@ -589,9 +589,9 @@ export async function saveCategorySizeGuides(formData: FormData) {
     await savePublicContent(user.id, "category_size_guides", { guides }, true);
   } catch {
     await guideMediaBatch?.cleanup().catch(() => undefined);
-    redirect("/admin/store-settings?error=save");
+    redirect("/admin/store-settings/size-guides?error=save");
   }
-  redirect("/admin/store-settings?updated=size-guides");
+  redirect("/admin/store-settings/size-guides?updated=size-guides");
 }
 
 export async function saveCustomSizeGuide(formData: FormData) {
@@ -623,7 +623,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
     return rows.slice(1).every((row) => row.length === width && row.every((cell) => cell.length > 0));
   };
   if (!parsed.success || !hasCompleteChart(chart)) {
-    redirect("/admin/store-settings?error=custom-size-guide#category-size-guides");
+    redirect("/admin/store-settings/size-guides?error=custom-size-guide#category-size-guides");
   }
 
   const admin = createSupabaseAdminClient();
@@ -634,7 +634,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
     admin.from("storefront_content").select("value_json").eq("key", "category_size_guides")
       .eq("deployment_environment", environment).maybeSingle()
   ]);
-  if (category) redirect("/admin/store-settings?error=custom-size-guide-slug#category-size-guides");
+  if (category) redirect("/admin/store-settings/size-guides?error=custom-size-guide-slug#category-size-guides");
 
   const previousValue = previousContent?.value_json && typeof previousContent.value_json === "object"
     && !Array.isArray(previousContent.value_json) ? previousContent.value_json as Record<string, unknown> : {};
@@ -657,7 +657,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
     diagram_url = mediaBatch.urls.get(parsed.data.slug + ":diagram") ?? "";
   } catch (error) {
     const reason = safeMediaImportReason(error);
-    redirect("/admin/store-settings?error=size-guide-media&mediaReason=" + encodeURIComponent(reason) + "#category-size-guides");
+    redirect("/admin/store-settings/size-guides?error=size-guide-media&mediaReason=" + encodeURIComponent(reason) + "#category-size-guides");
   }
 
   const guide = {
@@ -678,7 +678,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
     }, true);
   } catch {
     await mediaBatch?.cleanup().catch(() => undefined);
-    redirect("/admin/store-settings?error=save#category-size-guides");
+    redirect("/admin/store-settings/size-guides?error=save#category-size-guides");
   }
   await recordAdminAudit({
     actorId: user.id,
@@ -686,7 +686,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
     entityType: "category_size_guides",
     after: { slug: parsed.data.slug, ...guide }
   });
-  redirect("/admin/store-settings?updated=custom-size-guide#category-size-guides");
+  redirect("/admin/store-settings/size-guides?updated=custom-size-guide#category-size-guides");
 }
 
 export async function saveSocialLinks(formData: FormData) {
@@ -752,7 +752,7 @@ export async function savePrivateStoreProfile(formData: FormData) {
     maps_url: text(formData, "maps_url"),
     opening_hours: text(formData, "opening_hours")
   });
-  if (!parsed.success) redirect("/admin/store-settings?error=profile");
+  if (!parsed.success) redirect("/admin/store-settings/identity?error=profile");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { error } = await admin.rpc("admin_upsert_private_store_setting_for_environment", {
@@ -761,9 +761,9 @@ export async function savePrivateStoreProfile(formData: FormData) {
     p_key: "store_profile",
     p_value: parsed.data
   });
-  if (error) redirect("/admin/store-settings?error=private");
+  if (error) redirect("/admin/store-settings/identity?error=private");
   revalidatePath("/admin/store-settings");
-  redirect("/admin/store-settings?updated=private-profile");
+  redirect("/admin/store-settings/identity?updated=private-profile");
 }
 
 export async function savePrivateDeliveryPolicies(formData: FormData) {
@@ -785,7 +785,7 @@ export async function savePrivateDeliveryPolicies(formData: FormData) {
     exchange_return_policy: text(formData, "exchange_return_policy"),
     cod_rules: text(formData, "cod_rules")
   });
-  if (!parsed.success) redirect("/admin/store-settings?error=policies");
+  if (!parsed.success) redirect("/admin/store-settings/delivery?error=policies");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { error } = await admin.rpc("admin_upsert_private_store_setting_for_environment", {
@@ -794,9 +794,9 @@ export async function savePrivateDeliveryPolicies(formData: FormData) {
     p_key: "delivery_policies",
     p_value: parsed.data
   });
-  if (error) redirect("/admin/store-settings?error=private");
+  if (error) redirect("/admin/store-settings/delivery?error=private");
   revalidatePath("/admin/store-settings");
-  redirect("/admin/store-settings?updated=policies");
+  redirect("/admin/store-settings/delivery?updated=policies");
 }
 
 export async function savePrivatePaymentInstructions(formData: FormData) {
@@ -818,7 +818,7 @@ export async function savePrivatePaymentInstructions(formData: FormData) {
     easypaisa_number: text(formData, "easypaisa_number"),
     payment_instructions: text(formData, "payment_instructions")
   });
-  if (!parsed.success) redirect("/admin/store-settings?error=payments");
+  if (!parsed.success) redirect("/admin/store-settings/payments?error=payments");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { error } = await admin.rpc("admin_upsert_private_store_setting_for_environment", {
@@ -827,7 +827,7 @@ export async function savePrivatePaymentInstructions(formData: FormData) {
     p_key: "payment_instructions",
     p_value: parsed.data
   });
-  if (error) redirect("/admin/store-settings?error=private");
+  if (error) redirect("/admin/store-settings/payments?error=private");
   revalidatePath("/admin/store-settings");
-  redirect("/admin/store-settings?updated=payments");
+  redirect("/admin/store-settings/payments?updated=payments");
 }
