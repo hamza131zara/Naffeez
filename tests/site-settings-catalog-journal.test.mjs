@@ -17,6 +17,10 @@ const storeSettingsPage = read("src/app/admin/(protected)/store-settings/page.ts
 const sizeChartTable = read("src/components/admin-size-chart-table.tsx");
 const categoryMigration = read("supabase/migrations/20261204055539_fixed_tops_bottoms_category_tree.sql");
 const journalMigration = read("supabase/migrations/20261204055641_staging_naffeez_journal_editorial_articles.sql");
+const navigationMigration = read("supabase/migrations/20261214060400_allow_store_navigation_content_key.sql");
+const homePage = read("src/app/page.tsx");
+const footer = read("src/components/store-footer.tsx");
+const css = read("src/app/globals.css");
 
 test("admin Site Settings exposes homepage, navbar, size guides, identity, delivery and payment pages", () => {
   assert.match(shell, /label: "Site Settings"/);
@@ -120,4 +124,25 @@ test("Journal migration seeds five detailed, published, Staging-only editorial p
   assert.match(journalMigration, /## Understand the rise/);
   assert.match(journalMigration, /## Add the middle layer/);
   assert.match(journalMigration, /## Read the care label/);
+});
+
+
+test("store navigation is allowed by the storefront content key constraint", () => {
+  assert.match(navigationMigration, /drop constraint if exists storefront_content_key_check/i);
+  assert.match(navigationMigration, /'store_navigation'/);
+  assert.match(navigationMigration, /add constraint storefront_content_key_check/i);
+});
+
+test("homepage highlights ticker follows the About/community video section", () => {
+  const community = homePage.indexOf("homeBlocks.community.enabled");
+  const ticker = homePage.indexOf("homeBlocks.ticker.enabled");
+  const perks = homePage.indexOf("homeBlocks.perksIntro.enabled");
+  assert.ok(community >= 0 && ticker > community && perks > ticker);
+});
+
+test("social icons have no misplaced hover caption and support links have a five-pixel gap", () => {
+  assert.doesNotMatch(footer, /title=\\{social\\.label\\}/);
+  assert.doesNotMatch(footer, /<span>\\{social\\.label\\}<\\/span>/);
+  assert.match(css, /\\.footer-support-link:not\\(\\.footer-support-link--whatsapp\\) \\{ margin-top: 5px; \\}/);
+  assert.match(css, /\\.footer-social-card__link > span \\{ display: none !important; \\}/);
 });
