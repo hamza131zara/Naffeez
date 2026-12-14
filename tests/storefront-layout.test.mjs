@@ -32,6 +32,13 @@ test("approved type pairing is declared in the final stylesheet", () => {
   assert.ok(css.includes('font-family: "Plus Jakarta Sans"'));
 });
 
+test("brand polish uses Arial Black for the logo/headings and Arial for navigation", () => {
+  const brandPolish = css.slice(css.lastIndexOf("/* 2026-12-14 storefront brand polish"));
+  assert.match(brandPolish, /\\.wordmark, \\.wordmark--footer[\\s\\S]*font-family: "Arial Black", Arial, sans-serif/);
+  assert.match(brandPolish, /\\.site-header \\.desktop-nav[\\s\\S]*font-family: Arial, sans-serif/);
+  assert.match(brandPolish, /#main-content :is\\(h1,h2,h3,h4,h5,h6\\)[\\s\\S]*font-family: "Arial Black", Arial, sans-serif/);
+});
+
 test("Dark mode switch visual state follows the root theme before hydration", () => {
   assert.ok(css.includes(':root[data-theme="dark"] .theme-toggle__track'));
   assert.ok(css.includes('.theme-toggle:not([data-ready="true"]) .theme-toggle__track'));
