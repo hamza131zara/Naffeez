@@ -1,0 +1,540 @@
+import "server-only";
+
+import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { AdminHeroCampaignManager, type HeroCampaignDraft } from "@/components/admin-hero-campaign-manager";
+import { AdminHomepageExperienceManager } from "@/components/admin-homepage-experience-manager";
+import { AdminSizeChartTable } from "@/components/admin-size-chart-table";
+import { AdminStoreNavigationManager } from "@/components/admin-store-navigation-manager";
+import { normalizeStoreNavigation } from "@/lib/storefront/navigation";
+import { getPublishedProducts } from "@/lib/catalog/queries";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import {
+  saveAnnouncement,
+  saveHomepageCampaign,
+  saveHomepageSections,
+  savePrivateDeliveryPolicies,
+  savePrivatePaymentInstructions,
+  savePrivateStoreProfile,
+  saveCategorySizeGuides,
+  saveCustomSizeGuide,
+  saveHomepageExperience
+} from "@/app/admin/(protected)/store-settings/actions";
+
+type StorefrontRow = { key: string; value_json: Record<string, unknown>; is_published: boolean };
+type PrivateSetting = { setting_key: string; value_json: Record<string, unknown>; updated_at: string };
+
+export type StoreSettingsSearchParams = {
+  updated?: string;
+  error?: string;
+  mediaReason?: string;
+  campaign?: string;
+};
+
+type StoreSettingsSection =
+  | "homepage"
+  | "homepage-sections"
+  | "navigation"
+  | "size-guides"
+  | "identity"
+  | "delivery"
+  | "payments";
+
+const PAGE_META: Record<StoreSettingsSection, { eyebrow: string; title: string; description: string }> = {
+  homepage: {
+    eyebrow: "WEBSITE CONTROL CENTER",
+    title: "Homepage Settings",
+    description: "Manage the announcement bar, homepage campaign carousel and primary section visibility."
+  },
+  "homepage-sections": {
+    eyebrow: "HOMEPAGE CONTROL CENTER",
+    title: "Homepage section editor",
+    description: "Manage the About Naffeez video, homepage copy, images, product placements, visibility, alignment, colours and spacing."
+  },
+  navigation: {
+    eyebrow: "STOREFRONT NAVBAR",
+    title: "Store Navigation",
+    description: "Control the customer-facing menu labels, page destinations, visibility and order for desktop and mobile."
+  },
+  "size-guides": {
+    eyebrow: "PRODUCT CATALOGUE",
+    title: "Category Size Guides",
+    description: "Manage category-wide measurement charts and the reusable chart library."
+  },
+  identity: {
+    eyebrow: "PRIVATE BUSINESS DETAILS",
+    title: "Store Identity & Contact",
+    description: "Manage private store contact information and verified business details."
+  },
+  delivery: {
+    eyebrow: "PRIVATE OPERATIONS",
+    title: "Delivery & Policies",
+    description: "Manage delivery coverage, charges, estimates, cancellation, shipping, returns and COD rules."
+  },
+  payments: {
+    eyebrow: "PRIVATE PAYMENT INSTRUCTIONS",
+    title: "COD, Bank & Easypaisa",
+    description: "Manage private payment instructions and available payment methods."
+  }
+};
+
+const DEFAULT_HERO_CAMPAIGNS: Omit<HeroCampaignDraft, "id">[] = [
+  {
+    name: "01 · The Seasonal Edit", enabled: true,
+    show_eyebrow: true, show_headline: true, show_subheading: true,
+    show_primary_cta: true, show_secondary_cta: true, show_media_note: true,
+    letter_spacing_eyebrow: 0, letter_spacing_headline: 0, letter_spacing_subheading: 0,
+    letter_spacing_primary_cta: 0, letter_spacing_secondary_cta: 0, letter_spacing_media_note: 0,
+    font_size_eyebrow: 10, font_size_headline: 64, font_size_subheading: 16, font_size_cta: 12,
+    text_highlights: "",
+    hero_overlay_color: "#000000", hero_overlay_opacity: 16,
+    eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
+    headline: "Modern layers.\nTimeless style.",
+    subheading: "A considered edit of everyday menswear — from casual layers to tailored essentials.",
+    primary_cta_label: "Explore the collection", primary_cta_href: "/shop",
+    secondary_cta_label: "Discover Naffeez", secondary_cta_href: "/about",
+    hero_video_url: "", hero_image_url: process.env.NEXT_PUBLIC_HERO_IMAGE_URL || "",
+    hero_poster_url: process.env.NEXT_PUBLIC_HERO_POSTER_URL || "",
+    hero_media_alt: "Naffeez seasonal menswear campaign",
+    hero_media_note: "01 / THE SEASONAL EDIT"
+  },
+  {
+    name: "02 · The Shirt Edit", enabled: false,
+    show_eyebrow: true, show_headline: true, show_subheading: true,
+    show_primary_cta: true, show_secondary_cta: true, show_media_note: true,
+    letter_spacing_eyebrow: 0, letter_spacing_headline: 0, letter_spacing_subheading: 0,
+    letter_spacing_primary_cta: 0, letter_spacing_secondary_cta: 0, letter_spacing_media_note: 0,
+    font_size_eyebrow: 10, font_size_headline: 64, font_size_subheading: 16, font_size_cta: 12,
+    text_highlights: "",
+    hero_overlay_color: "#000000", hero_overlay_opacity: 16,
+    eyebrow: "THE EVERYDAY EDIT",
+    headline: "The shirt edit.\nMade effortless.",
+    subheading: "Easy layers, thoughtful details and versatile pieces for every day.",
+    primary_cta_label: "Explore shirts", primary_cta_href: "/shop",
+    secondary_cta_label: "Discover Naffeez", secondary_cta_href: "/about",
+    hero_video_url: "", hero_image_url: "", hero_poster_url: "",
+    hero_media_alt: "Naffeez shirt collection campaign", hero_media_note: "02 / THE SHIRT EDIT"
+  },
+  {
+    name: "03 · Seasonal Layers", enabled: false,
+    show_eyebrow: true, show_headline: true, show_subheading: true,
+    show_primary_cta: true, show_secondary_cta: true, show_media_note: true,
+    letter_spacing_eyebrow: 0, letter_spacing_headline: 0, letter_spacing_subheading: 0,
+    letter_spacing_primary_cta: 0, letter_spacing_secondary_cta: 0, letter_spacing_media_note: 0,
+    font_size_eyebrow: 10, font_size_headline: 64, font_size_subheading: 16, font_size_cta: 12,
+    text_highlights: "",
+    hero_overlay_color: "#000000", hero_overlay_opacity: 16,
+    eyebrow: "THE NEW SEASON",
+    headline: "Layers with purpose.\nStyle without effort.",
+    subheading: "Modern silhouettes and considered layers for cooler days and changing plans.",
+    primary_cta_label: "Explore the edit", primary_cta_href: "/shop",
+    secondary_cta_label: "Our approach", secondary_cta_href: "/about",
+    hero_video_url: "", hero_image_url: "", hero_poster_url: "",
+    hero_media_alt: "Naffeez seasonal layers campaign", hero_media_note: "03 / SEASONAL LAYERS"
+  }
+];
+
+function getCampaignDrafts(saved: Record<string, unknown> | undefined): HeroCampaignDraft[] {
+  const storedSlides = Array.isArray(saved?.slides) ? saved.slides : saved ? [saved] : [];
+  const count = Math.min(12, Math.max(3, storedSlides.length));
+
+  return Array.from({ length: count }, (_, index) => {
+    const candidate = storedSlides[index];
+    const source = candidate && typeof candidate === "object" && !Array.isArray(candidate)
+      ? candidate as Record<string, unknown>
+      : undefined;
+    const defaults = DEFAULT_HERO_CAMPAIGNS[index] ?? {
+      name: String(index + 1).padStart(2, "0") + " · New Campaign",
+      enabled: false,
+      show_eyebrow: true, show_headline: true, show_subheading: true,
+      show_primary_cta: true, show_secondary_cta: true, show_media_note: false,
+      letter_spacing_eyebrow: 0, letter_spacing_headline: 0, letter_spacing_subheading: 0,
+      letter_spacing_primary_cta: 0, letter_spacing_secondary_cta: 0, letter_spacing_media_note: 0,
+    font_size_eyebrow: 10, font_size_headline: 64, font_size_subheading: 16, font_size_cta: 12,
+    text_highlights: "",
+      hero_overlay_color: "#000000", hero_overlay_opacity: 16,
+      eyebrow: "THE NAFFEEZ EDIT",
+      headline: "A new edit.\nYour own direction.",
+      subheading: "Add a short campaign description for this collection.",
+      primary_cta_label: "Explore the collection", primary_cta_href: "/shop",
+      secondary_cta_label: "Discover Naffeez", secondary_cta_href: "/about",
+      hero_video_url: "", hero_image_url: "", hero_poster_url: "",
+      hero_media_alt: "Naffeez campaign image",
+      hero_media_note: String(index + 1).padStart(2, "0") + " / NEW CAMPAIGN"
+    };
+    const read = (key: keyof HeroCampaignDraft, fallback: string) =>
+      typeof source?.[key] === "string" ? source[key] as string : fallback;
+    const readFlag = (key: keyof HeroCampaignDraft, fallback: boolean) =>
+      typeof source?.[key] === "boolean" ? source[key] as boolean : fallback;
+    const readNumber = (key: keyof HeroCampaignDraft, fallback: number) =>
+      typeof source?.[key] === "number" && Number.isFinite(source[key]) ? source[key] as number : fallback;
+
+    let headline = read("headline", defaults.headline).replace(/\\n/g, "\n");
+    if (index === 0 && headline === "Modern layers.Timeless style.") headline = "Modern layers.\nTimeless style.";
+    const hasMedia = Boolean(read("hero_video_url", defaults.hero_video_url) || read("hero_image_url", defaults.hero_image_url));
+    const id = typeof source?.id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(source.id)
+      ? source.id
+      : "campaign-" + (index + 1);
+
+    return {
+      id,
+      name: read("name", defaults.name),
+      // Do not present empty saved slides as enabled; they cannot be published until media is supplied.
+      enabled: hasMedia && readFlag("enabled", index === 0 && hasMedia),
+      show_eyebrow: readFlag("show_eyebrow", defaults.show_eyebrow),
+      show_headline: readFlag("show_headline", defaults.show_headline),
+      show_subheading: readFlag("show_subheading", defaults.show_subheading),
+      show_primary_cta: readFlag("show_primary_cta", defaults.show_primary_cta),
+      show_secondary_cta: readFlag("show_secondary_cta", defaults.show_secondary_cta),
+      show_media_note: readFlag("show_media_note", defaults.show_media_note),
+      letter_spacing_eyebrow: readNumber("letter_spacing_eyebrow", defaults.letter_spacing_eyebrow),
+      letter_spacing_headline: readNumber("letter_spacing_headline", defaults.letter_spacing_headline),
+      letter_spacing_subheading: readNumber("letter_spacing_subheading", defaults.letter_spacing_subheading),
+      letter_spacing_primary_cta: readNumber("letter_spacing_primary_cta", defaults.letter_spacing_primary_cta),
+      letter_spacing_secondary_cta: readNumber("letter_spacing_secondary_cta", defaults.letter_spacing_secondary_cta),
+      letter_spacing_media_note: readNumber("letter_spacing_media_note", defaults.letter_spacing_media_note),
+      font_size_eyebrow: readNumber("font_size_eyebrow", defaults.font_size_eyebrow),
+      font_size_headline: readNumber("font_size_headline", defaults.font_size_headline),
+      font_size_subheading: readNumber("font_size_subheading", defaults.font_size_subheading),
+      font_size_cta: readNumber("font_size_cta", defaults.font_size_cta),
+      text_highlights: read("text_highlights", defaults.text_highlights),
+      hero_overlay_color: read("hero_overlay_color", defaults.hero_overlay_color),
+      hero_overlay_opacity: readNumber("hero_overlay_opacity", defaults.hero_overlay_opacity),
+      eyebrow: read("eyebrow", defaults.eyebrow),
+      headline,
+      subheading: read("subheading", defaults.subheading),
+      primary_cta_label: read("primary_cta_label", defaults.primary_cta_label),
+      primary_cta_href: read("primary_cta_href", defaults.primary_cta_href),
+      secondary_cta_label: read("secondary_cta_label", defaults.secondary_cta_label),
+      secondary_cta_href: read("secondary_cta_href", defaults.secondary_cta_href),
+      hero_video_url: read("hero_video_url", defaults.hero_video_url),
+      hero_image_url: read("hero_image_url", defaults.hero_image_url),
+      hero_poster_url: read("hero_poster_url", defaults.hero_poster_url),
+      hero_media_alt: read("hero_media_alt", defaults.hero_media_alt),
+      hero_media_note: read("hero_media_note", defaults.hero_media_note)
+    };
+  });
+}
+
+function sizeGuideGroupName(categoryName: string): string {
+  const name = categoryName.toLowerCase();
+  if (/(trouser|pant|short|bottom|jean|legging)/.test(name)) return "BOTTOMS";
+  if (/(shirt|hoodie|sweat|tee|top|jacket|coat|polo)/.test(name)) return "TOPS";
+  return "CUSTOM CATEGORY";
+}
+
+function value<T>(source: Record<string, unknown> | undefined, key: string, fallback: T): T {
+  const item = source?.[key];
+  return (item === undefined || item === null ? fallback : item) as T;
+}
+
+function TextField({ label, name, defaultValue = "", type = "text", help }: {
+  label: string; name: string; defaultValue?: string; type?: string; help?: string;
+}) {
+  return <label className="admin-field">
+    <span>{label}</span>
+    <input name={name} type={type} defaultValue={defaultValue} maxLength={type === "url" ? 2048 : 5000} />
+    {help && <small>{help}</small>}
+  </label>;
+}
+
+function TextArea({ label, name, defaultValue = "", rows = 3, maxLength = 5000, help }: {
+  label: string; name: string; defaultValue?: string; rows?: number; maxLength?: number; help?: string;
+}) {
+  return <label className="admin-field admin-field--wide">
+    <span>{label}</span>
+    <textarea name={name} defaultValue={defaultValue} rows={rows} maxLength={maxLength} />
+    {help && <small>{help}</small>}
+  </label>;
+}
+
+export async function AdminStoreSettingsPage({
+  section = "homepage",
+  searchParams
+}: {
+  section?: StoreSettingsSection;
+  searchParams?: Promise<StoreSettingsSearchParams>;
+}) {
+  const { user, role } = await requireAdminPermission("storefront.manage");
+  const params = (await searchParams) ?? {};
+  const environment = await getDeploymentEnvironment();
+  const admin = createSupabaseAdminClient();
+  const { data: rows } = await admin.from("storefront_content")
+    .select("key,value_json,is_published")
+    .in("key", ["announcement", "homepage_campaign", "social_links", "homepage_sections", "category_size_guides", "homepage_experience", "store_navigation"])
+    .eq("deployment_environment", environment);
+  const content = Object.fromEntries(((rows || []) as StorefrontRow[]).map((row) => [row.key, row]));
+  const announcement = content.announcement?.value_json;
+  const campaign = content.homepage_campaign?.value_json;
+  const heroCampaigns = getCampaignDrafts(campaign);
+  const sections = content.homepage_sections?.value_json;
+  const sizeGuideSetting = content.category_size_guides?.value_json;
+  const sizeGuides = value(sizeGuideSetting, "guides", {}) as Record<string, Record<string, unknown>>;
+  const experience = content.homepage_experience?.value_json;
+  const navigationItems = normalizeStoreNavigation(content.store_navigation?.value_json);
+  const [{ products: homepageProducts }, { data: allSizeGuideCategories }] = await Promise.all([
+    getPublishedProducts({ limit: 24 }),
+    admin.from("categories").select("id,name,slug,parent_id,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true })
+  ]);
+  const sizeGuideCategories = (allSizeGuideCategories || []).filter((item) => item.parent_id);
+  const categoryGuideSlugs = new Set(sizeGuideCategories.map((item) => item.slug));
+  const customSizeGuides = Object.entries(sizeGuides).filter(([slug, guide]) =>
+    !categoryGuideSlugs.has(slug) && guide && guide.custom === true
+  );
+  const isSuperAdmin = role === "super_admin";
+  const pageMeta = PAGE_META[section];
+
+  let privateSettings: Record<string, Record<string, unknown>> = {};
+  if (isSuperAdmin) {
+    const { data } = await admin.rpc("admin_get_private_store_settings_for_environment", { p_actor_id: user.id, p_environment: environment });
+    privateSettings = Object.fromEntries(((data || []) as PrivateSetting[]).map((row) => [row.setting_key, row.value_json]));
+  }
+  const profile = privateSettings.store_profile;
+  const policies = privateSettings.delivery_policies;
+  const payments = privateSettings.payment_instructions;
+
+  return <div className="admin-content admin-settings-page">
+    <header className="admin-page-heading">
+      <div><p className="eyebrow">{pageMeta.eyebrow}</p><h1>{pageMeta.title}</h1>
+        <p>{pageMeta.description}</p><p className="admin-settings-environment">Editing {environment === "staging" ? "Staging" : "Production"} content. Staging changes are stored separately from Production.</p></div>
+      <span className="admin-role-pill">{isSuperAdmin ? "Owner controls" : "Content controls"}</span>
+    </header>
+
+    {params.updated && <p className="auth-message auth-message--success" role="status">Settings saved successfully ({params.updated}).</p>}
+    {params.error && <p className="auth-message auth-message--error" role="alert">
+      {params.error === "campaign-none-enabled" ? "Enable at least one campaign before publishing the homepage carousel."
+        : params.error === "campaign-media" ? "Campaign " + (params.campaign || "") + " is enabled but has no hero image or video. Add media or disable that campaign."
+        : params.error === "campaign-poster" ? "Campaign " + (params.campaign || "") + " has a video but no poster image. Add a poster or a hero image fallback."
+        : params.error === "campaign-video-url" ? "Use an HTTPS MP4/WebM file URL, an individual Google Drive file shared as Anyone with the link, or a Pexels/Pixabay video page that exposes a downloadable video file."
+        : params.error === "campaign-media-import" ? <><span>One or more campaign media files could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Check Drive sharing, file format and size."}</>
+        : params.error === "homepage-media-import" ? <><span>One or more homepage media links could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Check the direct-download URL, sharing permissions, media format and size."}</>
+        : params.error === "size-guide-media" ? <><span>A category measurement diagram could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Use a directly downloadable image URL or upload the image from your device."}</>
+        : params.error === "size-guide" ? "Each enabled category size guide needs a title and a chart with headings and at least one size row."
+        : params.error === "navigation" ? "Check that at least one navigation link is visible and that every label and internal page path is valid."
+        : params.error === "custom-size-guide" ? "A reusable chart needs a unique slug, a title, and a complete measurement table with at least one size row."
+        : params.error === "custom-size-guide-slug" ? "That chart slug is already used by a category. Choose another URL slug."
+        : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
+    </p>}
+
+    {section === "navigation" && (
+    <section className="admin-settings-panel" id="store-navigation">
+      <div className="admin-panel-heading"><div><p className="eyebrow">STOREFRONT NAVBAR</p><h2>Customise the customer navigation</h2>
+        <p>Control the visible link names, page destinations, order and visibility for desktop and mobile.</p></div></div>
+      <AdminStoreNavigationManager initialItems={navigationItems} />
+    </section>
+    )}
+
+    {section === "homepage" && (
+      <>
+    <section className="admin-settings-panel">
+      <div className="admin-panel-heading">
+        <div><p className="eyebrow">PUBLIC CONTENT</p><h2>Announcement bar</h2>
+          <p>Shown across the storefront when enabled and published.</p></div>
+          <span className={"admin-status-pill " + (content.announcement?.is_published ? "is-published" : "")}>{content.announcement?.is_published ? "Published" : "Draft / default"}</span>
+      </div>
+      <form action={saveAnnouncement} className="admin-form-grid">
+        <TextField label="Announcement text" name="text" defaultValue={String(value(announcement, "text", "THE NAFFEEZ EDIT · MODERN MENSWEAR"))} />
+        <label className="admin-checkbox"><input type="checkbox" name="enabled" defaultChecked={value(announcement, "enabled", true) as boolean} /> Show announcement</label>
+        <button className="button button--primary" type="submit">Save announcement</button>
+      </form>
+    </section>
+
+
+    <section className="admin-settings-panel admin-campaign-manager">
+      <div className="admin-panel-heading">
+        <div><p className="eyebrow">HOMEPAGE CAMPAIGNS</p><h2>Expandable hero campaign manager</h2>
+          <p>Manage up to twelve campaigns. Add slides, enable or disable them, and control every text element and button independently.</p></div>
+        <span className={"admin-status-pill " + (content.homepage_campaign?.is_published ? "is-published" : "")}>{content.homepage_campaign?.is_published ? "Published" : "Draft"}</span>
+      </div>
+      <form action={saveHomepageCampaign} className="admin-campaign-form" encType="multipart/form-data">
+        <AdminHeroCampaignManager initialSlides={heroCampaigns} draftKey={"naffeez:hero-campaign-draft:" + environment} clearDraft={params.updated === "campaign"} />
+        <div className="admin-settings-panel admin-campaign-publish">
+          <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_campaign?.is_published ?? true} /> Publish the enabled campaign slides</label>
+          <p className="form-note">Only enabled campaigns with media are saved to the homepage. Empty saved slides are automatically shown as disabled until you add an image or video. Videos advance when they finish; image-only slides display for 9 seconds.</p>
+          <button className="button button--primary" type="submit">Save homepage campaigns</button>
+        </div>
+      </form>
+    </section>
+
+    <section className="admin-settings-panel">
+      <div className="admin-panel-heading"><div><p className="eyebrow">HOMEPAGE LAYOUT</p><h2>Section visibility</h2>
+        <p>Hide a section without deleting its products or content.</p></div></div>
+      <form action={saveHomepageSections} className="admin-form-grid">
+        {[
+          ["show_categories", "Shop by category", true],
+          ["show_featured_products", "Selected products", true],
+          ["show_product_studio", "Product Studio feature", true],
+          ["show_journal", "Journal teaser", true]
+        ].map(([key, label, fallback]) => <label className="admin-checkbox" key={String(key)}>
+          <input type="checkbox" name={String(key)} defaultChecked={value(sections, String(key), fallback) as boolean} /> {String(label)}
+        </label>)}
+        <button className="button button--primary" type="submit">Save homepage sections</button>
+      </form>
+    </section>
+      </>
+    )}
+
+    {section === "homepage-sections" && (
+    <section className="admin-settings-panel admin-homepage-experience">
+      <div className="admin-panel-heading">
+        <div><p className="eyebrow">HOMEPAGE CONTROL CENTER</p><h2>Homepage section editor</h2>
+          <p>About Naffeez video and narration, headings, copy, images and product placements after the hero can be managed here. Select products for the main carousel, spotlights, Product Studio and editorial features, as well as controlling section content, visibility, alignment, colors and spacing.</p></div>
+        <span className={"admin-status-pill " + (content.homepage_experience?.is_published ? "is-published" : "")}>{content.homepage_experience?.is_published ? "Published" : "Draft"}</span>
+      </div>
+      <form action={saveHomepageExperience} className="admin-campaign-form" encType="multipart/form-data">
+        <AdminHomepageExperienceManager
+          initialExperience={experience}
+          initialSections={sections}
+          products={homepageProducts.map((product) => ({ slug: product.slug, title: product.title }))}
+          draftKey={"naffeez:homepage-experience-draft:" + environment}
+          clearDraft={params.updated === "homepage-experience"}
+        />
+        <section className="admin-settings-panel admin-campaign-publish">
+          <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_experience?.is_published ?? true} /> Publish homepage content</label>
+          <p className="form-note">The saved section settings apply only to the Staging or Production environment shown at the top of this page. Uncheck the background option on any block to remove its custom color.</p>
+          <button className="button button--primary" type="submit">Save homepage content and layout</button>
+        </section>
+      </form>
+    </section>
+    )}
+
+    {section === "size-guides" && (
+    <section className="admin-settings-panel admin-size-guide-manager" id="category-size-guides">
+      <div className="admin-panel-heading">
+        <div><p className="eyebrow">PRODUCT CATALOGUE</p><h2>Category size guides</h2>
+          <p>Save one chart per category. Every product assigned to that category will use the same guide, regardless of the selected colour.</p></div>
+        <span className="admin-status-pill">Category-wide</span>
+      </div>
+      <form action={saveCategorySizeGuides} className="admin-campaign-form" encType="multipart/form-data">
+        {(sizeGuideCategories || []).map((category) => {
+          const guide = sizeGuides[category.slug] || {};
+          const groupLabel = sizeGuideGroupName(category.name);
+          return <section className="admin-settings-panel admin-size-guide-card" key={category.slug}>
+            <div className="admin-panel-heading">
+              <div><p className="eyebrow">{groupLabel}</p><h3>{category.name}</h3>
+                <p>One custom chart is shared by every product assigned to this category.</p></div>
+              <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_enabled"} defaultChecked={guide.enabled === true} /> Enable size guide</label>
+            </div>
+            <div className="admin-form-grid">
+              <TextField label="Customer-facing chart title" name={"guide_" + category.slug + "_title"} defaultValue={String(guide.title ?? (category.name + " Size Guide"))} />
+              <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_sample"} defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>
+              <div className="admin-field admin-field--wide">
+                <AdminSizeChartTable
+                  name={"guide_" + category.slug + "_chart"}
+                  defaultValue={String(guide.chart ?? "")}
+                  categoryName={category.name}
+                  groupLabel={groupLabel}
+                />
+              </div>
+              <TextArea label="Customer note" name={"guide_" + category.slug + "_note"} rows={2} maxLength={500} defaultValue={String(guide.note ?? "")} />
+              <TextField label="Measurement diagram image URL (optional)" name={"guide_" + category.slug + "_diagram_url"} type="url" defaultValue={String(guide.diagram_url ?? "")} help="Use a direct, publicly downloadable image URL or an individual Google Drive file shared as Anyone with the link · Viewer." />
+              <label className="admin-field"><span>Or upload measurement diagram from your device</span><input name={"guide_" + category.slug + "_diagram_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Use the URL field or upload a file, not both.</small></label>
+              <TextArea label="Measurement instructions (one line per point)" name={"guide_" + category.slug + "_measurement_guide"} rows={3} maxLength={2000} defaultValue={String(guide.measurement_guide ?? "")} help="Enter one customer-friendly measurement instruction per line." />
+            </div>
+          </section>;
+        })}
+        <p className="form-note">Size charts are saved separately for the current environment. Staging values do not affect Production.</p>
+        <button className="button button--primary" type="submit">Save category size guides</button>
+      </form>
+
+      <div className="admin-panel-heading admin-size-guide-library-heading">
+        <div><p className="eyebrow">REUSABLE CHART LIBRARY</p><h3>Create and manage named size charts</h3>
+          <p>Build a reusable chart once, then select it on any product—even when its size chart differs from the default for its sub-category.</p></div>
+        <span className="admin-status-pill">{customSizeGuides.length} custom charts</span>
+      </div>
+
+      <section className="admin-settings-panel admin-size-guide-card">
+        <div className="admin-panel-heading"><div><p className="eyebrow">NEW SIZE CHART</p><h3>Create a reusable chart</h3></div></div>
+        <form action={saveCustomSizeGuide} className="admin-form-grid" encType="multipart/form-data">
+          <label className="admin-field"><span>Chart URL slug</span><input name="custom_slug" required minLength={2} maxLength={120} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="relaxed-trouser-chart" /><small>Use lowercase letters and hyphens. This becomes the stable chart identifier.</small></label>
+          <label className="admin-field"><span>Customer-facing chart name</span><input name="custom_title" required minLength={2} maxLength={120} /></label>
+          <label className="admin-field"><span>Chart group</span><select name="custom_group" defaultValue="tops"><option value="tops">TOPS</option><option value="bottoms">BOTTOMS</option><option value="custom">Other / custom</option></select></label>
+          <label className="admin-checkbox"><input type="checkbox" name="custom_enabled" /> Enable for product selection after entering measurements</label>
+          <label className="admin-checkbox"><input type="checkbox" name="custom_sample" /> Mark measurements as Staging sample data</label>
+          <div className="admin-field admin-field--wide">
+            <AdminSizeChartTable name="custom_chart" defaultValue="" categoryName="Tops" groupLabel="TOPS" />
+          </div>
+          <TextArea label="Customer note" name="custom_note" rows={2} maxLength={500} />
+          <TextField label="Measurement diagram image URL (optional)" name="custom_diagram_url" type="url" help="Use a direct downloadable HTTPS image URL or an individual Google Drive file shared as Anyone with the link · Viewer." />
+          <label className="admin-field"><span>Or upload a measurement diagram</span><input name="custom_diagram_file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Use the URL or upload, not both.</small></label>
+          <TextArea label="Measurement instructions (one line per point)" name="custom_measurement_guide" rows={3} maxLength={2000} />
+          <button className="button button--primary" type="submit">Create reusable size chart</button>
+        </form>
+      </section>
+
+      {customSizeGuides.map(([slug, rawGuide]) => {
+        const guide = rawGuide as Record<string, unknown>;
+        const group = guide.group === "bottoms" ? "BOTTOMS" : guide.group === "custom" ? "CUSTOM" : "TOPS";
+        const templateCategory = group === "BOTTOMS" ? "Trousers" : group === "CUSTOM" ? "Custom" : "Tops";
+        return <section className="admin-settings-panel admin-size-guide-card" key={slug}>
+          <div className="admin-panel-heading"><div><p className="eyebrow">{group} · REUSABLE CHART</p><h3>{String(guide.title || slug)}</h3><small>/{slug}</small></div>
+            <span className={"admin-status-pill " + (guide.enabled === true ? "is-published" : "")}>{guide.enabled === true ? "Enabled" : "Disabled"}</span>
+          </div>
+          <form action={saveCustomSizeGuide} className="admin-form-grid" encType="multipart/form-data">
+            <input type="hidden" name="custom_slug" value={slug} />
+            <div className="admin-field"><span>Chart URL slug</span><strong>/{slug}</strong><small>The chart slug stays fixed after creation so assigned products keep their link.</small></div>
+            <TextField label="Customer-facing chart name" name="custom_title" defaultValue={String(guide.title || "")} />
+            <label className="admin-field"><span>Chart group</span><select name="custom_group" defaultValue={String(guide.group || "tops")}><option value="tops">TOPS</option><option value="bottoms">BOTTOMS</option><option value="custom">Other / custom</option></select></label>
+            <label className="admin-checkbox"><input type="checkbox" name="custom_enabled" defaultChecked={guide.enabled === true} /> Enable for product selection</label>
+            <label className="admin-checkbox"><input type="checkbox" name="custom_sample" defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>
+            <div className="admin-field admin-field--wide">
+              <AdminSizeChartTable name="custom_chart" defaultValue={String(guide.chart || "")} categoryName={templateCategory} groupLabel={group} />
+            </div>
+            <TextArea label="Customer note" name="custom_note" rows={2} maxLength={500} defaultValue={String(guide.note || "")} />
+            <TextField label="Measurement diagram image URL (optional)" name="custom_diagram_url" type="url" defaultValue={String(guide.diagram_url || "")} />
+            <label className="admin-field"><span>Replace measurement diagram (optional)</span><input name="custom_diagram_file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>Leave empty to keep the current diagram. Use the URL or upload, not both.</small></label>
+            <TextArea label="Measurement instructions (one line per point)" name="custom_measurement_guide" rows={3} maxLength={2000} defaultValue={String(guide.measurement_guide || "")} />
+            <button className="button button--primary" type="submit">Save reusable chart</button>
+          </form>
+        </section>;
+      })}
+    </section>
+    )}
+
+    {section === "identity" && (isSuperAdmin ? <section className="admin-settings-panel" id="store-identity-contact">
+        <div className="admin-panel-heading"><div><p className="eyebrow">PRIVATE BUSINESS DETAILS</p><h2>Store identity and contact</h2>
+          <p>Owner-only details. These fields are not returned by public storefront queries.</p></div></div>
+        <form action={savePrivateStoreProfile} className="admin-form-grid">
+          <TextField label="Store display name" name="store_name" defaultValue={String(value(profile, "store_name", "Naffeez"))} />
+          <TextField label="Support email" name="support_email" type="email" defaultValue={String(value(profile, "support_email", "naffeezofficial@gmail.com"))} />
+          <TextField label="Support phone" name="support_phone" defaultValue={String(value(profile, "support_phone", ""))} />
+          <TextField label="WhatsApp number" name="whatsapp_number" defaultValue={String(value(profile, "whatsapp_number", "03716499220"))} />
+          <TextArea label="Verified store address" name="address" rows={3} defaultValue={String(value(profile, "address", ""))} help="Leave blank until the final customer-facing address is verified." />
+          <TextField label="Google Maps / directions URL" name="maps_url" type="url" defaultValue={String(value(profile, "maps_url", ""))} />
+          <TextArea label="Opening hours" name="opening_hours" defaultValue={String(value(profile, "opening_hours", ""))} />
+          <button className="button button--primary" type="submit">Save store identity</button>
+        </form>
+      </section> : <section className="admin-settings-panel"><p className="eyebrow">OWNER-ONLY SETTINGS</p><h2>Store Identity & Contact</h2><p>Your current role does not have permission to view this private store setting. Contact the Super Admin if access is required.</p></section>)}
+
+    {section === "delivery" && (isSuperAdmin ? <section className="admin-settings-panel" id="delivery-policies">
+        <div className="admin-panel-heading"><div><p className="eyebrow">PRIVATE OPERATIONS</p><h2>Delivery and policies</h2>
+          <p>Not published to customers until the owner enters and approves the actual business rules.</p></div></div>
+        <form action={savePrivateDeliveryPolicies} className="admin-form-grid">
+          <TextArea label="Delivery coverage" name="delivery_coverage" defaultValue={String(value(policies, "delivery_coverage", ""))} />
+          <TextArea label="Delivery charges" name="delivery_charges" defaultValue={String(value(policies, "delivery_charges", ""))} />
+          <TextArea label="Delivery estimate" name="delivery_estimate" defaultValue={String(value(policies, "delivery_estimate", ""))} />
+          <TextArea label="Shipping policy" name="shipping_policy" rows={4} defaultValue={String(value(policies, "shipping_policy", ""))} />
+          <TextArea label="Cancellation policy" name="cancellation_policy" rows={4} defaultValue={String(value(policies, "cancellation_policy", ""))} />
+          <TextArea label="Exchange and returns policy" name="exchange_return_policy" rows={4} defaultValue={String(value(policies, "exchange_return_policy", ""))} />
+          <TextArea label="Cash on Delivery rules" name="cod_rules" defaultValue={String(value(policies, "cod_rules", ""))} />
+          <button className="button button--primary" type="submit">Save delivery and policies</button>
+        </form>
+      </section> : <section className="admin-settings-panel"><p className="eyebrow">OWNER-ONLY SETTINGS</p><h2>Delivery & Policies</h2><p>Your current role does not have permission to view this private store setting. Contact the Super Admin if access is required.</p></section>)}
+
+    {section === "payments" && (isSuperAdmin ? <section className="admin-settings-panel" id="payment-instructions">
+        <div className="admin-panel-heading"><div><p className="eyebrow">PRIVATE PAYMENT INSTRUCTIONS</p><h2>COD, bank and Easypaisa</h2>
+          <p>Account references stay private. Payment integrations are not activated by saving these instructions.</p></div></div>
+        <form action={savePrivatePaymentInstructions} className="admin-form-grid">
+          <label className="admin-checkbox"><input type="checkbox" name="cod_enabled" defaultChecked={value(payments, "cod_enabled", false) as boolean} /> Enable Cash on Delivery</label>
+          <TextField label="Bank account title" name="bank_account_title" defaultValue={String(value(payments, "bank_account_title", ""))} />
+          <TextField label="Bank name" name="bank_name" defaultValue={String(value(payments, "bank_name", ""))} />
+          <TextField label="Bank account reference" name="bank_account_reference" defaultValue={String(value(payments, "bank_account_reference", ""))} />
+          <TextField label="Easypaisa account title" name="easypaisa_account_title" defaultValue={String(value(payments, "easypaisa_account_title", ""))} />
+          <TextField label="Easypaisa number" name="easypaisa_number" defaultValue={String(value(payments, "easypaisa_number", ""))} />
+          <TextArea label="Customer payment instructions" name="payment_instructions" defaultValue={String(value(payments, "payment_instructions", ""))} />
+          <button className="button button--primary" type="submit">Save private payment instructions</button>
+        </form>
+      </section> : <section className="admin-settings-panel"><p className="eyebrow">OWNER-ONLY SETTINGS</p><h2>COD, Bank & Easypaisa</h2><p>Your current role does not have permission to view this private store setting. Contact the Super Admin if access is required.</p></section>)}
+
+  </div>;
+}

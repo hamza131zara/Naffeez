@@ -8,6 +8,7 @@ type NavLink = {
   label: string;
   href: string;
   roles?: AdminRole[];
+  exact?: boolean;
 };
 type NavGroup = {
   label: string;
@@ -61,12 +62,13 @@ const NAVIGATION: NavEntry[] = [
     label: "Site Settings",
     roles: CONTENT_ROLES,
     items: [
-      { label: "Homepage Settings", href: "/admin/store-settings#homepage-settings", roles: CONTENT_ROLES },
-      { label: "Store Navigation", href: "/admin/store-settings#store-navigation", roles: CONTENT_ROLES },
-      { label: "Category Size Guides", href: "/admin/store-settings#category-size-guides", roles: CONTENT_ROLES },
-      { label: "Store Identity & Contact", href: "/admin/store-settings#store-identity-contact", roles: ["super_admin"] },
-      { label: "Delivery & Policies", href: "/admin/store-settings#delivery-policies", roles: ["super_admin"] },
-      { label: "COD, Bank & Easypaisa", href: "/admin/store-settings#payment-instructions", roles: ["super_admin"] },
+      { label: "Homepage Settings", href: "/admin/store-settings", roles: CONTENT_ROLES, exact: true },
+      { label: "Homepage section editor", href: "/admin/store-settings/homepage-sections", roles: CONTENT_ROLES, exact: true },
+      { label: "Store Navigation", href: "/admin/store-settings/navigation", roles: CONTENT_ROLES, exact: true },
+      { label: "Category Size Guides", href: "/admin/store-settings/size-guides", roles: CONTENT_ROLES, exact: true },
+      { label: "Store Identity & Contact", href: "/admin/store-settings/identity", roles: ["super_admin"], exact: true },
+      { label: "Delivery & Policies", href: "/admin/store-settings/delivery", roles: ["super_admin"], exact: true },
+      { label: "COD, Bank & Easypaisa", href: "/admin/store-settings/payments", roles: ["super_admin"], exact: true },
       { label: "Checkout Operations", href: "/admin/checkout-settings", roles: ADMIN_ROLES }
     ]
   },
@@ -83,9 +85,11 @@ export function AdminShell({ children, email, role }: { children: React.ReactNod
 
   function renderLink(item: NavLink) {
     const hrefPath = item.href.split("#")[0];
-    const active = hrefPath === "/admin"
-      ? pathname === "/admin"
-      : pathname === hrefPath || pathname.startsWith(hrefPath + "/");
+    const active = item.exact
+      ? pathname === hrefPath
+      : hrefPath === "/admin"
+        ? pathname === "/admin"
+        : pathname === hrefPath || pathname.startsWith(hrefPath + "/");
     return <Link
       className={"admin-nav__item" + (active ? " admin-nav__item--active" : "")}
       href={item.href}
@@ -105,9 +109,11 @@ export function AdminShell({ children, email, role }: { children: React.ReactNod
           if (!links.length) return null;
           const groupActive = links.some((item) => {
             const hrefPath = item.href.split("#")[0];
-            return hrefPath === "/admin"
-              ? pathname === "/admin"
-              : pathname === hrefPath || pathname.startsWith(hrefPath + "/");
+            return item.exact
+              ? pathname === hrefPath
+              : hrefPath === "/admin"
+                ? pathname === "/admin"
+                : pathname === hrefPath || pathname.startsWith(hrefPath + "/");
           });
           return <details className="admin-nav__group" key={entry.label} open={groupActive}>
             <summary className="admin-nav__group-summary">
