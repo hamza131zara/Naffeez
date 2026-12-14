@@ -290,6 +290,20 @@ export default async function HomePage() {
         </div>
       </section>}
 
+      {homeBlocks.ticker.enabled && tickerItems.length > 0 && <section className="container homepage-ticker homepage-managed-section" aria-label="Naffeez highlights" style={blockSectionStyle(homeBlocks.ticker)}>
+        <div className="homepage-ticker__viewport">
+          <div className="homepage-ticker__track">
+            {[0, 1].map((copy) => <div className="homepage-ticker__group" aria-hidden={copy === 1} key={copy}>
+              {tickerItems.map((item, index) => (
+                <Link key={index} href={blockHref(item.href, "/shop")} tabIndex={copy === 1 ? -1 : undefined}>
+                  <span>{item.text}</span><span aria-hidden="true">✳</span>
+                </Link>
+              ))}
+            </div>)}
+          </div>
+        </div>
+      </section>}
+
       {(homeBlocks.perksIntro.enabled || homeBlocks.voucherBanner.enabled || homeBlocks.giftFeature.enabled) && <div className="homepage-perks">
         {homeBlocks.perksIntro.enabled && <section className="container homepage-perks__heading homepage-managed-section" style={blockSectionStyle(homeBlocks.perksIntro)}>
           {renderBlockHeading(homeBlocks.perksIntro)}
@@ -350,19 +364,7 @@ export default async function HomePage() {
         </Link>}
       </section>}
 
-      {homeBlocks.ticker.enabled && tickerItems.length > 0 && <section className="container homepage-ticker homepage-managed-section" aria-label="Naffeez highlights" style={blockSectionStyle(homeBlocks.ticker)}>
-        <div className="homepage-ticker__viewport">
-          <div className="homepage-ticker__track">
-            {[0, 1].map((copy) => <div className="homepage-ticker__group" aria-hidden={copy === 1} key={copy}>
-              {tickerItems.map((item, index) => (
-                <Link key={index} href={blockHref(item.href, "/shop")} tabIndex={copy === 1 ? -1 : undefined}>
-                  <span>{item.text}</span><span aria-hidden="true">✳</span>
-                </Link>
-              ))}
-            </div>)}
-          </div>
-        </div>
-      </section>}
+
 
       {(homeBlocks.editorialLeft.enabled || homeBlocks.editorialRight.enabled) && <section className="container homepage-editorial-strip homepage-managed-section" aria-label="Naffeez editorial highlights" style={blockSectionStyle(homeBlocks.editorialLeft)}>
         {homeBlocks.editorialLeft.enabled && <>
