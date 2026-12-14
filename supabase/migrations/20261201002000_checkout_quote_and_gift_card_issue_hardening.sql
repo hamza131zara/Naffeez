@@ -1,4 +1,4 @@
--- Phase 4.2D hardening: quote requests also trigger expiry cleanup; card issue writes card, ledger and audit atomically.
+-- Phase 4.2D: expiry cleanup on quote and atomic gift-card issuance.
 CREATE OR REPLACE FUNCTION public.checkout_preview_quote(p_user_id uuid, p_environment text, p_address_id uuid, p_payment_method_code text, p_items jsonb, p_voucher_code text DEFAULT NULL::text, p_gift_card_hash text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
