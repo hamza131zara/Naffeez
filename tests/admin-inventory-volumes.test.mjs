@@ -4,10 +4,10 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 
-const migration = read("supabase/migrations/20261201170000_inventory_volumes_costing_and_product_media.sql");
-const lazyMigration = read("supabase/migrations/20261201171000_inventory_volume_lazy_opening_balances.sql");
-const manualMigration = read("supabase/migrations/20261201172000_manual_sales_inventory_allocation.sql");
-const adjustmentMigration = read("supabase/migrations/20261201173000_inventory_adjustment_legacy_balance.sql");
+const migration = read("supabase/migrations/20261201191759_inventory_volumes_costing_and_product_media.sql");
+const lazyMigration = read("supabase/migrations/20261201191803_inventory_volume_lazy_opening_balances.sql");
+const manualMigration = read("supabase/migrations/20261201191806_manual_sales_inventory_allocation.sql");
+const adjustmentMigration = read("supabase/migrations/20261201191810_inventory_adjustment_legacy_balance.sql");
 const workflow = read(".github/workflows/ci.yml");
 const checkoutMigration = read("supabase/migrations/20261130214559_customer_checkout_payments_promotions.sql");
 const productActions = read("src/app/admin/(protected)/products/actions.ts");
