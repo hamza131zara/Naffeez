@@ -11,7 +11,7 @@ const contentQuery = read("src/lib/storefront/content.ts");
 const pageQuery = read("src/lib/storefront/pages.ts");
 const deployment = read("src/lib/deployment/environment.ts");
 const storePageRenderer = read("src/components/store-page-renderer.tsx");
-const storeSettingsPage = read("src/app/admin/(protected)/store-settings/page.tsx");
+const storeSettingsPage = read("src/components/admin-store-settings-page.tsx");
 const storeSettingsActions = read("src/app/admin/(protected)/store-settings/actions.ts");
 const productActions = read("src/app/admin/(protected)/products/actions.ts");
 const mediaImporter = read("src/lib/media/import.ts");
@@ -271,7 +271,7 @@ test("homepage experience is section-editable with per-element visibility, spaci
   const homepageBlocks = read("src/lib/storefront/homepage-experience.ts");
   const editor = read("src/components/admin-homepage-experience-manager.tsx");
   const homeActions = read("src/app/admin/(protected)/store-settings/actions.ts");
-  const homeSettings = read("src/app/admin/(protected)/store-settings/page.tsx");
+  const homeSettings = read("src/components/admin-store-settings-page.tsx");
   for (const id of ["benefits", "categories", "selectedPieces", "community", "perksIntro", "voucherBanner", "giftFeature", "spotlights", "productStudio", "editorialLeft", "editorialRight", "journal"]) {
     assert.ok(homepageBlocks.includes('"'+id+'"'), "Homepage block missing: " + id);
   }
@@ -344,7 +344,7 @@ test("hero campaign titles, paragraphs and calls to action have admin font-size 
   const action = read("src/app/admin/(protected)/store-settings/actions.ts");
   const page = read("src/app/page.tsx");
   const carousel = read("src/components/hero-campaign-carousel.tsx");
-  const adminSettings = read("src/app/admin/(protected)/store-settings/page.tsx");
+  const adminSettings = read("src/components/admin-store-settings-page.tsx");
   for (const key of ["font_size_eyebrow", "font_size_headline", "font_size_subheading", "font_size_cta"]) {
     assert.ok(manager.includes(key));
     assert.ok(action.includes(key));
