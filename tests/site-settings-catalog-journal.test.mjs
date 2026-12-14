@@ -13,7 +13,9 @@ const storeNavigation = read("src/lib/storefront/navigation.ts");
 const storeHeader = read("src/components/store-header.tsx");
 const rootLayout = read("src/app/layout.tsx");
 const storeActions = read("src/app/admin/(protected)/store-settings/actions.ts");
-const storeSettingsPage = read("src/app/admin/(protected)/store-settings/page.tsx");
+const storeSettingsPage = read("src/components/admin-store-settings-page.tsx");
+const storeSettingsRoutePage = read("src/app/admin/(protected)/store-settings/page.tsx");
+const adminShell = read("src/components/admin-shell.tsx");
 const sizeChartTable = read("src/components/admin-size-chart-table.tsx");
 const categoryMigration = read("supabase/migrations/20261204055539_fixed_tops_bottoms_category_tree.sql");
 const journalMigration = read("supabase/migrations/20261204055641_staging_naffeez_journal_editorial_articles.sql");
@@ -145,4 +147,41 @@ test("social icons have no misplaced hover caption and support links have a five
   assert.ok(!footer.includes("<span>{social.label}</span>"));
   assert.ok(css.includes(".footer-support-link:not(.footer-support-link--whatsapp) { margin-top: 5px; }"));
   assert.ok(css.includes(".footer-social-card__link > span { display: none !important; }"));
+});
+
+
+test("Site Settings submenu links open dedicated pages instead of in-page anchors", () => {
+  assert.doesNotMatch(adminShell, /\/admin\/store-settings#/);
+  for (const label of ["Homepage Settings", "Homepage section editor", "Store Navigation", "Category Size Guides", "Store Identity & Contact", "Delivery & Policies", "COD, Bank & Easypaisa"]) {
+    assert.ok(adminShell.includes(label), "missing Site Settings item " + label);
+  }
+  assert.match(storeSettingsRoutePage, /section="homepage"/);
+  assert.match(adminShell, /exact: true/);
+});
+
+test("each Site Settings section has its own route and renders only its section", () => {
+  const routes = [
+    ["src/app/admin/(protected)/store-settings/navigation/page.tsx", "navigation"],
+    ["src/app/admin/(protected)/store-settings/homepage-sections/page.tsx", "homepage-sections"],
+    ["src/app/admin/(protected)/store-settings/size-guides/page.tsx", "size-guides"],
+    ["src/app/admin/(protected)/store-settings/identity/page.tsx", "identity"],
+    ["src/app/admin/(protected)/store-settings/delivery/page.tsx", "delivery"],
+    ["src/app/admin/(protected)/store-settings/payments/page.tsx", "payments"]
+  ];
+  for (const [path, section] of routes) {
+    const page = read(path);
+    assert.ok(page.includes('section="' + section + '"'), "route does not target " + section);
+  }
+  for (const section of ["homepage", "homepage-sections", "navigation", "size-guides", "identity", "delivery", "payments"]) {
+    assert.ok(storeSettingsPage.includes('section === "' + section + '"'), "shared renderer missing " + section);
+  }
+});
+
+test("settings forms return to their own standalone pages after saving", () => {
+  assert.match(storeActions, /\/admin\/store-settings\/navigation\?updated=navigation/);
+  assert.match(storeActions, /\/admin\/store-settings\/homepage-sections\?updated=homepage-experience/);
+  assert.match(storeActions, /\/admin\/store-settings\/size-guides\?updated=size-guides/);
+  assert.match(storeActions, /\/admin\/store-settings\/identity\?updated=private-profile/);
+  assert.match(storeActions, /\/admin\/store-settings\/delivery\?updated=policies/);
+  assert.match(storeActions, /\/admin\/store-settings\/payments\?updated=payments/);
 });
