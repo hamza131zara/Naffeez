@@ -141,8 +141,8 @@ test("homepage highlights ticker follows the About/community video section", () 
 });
 
 test("social icons have no misplaced hover caption and support links have a five-pixel gap", () => {
-  assert.doesNotMatch(footer, /title=\\{social\\.label\\}/);
-  assert.doesNotMatch(footer, /<span>\\{social\\.label\\}<\\/span>/);
-  assert.match(css, /\\.footer-support-link:not\\(\\.footer-support-link--whatsapp\\) \\{ margin-top: 5px; \\}/);
-  assert.match(css, /\\.footer-social-card__link > span \\{ display: none !important; \\}/);
+  assert.ok(!footer.includes("title={social.label}"));
+  assert.ok(!footer.includes("<span>{social.label}</span>"));
+  assert.ok(css.includes(".footer-support-link:not(.footer-support-link--whatsapp) { margin-top: 5px; }"));
+  assert.ok(css.includes(".footer-social-card__link > span { display: none !important; }"));
 });
