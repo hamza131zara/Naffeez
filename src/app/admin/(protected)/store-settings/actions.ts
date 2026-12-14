@@ -72,6 +72,11 @@ async function savePublicContent(
     after: { value_json: value, is_published: published }
   });
   revalidatePath("/", "layout");
+  const settingsRoute = key === "store_navigation" ? "/admin/store-settings/navigation"
+    : key === "homepage_experience" ? "/admin/store-settings/homepage-sections"
+      : key === "category_size_guides" ? "/admin/store-settings/size-guides"
+        : "/admin/store-settings";
+  revalidatePath(settingsRoute);
   revalidatePath("/admin/store-settings");
 }
 
@@ -762,7 +767,7 @@ export async function savePrivateStoreProfile(formData: FormData) {
     p_value: parsed.data
   });
   if (error) redirect("/admin/store-settings/identity?error=private");
-  revalidatePath("/admin/store-settings");
+  revalidatePath("/admin/store-settings/identity");
   redirect("/admin/store-settings/identity?updated=private-profile");
 }
 
@@ -795,7 +800,7 @@ export async function savePrivateDeliveryPolicies(formData: FormData) {
     p_value: parsed.data
   });
   if (error) redirect("/admin/store-settings/delivery?error=private");
-  revalidatePath("/admin/store-settings");
+  revalidatePath("/admin/store-settings/delivery");
   redirect("/admin/store-settings/delivery?updated=policies");
 }
 
@@ -828,6 +833,6 @@ export async function savePrivatePaymentInstructions(formData: FormData) {
     p_value: parsed.data
   });
   if (error) redirect("/admin/store-settings/payments?error=private");
-  revalidatePath("/admin/store-settings");
+  revalidatePath("/admin/store-settings/payments");
   redirect("/admin/store-settings/payments?updated=payments");
 }
