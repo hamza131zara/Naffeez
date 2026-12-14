@@ -33,7 +33,7 @@ test("admin Site Settings exposes homepage, navbar, size guides, identity, deliv
   assert.match(shell, /Delivery & Policies/);
   assert.match(shell, /COD, Bank & Easypaisa/);
   assert.match(shell, /hrefPath = item\.href\.split\("#"\)\[0\]/);
-  assert.match(storeSettingsPage, /id="homepage-settings"/);
+  assert.match(storeSettingsPage, /title: "Homepage Settings"/);
   assert.match(storeSettingsPage, /id="category-size-guides"/);
   assert.match(storeSettingsPage, /id="store-identity-contact"/);
   assert.match(storeSettingsPage, /id="delivery-policies"/);
