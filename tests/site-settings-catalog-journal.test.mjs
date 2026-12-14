@@ -91,7 +91,9 @@ test("store identity, delivery policy and payment forms remain owner-only", () =
   assert.match(storeSettingsPage, /savePrivateStoreProfile/);
   assert.match(storeSettingsPage, /savePrivateDeliveryPolicies/);
   assert.match(storeSettingsPage, /savePrivatePaymentInstructions/);
-  assert.match(storeSettingsPage, /section === "identity" && \(isSuperAdmin \?/);\n  assert.match(storeSettingsPage, /section === "delivery" && \(isSuperAdmin \?/);\n  assert.match(storeSettingsPage, /section === "payments" && \(isSuperAdmin \?/);
+  assert.match(storeSettingsPage, /section === "identity" && \(isSuperAdmin \?/);
+  assert.match(storeSettingsPage, /section === "delivery" && \(isSuperAdmin \?/);
+  assert.match(storeSettingsPage, /section === "payments" && \(isSuperAdmin \?/);
   assert.match(storeActions, /admin_upsert_private_store_setting_for_environment/);
 });
 
