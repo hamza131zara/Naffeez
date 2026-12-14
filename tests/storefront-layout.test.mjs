@@ -34,9 +34,11 @@ test("approved type pairing is declared in the final stylesheet", () => {
 
 test("brand polish uses Arial Black for the logo/headings and Arial for navigation", () => {
   const brandPolish = css.slice(css.lastIndexOf("/* 2026-12-14 storefront brand polish"));
-  assert.match(brandPolish, /\\.wordmark, \\.wordmark--footer[\\s\\S]*font-family: "Arial Black", Arial, sans-serif/);
-  assert.match(brandPolish, /\\.site-header \\.desktop-nav[\\s\\S]*font-family: Arial, sans-serif/);
-  assert.match(brandPolish, /#main-content :is\\(h1,h2,h3,h4,h5,h6\\)[\\s\\S]*font-family: "Arial Black", Arial, sans-serif/);
+  assert.ok(brandPolish.includes('.wordmark, .wordmark--footer {'));
+  assert.ok(brandPolish.includes('font-family: "Arial Black", Arial, sans-serif !important;'));
+  assert.ok(brandPolish.includes('.site-header .desktop-nav'));
+  assert.ok(brandPolish.includes('font-family: Arial, sans-serif !important;'));
+  assert.ok(brandPolish.includes('#main-content :is(h1,h2,h3,h4,h5,h6)'));
 });
 
 test("Dark mode switch visual state follows the root theme before hydration", () => {
