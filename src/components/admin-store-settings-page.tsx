@@ -16,7 +16,6 @@ import {
   savePrivateDeliveryPolicies,
   savePrivatePaymentInstructions,
   savePrivateStoreProfile,
-  saveSocialLinks,
   saveCategorySizeGuides,
   saveCustomSizeGuide,
   saveHomepageExperience
@@ -282,9 +281,6 @@ export async function AdminStoreSettingsPage({
   const customSizeGuides = Object.entries(sizeGuides).filter(([slug, guide]) =>
     !categoryGuideSlugs.has(slug) && guide && guide.custom === true
   );
-  const socialSetting = content.social_links?.value_json;
-  const socialLinks = Array.isArray(socialSetting?.links) ? socialSetting.links as Array<Record<string, unknown>> : [];
-  const socialFor = (platform: string) => socialLinks.find((link) => link.platform === platform);
   const isSuperAdmin = role === "super_admin";
   const pageMeta = PAGE_META[section];
 
