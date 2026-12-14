@@ -1,4 +1,4 @@
--- Phase 4.2D: maintain discounted order totals on replay.
+-- Phase 4.2D hardening: replace the legacy 4.2C total check with voucher/gift-card arithmetic.
 alter table public.orders drop constraint if exists orders_check;
 alter table public.orders drop constraint if exists orders_total_minor_check;
 alter table public.orders add constraint orders_total_minor_check check (
