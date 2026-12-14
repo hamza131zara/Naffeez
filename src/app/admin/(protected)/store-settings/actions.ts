@@ -59,7 +59,10 @@ async function savePublicContent(
     updated_by: actorId,
     updated_at: new Date().toISOString()
   }, { onConflict: "key,deployment_environment" });
-  if (error) throw new Error("The storefront setting could not be saved.");
+  if (error) {
+    console.error("[storefront/settings] Content upsert failed", { key, code: error.code });
+    throw new Error("The storefront setting could not be saved.");
+  }
 
   await recordAdminAudit({
     actorId,
