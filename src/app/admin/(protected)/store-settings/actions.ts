@@ -81,7 +81,7 @@ export async function saveStoreNavigation(formData: FormData) {
   try {
     raw = JSON.parse(String(formData.get("navigation_json") ?? "[]"));
   } catch {
-    redirect("/admin/store-settings/navigation?error=navigation#store-navigation");
+    redirect("/admin/store-settings/navigation?error=navigation");
   }
   const schema = z.array(z.object({
     id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
@@ -93,16 +93,16 @@ export async function saveStoreNavigation(formData: FormData) {
   const parsed = schema.safeParse(raw);
   if (!parsed.success || new Set(parsed.data.map((item) => item.id)).size !== parsed.data.length
     || !parsed.data.some((item) => item.enabled)) {
-    redirect("/admin/store-settings/navigation?error=navigation#store-navigation");
+    redirect("/admin/store-settings/navigation?error=navigation");
   }
   try {
     await savePublicContent(user.id, "store_navigation", {
       items: parsed.data.map((item, index) => ({ ...item, sort_order: (index + 1) * 10 }))
     }, true);
   } catch {
-    redirect("/admin/store-settings/navigation?error=save#store-navigation");
+    redirect("/admin/store-settings/navigation?error=save");
   }
-  redirect("/admin/store-settings/navigation?updated=navigation#store-navigation");
+  redirect("/admin/store-settings/navigation?updated=navigation");
 }
 
 export async function saveAnnouncement(formData: FormData) {
@@ -623,7 +623,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
     return rows.slice(1).every((row) => row.length === width && row.every((cell) => cell.length > 0));
   };
   if (!parsed.success || !hasCompleteChart(chart)) {
-    redirect("/admin/store-settings/size-guides?error=custom-size-guide#category-size-guides");
+    redirect("/admin/store-settings/size-guides?error=custom-size-guide");
   }
 
   const admin = createSupabaseAdminClient();
@@ -634,7 +634,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
     admin.from("storefront_content").select("value_json").eq("key", "category_size_guides")
       .eq("deployment_environment", environment).maybeSingle()
   ]);
-  if (category) redirect("/admin/store-settings/size-guides?error=custom-size-guide-slug#category-size-guides");
+  if (category) redirect("/admin/store-settings/size-guides?error=custom-size-guide-slug");
 
   const previousValue = previousContent?.value_json && typeof previousContent.value_json === "object"
     && !Array.isArray(previousContent.value_json) ? previousContent.value_json as Record<string, unknown> : {};
@@ -657,7 +657,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
     diagram_url = mediaBatch.urls.get(parsed.data.slug + ":diagram") ?? "";
   } catch (error) {
     const reason = safeMediaImportReason(error);
-    redirect("/admin/store-settings/size-guides?error=size-guide-media&mediaReason=" + encodeURIComponent(reason) + "#category-size-guides");
+    redirect("/admin/store-settings/size-guides?error=size-guide-media&mediaReason=" + encodeURIComponent(reason) + "");
   }
 
   const guide = {
@@ -678,7 +678,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
     }, true);
   } catch {
     await mediaBatch?.cleanup().catch(() => undefined);
-    redirect("/admin/store-settings/size-guides?error=save#category-size-guides");
+    redirect("/admin/store-settings/size-guides?error=save");
   }
   await recordAdminAudit({
     actorId: user.id,
@@ -686,7 +686,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
     entityType: "category_size_guides",
     after: { slug: parsed.data.slug, ...guide }
   });
-  redirect("/admin/store-settings/size-guides?updated=custom-size-guide#category-size-guides");
+  redirect("/admin/store-settings/size-guides?updated=custom-size-guide");
 }
 
 export async function saveSocialLinks(formData: FormData) {
