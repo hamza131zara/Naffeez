@@ -3995,3 +3995,31 @@ video {
   .admin-store-navigation-manager__actions { display:grid; grid-template-columns:minmax(0,1fr); }
   .admin-store-navigation-manager__actions .button { width:100%; }
 }
+
+
+/* 2026-12-14 storefront brand polish: Arial navigation and Arial Black display type. */
+.wordmark, .wordmark--footer {
+  font-family: "Arial Black", Arial, sans-serif !important;
+  font-weight: 900 !important;
+}
+.site-header .desktop-nav, .site-header .mobile-nav,
+.site-header .desktop-nav a, .site-header .mobile-nav a, .site-header .nav-coming-soon {
+  font-family: Arial, sans-serif !important;
+}
+#main-content :is(h1,h2,h3,h4,h5,h6),
+#main-content .section-heading h2,
+#main-content .page-title,
+#main-content .page-intro h1,
+#main-content .campaign-carousel__copy h1,
+#main-content .homepage-community__copy h2 {
+  font-family: "Arial Black", Arial, sans-serif !important;
+  font-weight: 900 !important;
+}
+#main-content .campaign-carousel__description {
+  font-family: "Arial Black", Arial, sans-serif !important;
+  font-weight: 700 !important;
+}
+/* Keep a clear five-pixel gap between the WhatsApp and Customer Support links. */
+.footer-support-link:not(.footer-support-link--whatsapp) { margin-top: 5px; }
+/* Social names remain available to assistive technology through aria-label, not clipped hover badges. */
+.footer-social-card__link > span { display: none !important; }
