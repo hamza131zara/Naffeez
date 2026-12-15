@@ -905,6 +905,166 @@ export type Database = {
         }
         Relationships: []
       }
+      customer_notifications: {
+        Row: {
+          body: string
+          created_at: string
+          dedupe_key: string
+          deployment_environment: string
+          event_type: string
+          href: string
+          id: string
+          order_id: string | null
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          dedupe_key: string
+          deployment_environment: string
+          event_type: string
+          href: string
+          id?: string
+          order_id?: string | null
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          dedupe_key?: string
+          deployment_environment?: string
+          event_type?: string
+          href?: string
+          id?: string
+          order_id?: string | null
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      invoice_number_sequences: {
+        Row: { deployment_environment: string; last_value: number; sequence_year: number }
+        Insert: { deployment_environment: string; last_value: number; sequence_year: number }
+        Update: { deployment_environment?: string; last_value?: number; sequence_year?: number }
+        Relationships: []
+      }
+      notification_outbox: {
+        Row: {
+          attempts: number
+          channel: string
+          created_at: string
+          dedupe_key: string
+          deployment_environment: string
+          event_type: string
+          id: string
+          last_error: string | null
+          locked_at: string | null
+          next_attempt_at: string
+          order_id: string
+          payload_json: Json
+          provider_message_id: string | null
+          recipient_email: string | null
+          recipient_type: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempts?: number
+          channel?: string
+          created_at?: string
+          dedupe_key: string
+          deployment_environment: string
+          event_type: string
+          id?: string
+          last_error?: string | null
+          locked_at?: string | null
+          next_attempt_at?: string
+          order_id: string
+          payload_json?: Json
+          provider_message_id?: string | null
+          recipient_email?: string | null
+          recipient_type: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempts?: number
+          channel?: string
+          created_at?: string
+          dedupe_key?: string
+          deployment_environment?: string
+          event_type?: string
+          id?: string
+          last_error?: string | null
+          locked_at?: string | null
+          next_attempt_at?: string
+          order_id?: string
+          payload_json?: Json
+          provider_message_id?: string | null
+          recipient_email?: string | null
+          recipient_type?: string
+          sent_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_outbox_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
+      order_invoices: {
+        Row: {
+          created_at: string
+          deployment_environment: string
+          id: string
+          invoice_number: string
+          invoice_year: number
+          issued_at: string
+          order_id: string
+          snapshot_json: Json
+        }
+        Insert: {
+          created_at?: string
+          deployment_environment: string
+          id?: string
+          invoice_number: string
+          invoice_year: number
+          issued_at?: string
+          order_id: string
+          snapshot_json: Json
+        }
+        Update: {
+          created_at?: string
+          deployment_environment?: string
+          id?: string
+          invoice_number?: string
+          invoice_year?: number
+          issued_at?: string
+          order_id?: string
+          snapshot_json?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_invoices_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       order_events: {
         Row: {
           actor_id: string | null
@@ -1703,6 +1863,33 @@ export type Database = {
       }
     }
     Functions: {
+      claim_notification_outbox: {
+        Args: { p_environment: string; p_limit?: number }
+        Returns: {
+          attempts: number
+          channel: string
+          created_at: string
+          dedupe_key: string
+          deployment_environment: string
+          event_type: string
+          id: string
+          last_error: string | null
+          locked_at: string | null
+          next_attempt_at: string
+          order_id: string
+          payload_json: Json
+          provider_message_id: string | null
+          recipient_email: string | null
+          recipient_type: string
+          sent_at: string | null
+          status: string
+          updated_at: string
+        }[]
+      }
+      ensure_order_invoice_snapshot: {
+        Args: { p_environment: string; p_order_id: string }
+        Returns: Json
+      }
       admin_create_manual_order: {
         Args: {
           p_actor_id: string

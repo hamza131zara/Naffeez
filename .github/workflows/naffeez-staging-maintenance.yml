@@ -1,0 +1,35 @@
+name: Naffeez Staging maintenance
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: naffeez-staging-maintenance
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require Staging maintenance secret
+        env:
+          CRON_SECRET: ${{ secrets.NAFFEEZ_STAGING_CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "NAFFEEZ_STAGING_CRON_SECRET is not configured."
+            exit 1
+          fi
+      - name: Release expired holds and dispatch transactional email
+        env:
+          CRON_SECRET: ${{ secrets.NAFFEEZ_STAGING_CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --retry 2 --retry-delay 5 \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            -X POST "https://naffeez-staging.onrender.com/api/internal/maintenance"

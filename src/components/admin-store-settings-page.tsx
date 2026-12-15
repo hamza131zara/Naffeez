@@ -502,6 +502,11 @@ export async function AdminStoreSettingsPage({
           <TextArea label="Verified store address" name="address" rows={3} defaultValue={String(value(profile, "address", ""))} help="Leave blank until the final customer-facing address is verified." />
           <TextField label="Google Maps / directions URL" name="maps_url" type="url" defaultValue={String(value(profile, "maps_url", ""))} />
           <TextArea label="Opening hours" name="opening_hours" defaultValue={String(value(profile, "opening_hours", ""))} />
+          <div className="admin-field admin-field--wide"><p className="eyebrow">INVOICE SELLER DETAILS</p><small>Enter only owner-confirmed legal information. These values are copied into new invoice snapshots and do not rewrite invoices that already exist.</small></div>
+          <TextField label="Legal business name" name="legal_business_name" defaultValue={String(value(profile, "legal_business_name", ""))} help="Leave blank until confirmed by the owner." />
+          <TextField label="Business registration number (optional)" name="business_registration_number" defaultValue={String(value(profile, "business_registration_number", ""))} />
+          <TextField label="Tax registration number (optional)" name="tax_registration_number" defaultValue={String(value(profile, "tax_registration_number", ""))} />
+          <TextField label="Invoice number prefix" name="invoice_prefix" defaultValue={String(value(profile, "invoice_prefix", environment === "staging" ? "NAF-STG" : "NAF"))} help="Affects future invoices only. Staging sequence is separately prefixed NAF-STG by default." />
           <button className="button button--primary" type="submit">Save store identity</button>
         </form>
       </section> : <section className="admin-settings-panel"><p className="eyebrow">OWNER-ONLY SETTINGS</p><h2>Store Identity & Contact</h2><p>Your current role does not have permission to view this private store setting. Contact the Super Admin if access is required.</p></section>)}

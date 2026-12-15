@@ -66,7 +66,11 @@ export default async function AdminOrderDetailPage({ params, searchParams }: {
         <h1>{order.order_number}</h1>
         <p>Created {new Date(order.created_at).toLocaleString("en-PK")} · Source: {order.source.replaceAll("_", " ")}</p>
       </div>
-      <Link className="button button--secondary" href="/admin/orders">Back to orders</Link>
+      <div className="admin-page-heading__actions">
+        <Link className="button button--primary" href={"/admin/orders/" + order.id + "/invoice"}>Print invoice</Link>
+        <Link className="button button--secondary" href={"/admin/orders/" + order.id + "/parcel-label"}>Print parcel label</Link>
+        <Link className="button button--secondary" href="/admin/orders">Back to orders</Link>
+      </div>
     </header>
     {messages.error && <p className="auth-message auth-message--error" role="alert">
       {messages.error === "transition"
