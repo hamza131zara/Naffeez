@@ -506,7 +506,7 @@ export async function AdminStoreSettingsPage({
           <TextField label="Legal business name" name="legal_business_name" defaultValue={String(value(profile, "legal_business_name", ""))} help="Leave blank until confirmed by the owner." />
           <TextField label="Business registration number (optional)" name="business_registration_number" defaultValue={String(value(profile, "business_registration_number", ""))} />
           <TextField label="Tax registration number (optional)" name="tax_registration_number" defaultValue={String(value(profile, "tax_registration_number", ""))} />
-          <TextField label="Invoice number prefix" name="invoice_prefix" defaultValue={String(value(profile, "invoice_prefix", "NAF"))} help="Affects future invoices only. Staging sequence is separately prefixed NAF-STG by default." />
+          <TextField label="Invoice number prefix" name="invoice_prefix" defaultValue={String(value(profile, "invoice_prefix", environment === "staging" ? "NAF-STG" : "NAF"))} help="Affects future invoices only. Staging sequence is separately prefixed NAF-STG by default." />
           <button className="button button--primary" type="submit">Save store identity</button>
         </form>
       </section> : <section className="admin-settings-panel"><p className="eyebrow">OWNER-ONLY SETTINGS</p><h2>Store Identity & Contact</h2><p>Your current role does not have permission to view this private store setting. Contact the Super Admin if access is required.</p></section>)}
