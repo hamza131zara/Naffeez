@@ -68,7 +68,10 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
         <h1>{order.order_number}</h1>
         <p>Status: <strong>{order.status.replaceAll("_", " ")}</strong></p>
       </div>
-      <Link className="button button--secondary" href="/account/orders">All orders</Link>
+      <div className="account-heading__actions">
+        <Link className="button button--primary" href={"/account/orders/" + order.id + "/invoice"}>View / print invoice</Link>
+        <Link className="button button--secondary" href="/account/orders">All orders</Link>
+      </div>
     </header>
     {messages.created && <p className="auth-message auth-message--success" role="status">
       Your order has been created. Review your payment instructions below.
