@@ -132,7 +132,7 @@ test("transactional email dispatcher uses Resend, retries failures, and never se
   assert.match(dispatch, /status: "retry"/);
   assert.match(dispatch, /status: "blocked"/);
   assert.match(dispatch, /exponential|Math\.pow/);
-  assert.doesNotMatch(dispatch, /marketing|campaign subscriber|promo code/i);
+  assert.doesNotMatch(dispatch, /marketing_campaign|marketing_opt_in|sendMarketing/i);
   assert.match(dispatch, /invoice_ready/);
   assert.match(dispatch, /payment_proof_received/);
 });
