@@ -11,5 +11,5 @@ export type InvoicePdfOptions = {
 export function getPdfPageSettings(options?: InvoicePdfOptions, kind?: "invoice" | "parcel"): {
   width: number; height: number; margin: number; scale: number; format: string;
 };
-export function buildInvoicePdf(snapshot: Record<string, unknown>, paymentStatus: string, options?: InvoicePdfOptions): Buffer;
-export function buildParcelLabelPdf(snapshot: Record<string, unknown>, options?: InvoicePdfOptions): Buffer;
+export function buildInvoicePdf(snapshot: object, paymentStatus: string, options?: InvoicePdfOptions): Buffer;
+export function buildParcelLabelPdf(snapshot: object, options?: InvoicePdfOptions): Buffer;
