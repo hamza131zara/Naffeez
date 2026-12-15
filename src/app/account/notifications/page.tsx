@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import type { Database } from "@/lib/supabase/database.types";
+
+type CustomerNotification = Database["public"]["Tables"]["customer_notifications"]["Row"];
 import { markCustomerNotificationRead } from "./actions";
 
 export const metadata = { title: "Notifications" };
@@ -17,13 +20,14 @@ export default async function CustomerNotificationsPage({ searchParams }: {
   if (authError || !auth.user) redirect("/account/login?next=/account/notifications");
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const { data: rows, error } = await (admin as any).from("customer_notifications")
+  const { data: rows, error } = await admin.from("customer_notifications")
     .select("id,event_type,title,body,href,read_at,created_at")
     .eq("user_id", auth.user.id)
     .eq("deployment_environment", environment)
     .order("created_at", { ascending: false })
     .limit(100);
-  const unread = (rows || []).filter((row: any) => !row.read_at).length;
+  const notifications = (rows || []) as CustomerNotification[];
+  const unread = notifications.filter((row) => !row.read_at).length;
 
   return <div className="container page-section account-page">
     <header className="account-heading">
@@ -36,8 +40,8 @@ export default async function CustomerNotificationsPage({ searchParams }: {
     {params.error && <p className="auth-message auth-message--error" role="alert">We could not update that notification.</p>}
     {params.updated && <p className="auth-message auth-message--success" role="status">Notification marked as read.</p>}
     {error && <p className="auth-message auth-message--error" role="alert">Notifications could not be loaded. Refresh the page or contact support.</p>}
-    {(rows || []).length ? <div className="customer-notification-list">
-      {(rows || []).map((row: any) => <article className={"customer-notification-card " + (!row.read_at ? "is-unread" : "")} key={row.id}>
+    {notifications.length ? <div className="customer-notification-list">
+      {notifications.map((row) => <article className={"customer-notification-card " + (!row.read_at ? "is-unread" : "")} key={row.id}>
         <div className="customer-notification-card__content">
           <div className="customer-notification-card__meta">
             <span className="eyebrow">{String(row.event_type).replaceAll("_", " ")}</span>
