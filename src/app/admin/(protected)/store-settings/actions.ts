@@ -746,7 +746,11 @@ export async function savePrivateStoreProfile(formData: FormData) {
     whatsapp_number: z.string().trim().max(30),
     address: z.string().trim().max(500),
     maps_url: optionalHttpsUrl,
-    opening_hours: z.string().trim().max(1000)
+    opening_hours: z.string().trim().max(1000),
+    legal_business_name: z.string().trim().max(160),
+    business_registration_number: z.string().trim().max(100),
+    tax_registration_number: z.string().trim().max(100),
+    invoice_prefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{1,16}$/)
   });
   const parsed = schema.safeParse({
     store_name: text(formData, "store_name"),
@@ -755,7 +759,11 @@ export async function savePrivateStoreProfile(formData: FormData) {
     whatsapp_number: text(formData, "whatsapp_number"),
     address: text(formData, "address"),
     maps_url: text(formData, "maps_url"),
-    opening_hours: text(formData, "opening_hours")
+    opening_hours: text(formData, "opening_hours"),
+    legal_business_name: text(formData, "legal_business_name"),
+    business_registration_number: text(formData, "business_registration_number"),
+    tax_registration_number: text(formData, "tax_registration_number"),
+    invoice_prefix: text(formData, "invoice_prefix") || "NAF"
   });
   if (!parsed.success) redirect("/admin/store-settings/identity?error=profile");
   const admin = createSupabaseAdminClient();
