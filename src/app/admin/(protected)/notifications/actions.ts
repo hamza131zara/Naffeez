@@ -12,7 +12,7 @@ export async function retryNotification(formData: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/admin/notifications?error=invalid");
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const { data, error } = await (admin as any).from("notification_outbox")
+  const { data, error } = await admin.from("notification_outbox")
     .update({
       status: "retry",
       attempts: 0,
