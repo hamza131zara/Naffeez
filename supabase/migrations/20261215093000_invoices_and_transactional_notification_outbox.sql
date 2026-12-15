@@ -130,7 +130,7 @@ begin
   where payment.order_id = p_order_id and payment.deployment_environment = p_environment
   limit 1;
 
-  v_year := pg_catalog.extract(year from v_order.created_at)::integer;
+  v_year := extract(year from v_order.created_at)::integer;
   insert into public.invoice_number_sequences (deployment_environment, sequence_year, last_value)
   values (p_environment, v_year, 1)
   on conflict (deployment_environment, sequence_year)
