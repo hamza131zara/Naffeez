@@ -33,6 +33,10 @@ test("invoice numbering and immutable order snapshot are allocated server-side a
   assert.match(migration, /create table if not exists public\.invoice_number_sequences/);
   assert.match(migration, /create table if not exists public\.order_invoices/);
   assert.match(migration, /unique \(deployment_environment, order_id\)/);
+  assert.match(migration, /order_invoices_immutable/);
+  assert.match(migration, /Invoice snapshots are immutable/);
+  assert.match(migration, /revoke all on public\.order_invoices from service_role/);
+  assert.match(migration, /grant select on public\.order_invoices to service_role/);
   assert.match(migration, /unique \(deployment_environment, invoice_number\)/);
   assert.match(migration, /for update/);
   assert.match(migration, /ensure_order_invoice_snapshot/);
@@ -145,6 +149,22 @@ test("maintenance endpoint is authenticated, cleans expired reservations and dis
   assert.match(workflow, /cron: "\*\/15 \* \* \* \*"/);
   assert.match(workflow, /NAFFEEZ_STAGING_CRON_SECRET/);
   assert.match(workflow, /naffeez-staging\.onrender\.com\/api\/internal\/maintenance/);
+});
+
+test("in-app notifications are linked to authenticated customers, deduplicated and user-scoped", () => {
+  assert.match(migration, /create table if not exists public\.customer_notifications/);
+  assert.match(migration, /references auth\.users\(id\) on delete cascade/);
+  assert.match(migration, /unique \(deployment_environment, dedupe_key\)/);
+  assert.match(migration, /enqueue_customer_notification/);
+  assert.match(migration, /'order_received'/);
+  assert.match(migration, /'payment_proof_received'/);
+  assert.match(migration, /'order_status'/);
+  const customerPage = read("src/app/account/notifications/page.tsx");
+  const customerAction = read("src/app/account/notifications/actions.ts");
+  assert.match(customerPage, /auth\.getUser\(\)/);
+  assert.match(customerPage, /\.eq\("user_id", auth\.user\.id\)/);
+  assert.match(customerAction, /\.eq\("user_id", data\.user\.id\)/);
+  assert.match(customerAction, /markCustomerNotificationRead/);
 });
 
 test("Admin has an outbox review/retry page and orders link to invoices and parcel labels", () => {
