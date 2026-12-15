@@ -48,7 +48,7 @@ export async function loadInvoiceForAuthorisedOrder(
   environment: DeploymentEnvironment
 ): Promise<LoadedInvoice | null> {
   const admin = createSupabaseAdminClient();
-  const { error: ensureError } = await (admin as any).rpc("ensure_order_invoice_snapshot", {
+  const { error: ensureError } = await admin.rpc("ensure_order_invoice_snapshot", {
     p_environment: environment,
     p_order_id: orderId
   });
@@ -58,7 +58,7 @@ export async function loadInvoiceForAuthorisedOrder(
   }
 
   const [{ data: invoice, error: invoiceError }, { data: payment }] = await Promise.all([
-    (admin as any).from("order_invoices").select("id,order_id,invoice_number,snapshot_json")
+    admin.from("order_invoices").select("id,order_id,invoice_number,snapshot_json")
       .eq("order_id", orderId).eq("deployment_environment", environment).maybeSingle(),
     admin.from("order_payments").select("payment_status")
       .eq("order_id", orderId).eq("deployment_environment", environment).maybeSingle()
