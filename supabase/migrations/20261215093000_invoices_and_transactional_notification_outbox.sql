@@ -134,6 +134,7 @@ begin
     'seller', pg_catalog.jsonb_build_object(
       'name', coalesce(nullif(pg_catalog.btrim(v_profile ->> 'legal_business_name'), ''),
                        nullif(pg_catalog.btrim(v_profile ->> 'store_name'), ''), 'Naffeez'),
+      'legal_name', nullif(pg_catalog.btrim(v_profile ->> 'legal_business_name'), ''),
       'support_email', nullif(pg_catalog.btrim(v_profile ->> 'support_email'), ''),
       'support_phone', nullif(pg_catalog.btrim(v_profile ->> 'support_phone'), ''),
       'whatsapp_number', nullif(pg_catalog.btrim(v_profile ->> 'whatsapp_number'), ''),
