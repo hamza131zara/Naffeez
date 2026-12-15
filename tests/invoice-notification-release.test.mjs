@@ -78,7 +78,7 @@ test("invoice PDF is a real PDF document and labels have their own 4x6 layout", 
   assert.ok(invoice.subarray(0, 8).toString("ascii").includes("%PDF-1.4"));
   const text = invoice.toString("ascii");
   assert.match(text, /STAGING PREVIEW - NOT A VALID INVOICE/);
-  assert.match(text, /NAF-STG-PREVIEW/);
+  assert.match(text, /NF-STG-PREVIEW/);
   const label = renderer.buildParcelLabelPdf(snapshot, { format: "LABEL4X6" });
   assert.ok(label.subarray(0, 8).toString("ascii").includes("%PDF-1.4"));
   assert.match(label.toString("ascii"), /NOT FOR SHIPPING/);
