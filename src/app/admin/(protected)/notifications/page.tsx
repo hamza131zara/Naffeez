@@ -1,6 +1,9 @@
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import type { Database } from "@/lib/supabase/database.types";
+
+type NotificationRow = Database["public"]["Tables"]["notification_outbox"]["Row"];
 import { retryNotification } from "./actions";
 
 export const metadata = { title: "Notifications & Email" };
@@ -12,16 +15,17 @@ export default async function AdminNotificationsPage({ searchParams }: {
   const params = await searchParams;
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const { data: rows, error } = await (admin as any).from("notification_outbox")
+  const { data: rows, error } = await admin.from("notification_outbox")
     .select("id,event_type,recipient_type,recipient_email,order_id,status,attempts,next_attempt_at,sent_at,last_error,created_at,provider_message_id")
     .eq("deployment_environment", environment)
     .order("created_at", { ascending: false })
     .limit(100);
 
+  const notifications = (rows || []) as NotificationRow[];
   const counts = {
-    pending: (rows || []).filter((row: any) => ["pending", "retry", "processing"].includes(row.status)).length,
-    sent: (rows || []).filter((row: any) => row.status === "sent").length,
-    blocked: (rows || []).filter((row: any) => row.status === "blocked").length
+    pending: notifications.filter((row) => ["pending", "retry", "processing"].includes(row.status)).length,
+    sent: notifications.filter((row) => row.status === "sent").length,
+    blocked: notifications.filter((row) => row.status === "blocked").length
   };
 
   return <div className="admin-content">
@@ -39,10 +43,10 @@ export default async function AdminNotificationsPage({ searchParams }: {
       <div><span>Blocked / needs attention</span><strong>{counts.blocked}</strong></div>
     </section>
     <section className="admin-settings-panel">
-      {(rows || []).length ? <div className="admin-table-wrap">
+      {notifications.length ? <div className="admin-table-wrap">
         <table className="admin-table">
           <thead><tr><th>Event</th><th>Recipient</th><th>Order</th><th>Status</th><th>Attempts</th><th>Created / sent</th><th>Action</th></tr></thead>
-          <tbody>{(rows || []).map((row: any) => <tr key={row.id}>
+          <tbody>{notifications.map((row) => <tr key={row.id}>
             <td><strong>{String(row.event_type).replaceAll("_", " ")}</strong>{row.last_error && <small>{row.last_error}</small>}</td>
             <td>{row.recipient_type === "admin" ? "Admin inbox" : row.recipient_email || "No recipient"}</td>
             <td><a className="text-action" href={"/admin/orders/" + row.order_id}>Open order ↗</a></td>
