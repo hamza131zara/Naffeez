@@ -16,9 +16,13 @@ export function getPdfPageSettings(options = {}, kind = "invoice") {
   const format = String(options.format || (kind === "parcel" ? "LABEL4X6" : "A4")).toUpperCase();
   let [width, height] = PRESETS[format] || PRESETS[kind === "parcel" ? "LABEL4X6" : "A4"];
   if (format === "CUSTOM") {
-    const unit = options.unit === "in" ? 72 : 72 / 25.4;
-    width = number(options.width, 210, 40, 450) * unit;
-    height = number(options.height, 297, 40, 1000) * unit;
+    const inches = options.unit === "in";
+    const unit = inches ? 72 : 72 / 25.4;
+    const minDimension = inches ? 40 / 25.4 : 40;
+    const maxWidth = inches ? 450 / 25.4 : 450;
+    const maxHeight = inches ? 1000 / 25.4 : 1000;
+    width = number(options.width, inches ? 210 / 25.4 : 210, minDimension, maxWidth) * unit;
+    height = number(options.height, inches ? 297 / 25.4 : 297, minDimension, maxHeight) * unit;
   }
   if (options.orientation === "landscape" && height > width) [width, height] = [height, width];
   if (options.orientation === "portrait" && width > height) [width, height] = [height, width];
