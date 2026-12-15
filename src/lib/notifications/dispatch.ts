@@ -187,7 +187,11 @@ export async function dispatchNotificationOutbox(
     try {
       const response = await fetch("https://api.resend.com/emails", {
         method: "POST",
-        headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+        headers: {
+          Authorization: "Bearer " + apiKey,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "naffeez-notification-" + item.id
+        },
         body: JSON.stringify({ from, to: [recipient], subject: email.subject, html: email.html, text: email.text }),
         signal: AbortSignal.timeout(12000)
       });
