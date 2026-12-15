@@ -145,7 +145,7 @@ function addInvoicePage(snapshot, paymentStatus, settings, pages) {
 
   const textWidth = settings.width - margin * 2;
   page.text("NAFFEEZ", margin, y, size(narrow ? 19 : 24), true);
-  page.text("INVOICE", narrow ? margin : settings.width - margin - size(54), y, size(narrow ? 13 : 16), true);
+  page.text(snapshot.preview_only === true ? "PREVIEW ONLY" : "INVOICE", narrow ? margin : settings.width - margin - size(snapshot.preview_only === true ? 92 : 54), y, size(narrow ? 11 : 14), true);
   y -= size(narrow ? 22 : 30);
   page.text("Invoice: " + (snapshot.invoice_number || "Preview"), margin, y, size(9), true);
   y -= size(14);
@@ -220,7 +220,7 @@ function addInvoicePage(snapshot, paymentStatus, settings, pages) {
     ["Delivery", totals.shipping_minor],
     ["Discount", -Number(totals.discount_minor || 0)],
     ["Gift card", -Number(totals.gift_card_minor || 0)]
-  ].filter(([, amount]) => Number(amount || 0) !== 0 || arguments.length === 0);
+  ].filter(([label, amount]) => label === "Subtotal" || label === "Delivery" || Number(amount || 0) !== 0);
   for (const [label, amount] of totalRows) {
     page.text(String(label), margin, y, size(8));
     page.text(money(amount, currency), settings.width - margin - size(98), y, size(8), true);
@@ -232,8 +232,12 @@ function addInvoicePage(snapshot, paymentStatus, settings, pages) {
   y -= size(18);
   page.text("Payment status: " + String(paymentStatus || "pending").replaceAll("_", " "), margin, y, size(8), true);
   y -= size(16);
+  if (snapshot.preview_only === true) {
+    page.text("STAGING PREVIEW - NOT A VALID INVOICE", margin, y, size(8), true);
+    y -= size(12);
+  }
   if (snapshot.seller_details_complete !== true) {
-    y = addWrapped(page, "Preview copy: seller legal address and/or registration details have not yet been confirmed by the store owner.", margin, y, textWidth, size(7), size(9));
+    y = addWrapped(page, "Owner setup required: the seller legal address and registration details are not yet confirmed.", margin, y, textWidth, size(7), size(9));
   }
   y = addWrapped(page, "This document reflects the saved order and invoice snapshot. Please contact Naffeez support for assistance.", margin, y - size(4), textWidth, size(7), size(9));
   page.text("Thank you for shopping with Naffeez.", margin, Math.max(margin, y - size(6)), size(8), true);
@@ -255,7 +259,7 @@ export function buildParcelLabelPdf(snapshot, options = {}) {
   const order = snapshot.order || {};
   let y = settings.height - margin;
   page.text("NAFFEEZ", margin, y, 24, true); y -= 34;
-  page.text("DELIVERY LABEL", margin, y, 12, true); y -= 25;
+  page.text(snapshot.preview_only === true ? "PREVIEW ONLY - NOT FOR SHIPPING" : "DELIVERY LABEL", margin, y, 10, true); y -= 25;
   page.line(margin, y, settings.width - margin, y); y -= 22;
   page.text("ORDER REFERENCE", margin, y, 8, true); y -= 18;
   page.text(order.order_number || "", margin, y, 14, true); y -= 30;
