@@ -123,7 +123,7 @@ async function updateOutbox(
   values: Record<string, unknown>
 ) {
   const admin = createSupabaseAdminClient();
-  const { error } = await (admin as any).from("notification_outbox")
+  const { error } = await admin.from("notification_outbox")
     .update({ ...values, updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("deployment_environment", environment);
@@ -144,7 +144,7 @@ export async function dispatchNotificationOutbox(
 
   const adminInbox = process.env.SUPPORT_INBOX_EMAIL?.trim();
   const admin = createSupabaseAdminClient();
-  const { data, error } = await (admin as any).rpc("claim_notification_outbox", {
+  const { data, error } = await admin.rpc("claim_notification_outbox", {
     p_environment: environment,
     p_limit: Math.min(50, Math.max(1, batchSize))
   });
@@ -171,7 +171,7 @@ export async function dispatchNotificationOutbox(
         .eq("id", item.order_id).eq("deployment_environment", environment).maybeSingle(),
       admin.from("order_payments").select("payment_status,method_code")
         .eq("order_id", item.order_id).eq("deployment_environment", environment).maybeSingle(),
-      (admin as any).from("order_invoices").select("invoice_number")
+      admin.from("order_invoices").select("invoice_number")
         .eq("order_id", item.order_id).eq("deployment_environment", environment).maybeSingle()
     ]);
     if (!order) {
