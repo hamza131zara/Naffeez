@@ -4076,3 +4076,22 @@ video {
   .invoice-print-controls__actions .button { width:100%; }
   .parcel-label-preview { padding:20px; min-height:320px; }
 }
+
+/* Customer transactional notification centre. */
+.customer-notification-list { display:grid; gap:12px; }
+.customer-notification-card { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; padding:18px; border:1px solid var(--border); background:var(--surface); }
+.customer-notification-card.is-unread { border-left:3px solid var(--text); background:var(--surface-soft); }
+.customer-notification-card__content { min-width:0; display:grid; gap:7px; }
+.customer-notification-card__meta { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+.customer-notification-card__meta time { color:var(--text-muted); font-size:11px; }
+.customer-notification-card h2 { margin:0; font-size:16px; }
+.customer-notification-card p { margin:0; color:var(--text-secondary); font-size:13px; line-height:1.55; }
+.customer-notification-card form { flex:none; }
+.account-heading__actions,.admin-page-heading__actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.invoice-page .account-heading__actions { justify-content:flex-end; }
+@media (max-width:640px) {
+  .customer-notification-card { flex-direction:column; padding:14px; }
+  .customer-notification-card form,.customer-notification-card form button { width:100%; }
+  .account-heading__actions,.admin-page-heading__actions { width:100%; }
+  .account-heading__actions .button,.admin-page-heading__actions .button { flex:1 1 auto; }
+}
