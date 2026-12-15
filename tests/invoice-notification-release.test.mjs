@@ -4,9 +4,7 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const migration = read("supabase/migrations/20261215093000_invoices_and_transactional_notification_outbox.sql");
-const pdfSource = read("src/lib/invoices/pdf.mjs");
 const pdfAccess = read("src/lib/invoices/access.ts");
-const pdfTypes = read("src/lib/invoices/pdf.d.ts");
 const customerPage = read("src/app/account/orders/[orderId]/invoice/page.tsx");
 const customerPdf = read("src/app/account/orders/[orderId]/invoice/pdf/route.ts");
 const adminPage = read("src/app/admin/(protected)/orders/[orderId]/invoice/page.tsx");
