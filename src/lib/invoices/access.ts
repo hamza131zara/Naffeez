@@ -5,6 +5,7 @@ import type { DeploymentEnvironment } from "@/lib/deployment/environment";
 
 export type InvoiceSnapshot = {
   schema_version: number;
+  preview_only?: boolean;
   invoice_number: string;
   issued_at: string;
   environment: DeploymentEnvironment;
