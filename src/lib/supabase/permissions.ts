@@ -53,7 +53,7 @@ const PERMISSIONS: Record<AdminRole, readonly AdminPermission[]> = {
   ],
   content_manager: [
     "dashboard.view", "products.view", "products.manage", "collections.manage",
-    "journal.manage", "pages.manage", "storefront.manage", "notifications.manage", "integrations.view"
+    "journal.manage", "pages.manage", "storefront.manage", "integrations.view"
   ]
 };
 
