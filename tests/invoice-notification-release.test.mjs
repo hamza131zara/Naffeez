@@ -168,8 +168,10 @@ test("in-app notifications are linked to authenticated customers, deduplicated a
 test("Admin has an outbox review/retry page and orders link to invoices and parcel labels", () => {
   assert.match(adminShell, /Notifications & Email/);
   const permissions = read("src/lib/supabase/permissions.ts");
-  assert.match(permissions, /admin: \[[\s\S]*?"notifications\\.manage"/);
-  assert.doesNotMatch(permissions.slice(permissions.indexOf("content_manager:")), /notifications\\.manage/);
+  const adminPermissions = permissions.slice(permissions.indexOf("admin: ["), permissions.indexOf("fulfillment: ["));
+  const contentManagerPermissions = permissions.slice(permissions.indexOf("content_manager: ["));
+  assert.ok(adminPermissions.includes('"notifications.manage"'));
+  assert.ok(!contentManagerPermissions.includes('"notifications.manage"'));
   assert.match(adminShell, /Notifications & Email[^\n]*roles: ADMIN_ROLES/);
   assert.match(notificationPage, /notifications\.manage/);
   assert.match(notificationActions, /retryNotification/);
