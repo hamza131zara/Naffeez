@@ -74,7 +74,7 @@ const NAVIGATION: NavEntry[] = [
       { label: "Checkout Operations", href: "/admin/checkout-settings", roles: ADMIN_ROLES }
     ]
   },
-  { label: "Notifications & Email", href: "/admin/notifications", roles: ["super_admin", "admin", "content_manager"] },
+  { label: "Notifications & Email", href: "/admin/notifications", roles: ADMIN_ROLES },
   { label: "Promotions & Gift Cards", href: "/admin/promotions", roles: ADMIN_ROLES }
 ];
 
