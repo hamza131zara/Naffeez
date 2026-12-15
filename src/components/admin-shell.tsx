@@ -30,6 +30,8 @@ const NAVIGATION: NavEntry[] = [
       { label: "All orders", href: "/admin/orders", roles: ORDER_ROLES },
       { label: "Create manual order", href: "/admin/orders/new", roles: ADMIN_ROLES },
       { label: "Payment review", href: "/admin/payments", roles: ADMIN_ROLES },
+      { label: "Invoice template preview", href: "/admin/invoices/preview", roles: ORDER_ROLES },
+      { label: "Parcel label preview", href: "/admin/invoices/preview/parcel-label", roles: ORDER_ROLES },
       { label: "Customers", href: "/admin/customers", roles: ORDER_ROLES }
     ]
   },
