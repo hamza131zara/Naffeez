@@ -236,6 +236,56 @@ alter table public.notification_outbox enable row level security;
 revoke all on public.notification_outbox from public, anon, authenticated;
 grant all on public.notification_outbox to service_role;
 
+create table if not exists public.customer_notifications (
+  id uuid primary key default gen_random_uuid(),
+  deployment_environment text not null check (deployment_environment in ('staging','production')),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  order_id uuid references public.orders(id) on delete set null,
+  event_type text not null,
+  title text not null,
+  body text not null,
+  href text not null,
+  dedupe_key text not null,
+  read_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (deployment_environment, dedupe_key)
+);
+
+create index if not exists customer_notifications_user_created_idx
+  on public.customer_notifications (deployment_environment, user_id, created_at desc);
+
+alter table public.customer_notifications enable row level security;
+revoke all on public.customer_notifications from public, anon, authenticated;
+grant select, update on public.customer_notifications to service_role;
+
+create or replace function private.enqueue_customer_notification(
+  p_environment text,
+  p_user_id uuid,
+  p_order_id uuid,
+  p_event_id uuid,
+  p_event_type text,
+  p_title text,
+  p_body text
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  if p_user_id is null then return; end if;
+  insert into public.customer_notifications (
+    deployment_environment, user_id, order_id, event_type, title, body, href, dedupe_key
+  )
+  values (
+    p_environment, p_user_id, p_order_id, p_event_type, p_title, p_body,
+    '/account/orders/' || p_order_id::text,
+    'order-event:' || p_event_id::text || ':in-app'
+  )
+  on conflict (deployment_environment, dedupe_key) do nothing;
+end;
+$function$;
+
 create or replace function public.claim_notification_outbox(
   p_environment text,
   p_limit integer default 10
@@ -331,6 +381,11 @@ begin
 
   if new.event_type = 'order_created' then
     v_invoice := public.ensure_order_invoice_snapshot(v_order.deployment_environment, v_order.id);
+    perform private.enqueue_customer_notification(
+      v_order.deployment_environment, v_order.user_id, v_order.id, new.id,
+      'order_received', 'Order received',
+      'Your order ' || v_order.order_number || ' was received. Review your order and payment details.'
+    );
 
     if v_email is not null then
       perform private.enqueue_order_notification(
@@ -356,6 +411,11 @@ begin
     );
 
   elsif new.event_type = 'payment_proof_submitted' then
+    perform private.enqueue_customer_notification(
+      v_order.deployment_environment, v_order.user_id, v_order.id, new.id,
+      'payment_proof_received', 'Payment receipt received',
+      'Your receipt for order ' || v_order.order_number || ' is awaiting manual review.'
+    );
     if v_email is not null then
       perform private.enqueue_order_notification(
         v_order.deployment_environment, v_order.id, 'payment_proof_received',
@@ -368,6 +428,20 @@ begin
     );
 
   elsif new.event_type in ('payment_verified','payment_rejected','cod_collected') then
+    perform private.enqueue_customer_notification(
+      v_order.deployment_environment, v_order.user_id, v_order.id, new.id,
+      new.event_type,
+      case new.event_type
+        when 'payment_verified' then 'Payment verified'
+        when 'payment_rejected' then 'Payment receipt needs attention'
+        else 'Cash on Delivery recorded'
+      end,
+      case new.event_type
+        when 'payment_verified' then 'Your payment for order ' || v_order.order_number || ' was verified.'
+        when 'payment_rejected' then 'Your payment proof for order ' || v_order.order_number || ' was rejected. Please review the order note and contact support if needed.'
+        else 'The Cash on Delivery collection for order ' || v_order.order_number || ' was recorded.'
+      end
+    );
     if v_email is not null then
       perform private.enqueue_order_notification(
         v_order.deployment_environment, v_order.id, new.event_type,
@@ -377,6 +451,12 @@ begin
 
   elsif new.event_type = 'status_changed'
     and new.to_status in ('confirmed','processing','packed','ready_for_dispatch','dispatched','delivered','cancelled','returned') then
+    perform private.enqueue_customer_notification(
+      v_order.deployment_environment, v_order.user_id, v_order.id, new.id,
+      'order_status',
+      'Order ' || replace(new.to_status, '_', ' '),
+      'Order ' || v_order.order_number || ' is now ' || replace(new.to_status, '_', ' ') || '.'
+    );
     if v_email is not null then
       perform private.enqueue_order_notification(
         v_order.deployment_environment, v_order.id, 'order_status',
