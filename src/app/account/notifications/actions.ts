@@ -15,7 +15,7 @@ export async function markCustomerNotificationRead(formData: FormData) {
   if (error || !data.user) redirect("/account/login");
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const { error: updateError } = await (admin as any).from("customer_notifications")
+  const { error: updateError } = await admin.from("customer_notifications")
     .update({ read_at: new Date().toISOString() })
     .eq("id", id)
     .eq("user_id", data.user.id)
