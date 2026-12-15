@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
-const migration = read("supabase/migrations/20261215093000_invoices_and_transactional_notification_outbox.sql");
+const migration = read("supabase/migrations/20261215060136_invoices_and_transactional_notification_outbox.sql");
 const pdfAccess = read("src/lib/invoices/access.ts");
 const customerPage = read("src/app/account/orders/[orderId]/invoice/page.tsx");
 const customerPdf = read("src/app/account/orders/[orderId]/invoice/pdf/route.ts");
