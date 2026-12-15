@@ -29,8 +29,26 @@ alter table public.invoice_number_sequences enable row level security;
 alter table public.order_invoices enable row level security;
 revoke all on public.invoice_number_sequences from public, anon, authenticated;
 revoke all on public.order_invoices from public, anon, authenticated;
-grant all on public.invoice_number_sequences to service_role;
-grant all on public.order_invoices to service_role;
+revoke all on public.invoice_number_sequences from service_role;
+revoke all on public.order_invoices from service_role;
+grant select on public.order_invoices to service_role;
+
+create or replace function private.reject_invoice_snapshot_mutation()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  raise exception 'Invoice snapshots are immutable and cannot be changed or deleted';
+end;
+$function$;
+
+revoke all on function private.reject_invoice_snapshot_mutation() from public, anon, authenticated, service_role;
+drop trigger if exists order_invoices_immutable on public.order_invoices;
+create trigger order_invoices_immutable
+before update or delete on public.order_invoices
+for each row execute function private.reject_invoice_snapshot_mutation();
 
 create or replace function public.ensure_order_invoice_snapshot(
   p_environment text,
@@ -234,7 +252,7 @@ create index if not exists notification_outbox_order_idx
 
 alter table public.notification_outbox enable row level security;
 revoke all on public.notification_outbox from public, anon, authenticated;
-grant all on public.notification_outbox to service_role;
+grant select, update on public.notification_outbox to service_role;
 
 create table if not exists public.customer_notifications (
   id uuid primary key default gen_random_uuid(),
@@ -256,7 +274,9 @@ create index if not exists customer_notifications_user_created_idx
 
 alter table public.customer_notifications enable row level security;
 revoke all on public.customer_notifications from public, anon, authenticated;
-grant select, update on public.customer_notifications to service_role;
+revoke all on public.customer_notifications from service_role;
+grant select on public.customer_notifications to service_role;
+grant update (read_at) on public.customer_notifications to service_role;
 
 create or replace function private.enqueue_customer_notification(
   p_environment text,
@@ -473,6 +493,10 @@ drop trigger if exists order_events_invoice_notifications on public.order_events
 create trigger order_events_invoice_notifications
 after insert on public.order_events
 for each row execute function private.handle_order_event_invoice_and_notifications();
+
+revoke all on function private.enqueue_customer_notification(text, uuid, uuid, uuid, text, text, text) from public, anon, authenticated, service_role;
+revoke all on function private.enqueue_order_notification(text, uuid, text, text, text, uuid, jsonb) from public, anon, authenticated, service_role;
+revoke all on function private.handle_order_event_invoice_and_notifications() from public, anon, authenticated, service_role;
 
 -- Existing orders created before this rollout get an invoice snapshot lazily on first
 -- authorised invoice view. Do not backfill by reading mutable products or changing order rows.
