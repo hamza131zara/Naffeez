@@ -6,6 +6,7 @@ import { StoreIcon } from "@/components/store-icon";
 import { getPublishedStorefrontContent, safePublicHttpsUrl, safePublicVideoUrl } from "@/lib/storefront/content";
 import { getPublishedJournalArticles } from "@/lib/journal/queries";
 import { HeroCampaignCarousel, type HeroCampaignSlide } from "@/components/hero-campaign-carousel";
+import { HomepageCommunityVideo } from "@/components/homepage-community-video";
 import { normalizeHomepageBlocks, type HomepageBlock } from "@/lib/storefront/homepage-experience";
 import type { CSSProperties } from "react";
 
@@ -269,10 +270,11 @@ export default async function HomePage() {
       {homeBlocks.community.enabled && <section className={"container page-section homepage-community homepage-managed-section" + (homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) ? "" : " homepage-community--no-media")} style={blockSectionStyle(homeBlocks.community)}>
         {homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) && <div className="homepage-community__media">
           {communityVideoUrl ? (
-            <video controls playsInline preload="metadata" poster={communityPosterUrl ?? undefined}>
-              <source src={communityVideoUrl} type={communityVideoUrl.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} />
-              Your browser does not support the Naffeez community video.
-            </video>
+            <HomepageCommunityVideo
+              src={communityVideoUrl}
+              poster={communityPosterUrl}
+              label={homeBlocks.community.mediaAlt || "Naffeez community story"}
+            />
           ) : communityPosterUrl ? (
             <div className="homepage-community__poster">
               <Image src={communityPosterUrl} alt={homeBlocks.community.mediaAlt || "Naffeez community story preview"} fill sizes="(max-width: 900px) 100vw, 50vw" unoptimized />

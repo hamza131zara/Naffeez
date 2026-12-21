@@ -11,6 +11,8 @@ const products = read("src/app/admin/(protected)/products/page.tsx");
 const inventory = read("src/app/admin/(protected)/inventory/page.tsx");
 const matrix = read("src/components/admin-product-size-matrix.tsx");
 const css = read("src/app/globals.css");
+const homePage = read("src/app/page.tsx");
+const communityVideo = read("src/components/homepage-community-video.tsx");
 
 test("homepage saves preserve valid picks and clear stale references rather than rejecting all edits", () => {
   assert.match(actions, /cleanedProductReferences/);
@@ -76,4 +78,18 @@ test("admin controls and panels have mobile-safe widths and scrolling for wide t
   assert.match(css, /\.admin-field input,[\s\S]*max-width:100%/);
   assert.match(css, /\.admin-table-wrap \{ width:100%; max-width:100%; overflow-x:auto/);
   assert.match(css, /\.homepage-editor-card__body \{ padding:14px; \}/);
+});
+
+test("homepage community video autoplays when it enters view and pauses when it leaves", () => {
+  assert.match(homePage, /HomepageCommunityVideo/);
+  assert.ok(communityVideo.includes("new IntersectionObserver"));
+  assert.ok(communityVideo.includes("entry.isIntersecting && entry.intersectionRatio >= 0.2"));
+  assert.ok(communityVideo.includes("video.play()"));
+  assert.ok(communityVideo.includes("video.pause()"));
+  assert.ok(communityVideo.includes("video.muted = true"));
+  assert.ok(communityVideo.includes("      controls"));
+  assert.ok(communityVideo.includes("      muted"));
+  assert.ok(communityVideo.includes("      loop"));
+  assert.ok(communityVideo.includes("      playsInline"));
+  assert.ok(communityVideo.includes("prefers-reduced-motion"));
 });
