@@ -112,3 +112,17 @@ test("untrusted customer and admin collections have explicit upper bounds", () =
   assert.match(settings, /cards: z\.array\(homepageCardSchema\)\.max\(10\)/);
   assert.match(settings, /tickerItems: z\.array\(homepageTickerItemSchema\)\.max\(12\)/);
 });
+
+
+test("reservation expiry cleanup is isolated to the guarded maintenance endpoint", () => {
+  const catalog = read("src/lib/catalog/queries.ts");
+  const maintenance = read("src/app/api/internal/maintenance/route.ts");
+  const workflow = read(".github/workflows/naffeez-staging-maintenance.yml");
+
+  assert.doesNotMatch(catalog, /release_expired_checkout_reservations|releaseExpiredCheckoutHolds/);
+  assert.match(maintenance, /if \(!authorised\(request\)\)/);
+  assert.match(maintenance, /rpc\("release_expired_checkout_reservations"/);
+  assert.match(workflow, /cron: " *\\*\\/15 \\* \\* \\* \\*"/);
+  assert.match(workflow, /NAFFEEZ_STAGING_CRON_SECRET/);
+  assert.match(workflow, /naffeez-staging\.onrender\.com\/api\/internal\/maintenance/);
+});
