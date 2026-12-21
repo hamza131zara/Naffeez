@@ -1,10 +1,8 @@
 name: Naffeez Staging accessibility and responsive QA
 
+# This scans the currently deployed Staging site, not an unmerged PR checkout.
+# Run it after Render reports the new Staging deployment as live.
 on:
-  pull_request:
-    branches: [phase-4-2e-admin-inventory-media]
-  push:
-    branches: [phase-4-2m-release-hardening]
   workflow_dispatch:
 
 permissions:
