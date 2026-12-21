@@ -2,7 +2,7 @@ name: Naffeez release hardening audit
 
 on:
   push:
-    branches: [phase-4-2m-release-hardening]
+    branches: [phase-4-2m-release-hardening, phase-4-2m-lockfile-reproducibility]
   workflow_dispatch:
 
 permissions:
@@ -12,6 +12,8 @@ jobs:
   dependency-audit:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      NAFFEEZ_SKIP_LOCK_INSTALL: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -19,8 +21,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Restore audited package lock
+        run: node scripts/prepare-lockfile.mjs
       - name: Install exact application dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Audit complete dependency graph
         run: |
           npm audit --json > npm-audit-all.json || true
@@ -29,7 +33,7 @@ jobs:
         run: |
           npm audit --omit=dev --json > npm-audit-production.json || true
           node scripts/dependency-audit-summary.mjs npm-audit-production.json "production dependencies"
-      - name: Record generated dependency lockfile
+      - name: Verify restored dependency lockfile
         run: |
           test -s package-lock.json
           node -e "const p=require('./package-lock.json'); console.log('lockfileVersion=' + p.lockfileVersion + ', packages=' + Object.keys(p.packages || {}).length)"
