@@ -16,7 +16,7 @@ export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_
 
   return (
     <>
-      {announcementText && <div className="announcement-bar"><span className="announcement-bar__content">{announcementText}</span></div>}
+      {announcementText && <aside className="announcement-bar" aria-label="Store announcement"><span className="announcement-bar__content">{announcementText}</span></aside>}
       <header className="site-header">
         <div className="site-header__inner container">
           <Link className="wordmark" href="/" aria-label="Naffeez home">NAFFEEZ</Link>

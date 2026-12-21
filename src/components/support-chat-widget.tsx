@@ -64,7 +64,7 @@ export function SupportChatWidget() {
   return (
     <>
       {open && (
-        <section className="support-chat-panel" role="dialog" aria-label="Naffeez AI Support">
+        <section id="naffeez-support-panel" className="support-chat-panel" role="dialog" aria-label="Naffeez AI Support">
           <header className="support-chat-panel__header">
             <div>
               <h2>Naffeez Support</h2>
@@ -97,7 +97,7 @@ export function SupportChatWidget() {
           </footer>
         </section>
       )}
-      <button className="support-chat-launcher" type="button" aria-expanded={open} aria-label={open ? "Close Naffeez support chat" : "Open Naffeez support chat"} onClick={() => setOpen((value) => !value)}>
+      <button className="support-chat-launcher" type="button" aria-haspopup="dialog" aria-controls="naffeez-support-panel" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <StoreIcon name={open ? "close" : "chat"} size={20} />
         <span>{open ? "Close" : "Ask Naffeez"}</span>
       </button>

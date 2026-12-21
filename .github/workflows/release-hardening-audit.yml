@@ -1,0 +1,44 @@
+name: Naffeez release hardening audit
+
+on:
+  push:
+    branches: [phase-4-2m-release-hardening]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install exact application dependencies
+        run: npm install --no-audit --no-fund
+      - name: Audit complete dependency graph
+        run: |
+          npm audit --json > npm-audit-all.json || true
+          node scripts/dependency-audit-summary.mjs npm-audit-all.json "all dependencies"
+      - name: Audit production dependency graph
+        run: |
+          npm audit --omit=dev --json > npm-audit-production.json || true
+          node scripts/dependency-audit-summary.mjs npm-audit-production.json "production dependencies"
+      - name: Record generated dependency lockfile
+        run: |
+          test -s package-lock.json
+          node -e "const p=require('./package-lock.json'); console.log('lockfileVersion=' + p.lockfileVersion + ', packages=' + Object.keys(p.packages || {}).length)"
+      - name: Upload audit reports and generated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: naffeez-release-hardening-audit
+          path: |
+            npm-audit-all.json
+            npm-audit-production.json
+            package-lock.json
+          retention-days: 7

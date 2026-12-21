@@ -1,0 +1,45 @@
+name: Naffeez Staging accessibility and responsive QA
+
+# This scans the currently deployed Staging site, not an unmerged PR checkout.
+# Run it after Render reports the new Staging deployment as live.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Staging is a shared database and deployment; overlapping browser sweeps can
+# amplify load and invalidate one another's performance measurements.
+concurrency:
+  group: naffeez-staging-browser-qa
+  cancel-in-progress: true
+
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STAGING_BASE_URL: https://naffeez-staging.onrender.com
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Use Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install application dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install browser QA tools without changing the application manifest
+        run: npm install --no-save --package-lock=false playwright @axe-core/playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run public Staging responsive and accessibility scan
+        run: node scripts/staging-browser-qa.mjs
+      - name: Upload browser report and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: naffeez-staging-browser-qa
+          path: artifacts/staging-browser-qa/
+          if-no-files-found: warn
+          retention-days: 14
