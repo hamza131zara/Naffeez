@@ -97,7 +97,7 @@ export function SupportChatWidget() {
           </footer>
         </section>
       )}
-      <button className="support-chat-launcher" type="button" aria-haspopup="dialog" aria-controls="naffeez-support-panel" aria-expanded={open} aria-label={open ? "Close support chat" : "Ask Naffeez"} onClick={() => setOpen((value) => !value)}>
+      <button className="support-chat-launcher" type="button" aria-haspopup="dialog" aria-controls="naffeez-support-panel" aria-expanded={open} onClick={() => setOpen((value) => !value)}>
         <StoreIcon name={open ? "close" : "chat"} size={20} />
         <span>{open ? "Close" : "Ask Naffeez"}</span>
       </button>
