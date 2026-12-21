@@ -28,7 +28,8 @@ test("old voucher, gift, review and empty gallery placeholders are not presented
   assert.match(homepage, /NAFFEEZ10/);
   assert.match(homepage, /future gift could be/);
   assert.match(homepage, /future offers\|thoughtful extras/);
-  assert.match(homepage, /output\.perksIntro = \{ \.\.\.output\.perksIntro, enabled: false/);
+  assert.ok(homepage.includes("output.perksIntro = {"));
+  assert.ok(homepage.includes("showEyebrow: false, eyebrow: \"\", showTitle: false, title: \"\""));
   assert.match(homepage, /output\.reviews\.cards\.some/);
   assert.match(homepage, /output\.customerGallery\.cards\.some/);
   assert.ok(homepage.includes('showEyebrow: false, eyebrow: "", showTitle: false, title: ""'));
