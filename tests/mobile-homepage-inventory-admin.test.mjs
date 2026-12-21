@@ -27,6 +27,8 @@ test("homepage saves preserve valid picks and clear stale references rather than
 test("old voucher, gift, review and empty gallery placeholders are not presented as actual homepage content", () => {
   assert.match(homepage, /NAFFEEZ10/);
   assert.match(homepage, /future gift could be/);
+  assert.match(homepage, /future offers\|thoughtful extras/);
+  assert.match(homepage, /output\.perksIntro = \{ \.\.\.output\.perksIntro, enabled: false/);
   assert.match(homepage, /output\.reviews\.cards\.some/);
   assert.match(homepage, /output\.customerGallery\.cards\.some/);
   assert.match(homepage, /story film and narration will appear here/);
