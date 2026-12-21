@@ -90,3 +90,25 @@ test("Staging-only invoice foreign keys have supporting indexes", () => {
     "order_invoices_order_fk_idx"
   ]) assert.ok(migration.includes(name));
 });
+
+
+test("untrusted customer and admin collections have explicit upper bounds", () => {
+  const chat = read("src/app/api/support/chat/route.ts");
+  const checkout = read("src/app/checkout/actions.ts");
+  const orders = read("src/app/admin/(protected)/orders/actions.ts");
+  const products = read("src/app/admin/(protected)/products/actions.ts");
+  const promotions = read("src/app/admin/(protected)/promotions/actions.ts");
+  const inventory = read("src/app/admin/(protected)/inventory/actions.ts");
+  const settings = read("src/app/admin/(protected)/store-settings/actions.ts");
+
+  assert.match(chat, /history:\\s*z\\.array\\([\\s\\S]*?\\}\\)\\)\\.max\\(8\\)/);
+  assert.match(checkout, /z\\.array\\(z\\.object\\(\\{[\\s\\S]*?\\}\\)\\)\\.min\\(1\\)\\.max\\(20\\)\\.safeParse\\(raw\\)/);
+  assert.match(orders, /z\\.array\\(manualLineSchema\\)\\.min\\(1\\)\\.max\\(50\\)\\.safeParse\\(rawLines\\)/);
+  assert.match(products, /z\\.array\\(z\\.object\\(\\{[\\s\\S]*?\\}\\)\\)\\.min\\(1\\)\\.max\\(20\\)/);
+  assert.match(promotions, /z\\.array\\(z\\.string\\(\\)\\.uuid\\(\\)\\)\\.max\\(100\\)/);
+  assert.match(inventory, /variantIds\\.length > 100/);
+  assert.match(settings, /z\\.array\\(campaignSlideSchema\\)\\.min\\(1\\)\\.max\\(12\\)/);
+  assert.match(settings, /cards: z\\.array\\(homepageCardSchema\\)\\.max\\(10\\)/);
+  assert.match(settings, /tickerItems: z\\.array\\(homepageTickerItemSchema\\)\\.max\\(12\\)/);
+  assert.match(settings, /slug: z\\.string\\(\\)\\.regex\\(\\/\\^\\[a-z0-9-\\]\\+\\$\\/\\)/);
+});
