@@ -1,4 +1,4 @@
-name: Naffeez Staging encrypted database backup
+name: Naffeez Staging encrypted logical backup
 
 on:
   workflow_dispatch:
@@ -9,8 +9,14 @@ permissions:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
       - name: Require owner-managed Staging backup secrets
         env:
           DATABASE_URL: ${{ secrets.NAFFEEZ_STAGING_DB_URL }}
@@ -18,33 +24,39 @@ jobs:
         run: |
           test -n "$DATABASE_URL" || { echo "Missing NAFFEEZ_STAGING_DB_URL."; exit 1; }
           test -n "$BACKUP_PASSPHRASE" || { echo "Missing NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE."; exit 1; }
-          case "$DATABASE_URL" in *tglnolhzjapcbkzdwybe*) echo "Verified intended Naffeez database host."; ;; *) echo "Database URL does not identify the Naffeez Supabase project."; exit 1;; esac
+          case "$DATABASE_URL" in *tglnolhzjapcbkzdwybe*) echo "Verified intended Naffeez Supabase source."; ;; *) echo "Database URL does not identify the Naffeez Supabase project."; exit 1;; esac
 
-      - name: Dump application schemas using PostgreSQL 17 client
+      - name: Export roles, schema and application data with Supabase CLI
         env:
           DATABASE_URL: ${{ secrets.NAFFEEZ_STAGING_DB_URL }}
         run: |
           mkdir -p backup
-          docker run --rm             -e DATABASE_URL             -v "$PWD/backup:/backup"             postgres:17-alpine             sh -ec 'pg_dump --format=custom --no-owner --no-privileges --schema=public --schema=private --dbname="$DATABASE_URL" --file=/backup/naffeez-staging.dump'
-          test -s backup/naffeez-staging.dump
+          supabase db dump --db-url "$DATABASE_URL" -f backup/roles.sql --role-only
+          supabase db dump --db-url "$DATABASE_URL" -f backup/schema.sql
+          supabase db dump --db-url "$DATABASE_URL" -f backup/data.sql --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          test -s backup/roles.sql
+          test -s backup/schema.sql
+          test -s backup/data.sql
+          tar -cf backup/naffeez-staging-logical.tar -C backup roles.sql schema.sql data.sql
 
-      - name: Encrypt and verify the backup archive
+      - name: Encrypt and verify the logical archive
         env:
           BACKUP_PASSPHRASE: ${{ secrets.NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
-          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt             -pass env:BACKUP_PASSPHRASE             -in backup/naffeez-staging.dump             -out backup/naffeez-staging.dump.enc
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000             -pass env:BACKUP_PASSPHRASE             -in backup/naffeez-staging.dump.enc             -out backup/restore-check.dump
-          docker run --rm -v "$PWD/backup:/backup" postgres:17-alpine             sh -ec 'pg_restore --list /backup/restore-check.dump > /backup/archive-contents.txt'
-          test -s backup/archive-contents.txt
-          sha256sum backup/naffeez-staging.dump.enc > backup/SHA256SUMS
-          rm -f backup/naffeez-staging.dump backup/restore-check.dump backup/archive-contents.txt
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt             -pass env:BACKUP_PASSPHRASE             -in backup/naffeez-staging-logical.tar             -out backup/naffeez-staging-logical.tar.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000             -pass env:BACKUP_PASSPHRASE             -in backup/naffeez-staging-logical.tar.enc             -out backup/restore-check.tar
+          tar -tf backup/restore-check.tar | grep -qx "roles.sql"
+          tar -tf backup/restore-check.tar | grep -qx "schema.sql"
+          tar -tf backup/restore-check.tar | grep -qx "data.sql"
+          sha256sum backup/naffeez-staging-logical.tar.enc > backup/SHA256SUMS
+          rm -f backup/roles.sql backup/schema.sql backup/data.sql backup/naffeez-staging-logical.tar backup/restore-check.tar
 
-      - name: Upload encrypted database archive only
+      - name: Upload encrypted logical archive only
         uses: actions/upload-artifact@v4
         with:
-          name: naffeez-staging-encrypted-db-backup
+          name: naffeez-staging-encrypted-logical-backup
           path: |
-            backup/naffeez-staging.dump.enc
+            backup/naffeez-staging-logical.tar.enc
             backup/SHA256SUMS
           if-no-files-found: error
           retention-days: 30
