@@ -87,6 +87,9 @@ test("homepage community video autoplays when it enters view and pauses when it 
   assert.ok(communityVideo.includes("video.play()"));
   assert.ok(communityVideo.includes("video.pause()"));
   assert.ok(communityVideo.includes("video.muted = true"));
-  assert.match(communityVideo, /controls[\\s\\S]*muted[\\s\\S]*loop[\\s\\S]*playsInline/);
+  assert.ok(communityVideo.includes("      controls"));
+  assert.ok(communityVideo.includes("      muted"));
+  assert.ok(communityVideo.includes("      loop"));
+  assert.ok(communityVideo.includes("      playsInline"));
   assert.ok(communityVideo.includes("prefers-reduced-motion"));
 });
