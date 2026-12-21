@@ -27,6 +27,10 @@ jobs:
         uses: supabase/setup-cli@v1
         with:
           version: latest
+      - name: Install PostgreSQL client for psql restore
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
       - name: Require explicit disposable-target confirmation and secrets
         env:
           CONFIRM_TARGET: ${{ inputs.confirm_target }}
