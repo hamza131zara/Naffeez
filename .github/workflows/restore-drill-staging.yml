@@ -1,0 +1,67 @@
+name: Naffeez Staging disposable restore drill
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: GitHub Actions run ID that produced the encrypted Staging backup artifact
+        required: true
+        type: string
+      confirm_target:
+        description: Type RESTORE-TO-DISPOSABLE-STAGING to confirm the target is an empty disposable Supabase project
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  restore-drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Require explicit disposable-target confirmation and secrets
+        env:
+          CONFIRM_TARGET: ${{ inputs.confirm_target }}
+          SOURCE_DATABASE_URL: ${{ secrets.NAFFEEZ_STAGING_DB_URL }}
+          RESTORE_DATABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          test "$CONFIRM_TARGET" = "RESTORE-TO-DISPOSABLE-STAGING" || { echo "Explicit disposable-target confirmation is required."; exit 1; }
+          test -n "$SOURCE_DATABASE_URL" || { echo "Missing Staging source database URL."; exit 1; }
+          test -n "$RESTORE_DATABASE_URL" || { echo "Missing disposable restore target URL."; exit 1; }
+          test -n "$BACKUP_PASSPHRASE" || { echo "Missing backup decryption passphrase."; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          source = urlparse(os.environ["SOURCE_DATABASE_URL"])
+          target = urlparse(os.environ["RESTORE_DATABASE_URL"])
+          if not source.hostname or not target.hostname or source.hostname == target.hostname:
+              raise SystemExit("Restore target must be a different database host; refusing to restore over the source.")
+          if "tglnolhzjapcbkzdwybe" in (target.hostname or ""):
+              raise SystemExit("Restore target must not be the live Naffeez Staging project.")
+          print("Restore target host is separate from the live source project.")
+          PY
+
+      - name: Download the selected encrypted backup artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: naffeez-staging-encrypted-db-backup
+          run-id: ${{ inputs.backup_run_id }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: backup
+
+      - name: Verify, decrypt and restore to disposable Supabase project
+        env:
+          RESTORE_DATABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          cd backup
+          sha256sum --check SHA256SUMS
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000             -pass env:BACKUP_PASSPHRASE             -in naffeez-staging.dump.enc             -out naffeez-staging.dump
+          docker run --rm -v "$PWD:/backup" postgres:17-alpine             sh -ec 'pg_restore --list /backup/naffeez-staging.dump > /backup/archive-contents.txt'
+          test -s archive-contents.txt
+          docker run --rm -e RESTORE_DATABASE_URL             -v "$PWD:/backup" postgres:17-alpine             sh -ec 'pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error --dbname="$RESTORE_DATABASE_URL" /backup/naffeez-staging.dump'
+          echo "Restore completed to the separately configured disposable database."
