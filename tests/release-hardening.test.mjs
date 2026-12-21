@@ -155,3 +155,25 @@ test("public storefront controls and managed homepage text meet accessible namin
   assert.ok(homepage.includes('"--homepage-text-light": block.textColorLight'));
   assert.ok(homepage.includes('"--homepage-text-dark": block.textColorDark'));
 });
+
+
+test("Staging and CI restore the exact audited lockfile and install it with npm ci", () => {
+  const helper = read("scripts/prepare-lockfile.mjs");
+  const packageJson = JSON.parse(read("package.json"));
+  const ci = read(".github/workflows/ci.yml");
+  const audit = read(".github/workflows/release-hardening-audit.yml");
+
+  assert.equal(packageJson.scripts.prebuild, "node scripts/prepare-lockfile.mjs");
+  assert.match(helper, /brotliDecompressSync/);
+  assert.match(helper, /createHash\("sha256"\)/);
+  assert.match(helper, /a77dca98f3c8faad80021efc1d360d1c70c266445a7f1eabd36801e96366ee67/);
+  assert.match(helper, /lockfileVersion !== 3/);
+  assert.match(helper, /node_modules\/zod/);
+  assert.match(helper, /npm ci --no-audit --no-fund/);
+  assert.match(helper, /NAFFEEZ_SKIP_LOCK_INSTALL/);
+  assert.match(ci, /Restore audited package lock/);
+  assert.match(ci, /npm ci --no-audit --no-fund/);
+  assert.match(audit, /Restore audited package lock/);
+  assert.match(audit, /npm ci --no-audit --no-fund/);
+  assert.match(audit, /npm audit --omit=dev --json/);
+});
