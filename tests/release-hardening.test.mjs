@@ -163,6 +163,7 @@ test("Staging and CI restore the exact audited lockfile and install it with npm 
   const ci = read(".github/workflows/ci.yml");
   const audit = read(".github/workflows/release-hardening-audit.yml");
 
+  assert.equal(packageJson.scripts.preinstall, "node scripts/prepare-lockfile.mjs --prepare-only");
   assert.equal(packageJson.scripts.prebuild, "node scripts/prepare-lockfile.mjs");
   assert.match(helper, /brotliDecompressSync/);
   assert.match(helper, /createHash\("sha256"\)/);
@@ -171,6 +172,7 @@ test("Staging and CI restore the exact audited lockfile and install it with npm 
   assert.match(helper, /node_modules\/zod/);
   assert.ok(helper.includes('spawnSync(npm, ["ci", "--no-audit", "--no-fund"]'));
   assert.match(helper, /NAFFEEZ_SKIP_LOCK_INSTALL/);
+  assert.match(helper, /process\.argv\[2\] !== "--prepare-only"/);
   assert.match(ci, /Restore audited package lock/);
   assert.match(ci, /npm ci --no-audit --no-fund/);
   assert.match(audit, /Restore audited package lock/);
