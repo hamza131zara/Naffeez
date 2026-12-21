@@ -3,7 +3,7 @@
 **Date:** 21 December 2026  
 **Target branch:** `phase-4-2m-release-hardening` → Staging integration branch only  
 **Live Staging commit before this hardening PR:** `eb007c4e0d3b3f4fd1cc33d8f3ee36b6351acf21`  
-**Current hardening branch head:** `f701f1dd8f5cda82b5ea13495feceffd2ef4a1a3`  
+**Hardening branch head when this report was first written:** `f701f1dd8f5cda82b5ea13495feceffd2ef4a1a3`  
 **Production:** Not released
 
 ## Completed code and database work
