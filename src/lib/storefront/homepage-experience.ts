@@ -422,27 +422,43 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
   if (output.voucherBanner.code.trim().toUpperCase() === "NAFFEEZ10"
     || /preview only|voucher redemption is not connected to checkout/i.test(voucherCopy)) {
     output.voucherBanner = {
-      ...output.voucherBanner, enabled: false, showBody: false, body: "",
-      code: "", finePrint: "", showFinePrint: false
+      ...output.voucherBanner,
+      enabled: false, showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+      showBody: false, body: "", showCta: false, ctaLabel: "", showFinePrint: false,
+      finePrint: "", code: "", mark: "", productSlug: ""
     };
   }
   const giftCopy = [output.giftFeature.body, output.giftFeature.finePrint].join(" ");
   if (/future gift could be|preview only|no gift or delivery benefit is currently applied/i.test(giftCopy)) {
     output.giftFeature = {
-      ...output.giftFeature, enabled: false, showBody: false, body: "",
-      finePrint: "", showFinePrint: false
+      ...output.giftFeature,
+      enabled: false, showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+      showBody: false, body: "", showCta: false, ctaLabel: "", showFinePrint: false,
+      finePrint: "", code: "", mark: "", productSlug: ""
     };
   }
   const perksCopy = [output.perksIntro.title, output.perksIntro.body].join(" ");
   if (/future offers|thoughtful extras/i.test(perksCopy)
     && !output.voucherBanner.enabled && !output.giftFeature.enabled) {
-    output.perksIntro = { ...output.perksIntro, enabled: false, showBody: false, body: "" };
+    output.perksIntro = {
+      ...output.perksIntro, enabled: false,
+      showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+      showBody: false, body: "", showCta: false, ctaLabel: ""
+    };
   }
   if (!output.reviews.cards.some((card) => card.enabled && card.title.trim() && card.body.trim())) {
-    output.reviews = { ...output.reviews, enabled: false, showBody: false, body: "" };
+    output.reviews = {
+      ...output.reviews, enabled: false,
+      showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+      showBody: false, body: "", showCta: false, ctaLabel: ""
+    };
   }
   if (!output.customerGallery.cards.some((card) => card.enabled && card.imageUrl.trim())) {
-    output.customerGallery = { ...output.customerGallery, enabled: false, showBody: false, body: "" };
+    output.customerGallery = {
+      ...output.customerGallery, enabled: false,
+      showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+      showBody: false, body: "", showCta: false, ctaLabel: ""
+    };
   }
   return output;
 }
