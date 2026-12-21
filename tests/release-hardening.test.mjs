@@ -141,7 +141,7 @@ test("public storefront controls and managed homepage text meet accessible namin
   const homepage = read("src/app/page.tsx");
   const experience = read("src/lib/storefront/homepage-experience.ts");
 
-  const launcher = supportChat.split("\\n").find((line) => line.includes('className="support-chat-launcher"')) ?? "";
+  const launcher = supportChat.split("\n").find((line) => line.includes('className="support-chat-launcher"')) ?? "";
   assert.ok(launcher.includes('aria-controls="naffeez-support-panel"'));
   assert.ok(launcher.includes("aria-expanded={open}"));
   assert.ok(!launcher.includes("aria-label="));
