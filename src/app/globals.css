@@ -4106,7 +4106,17 @@ video {
   .catalog-search .input { width:100%; min-width:0; max-width:100%; }
 
   /* Product image/title remain tappable; desktop hover/action overlays are hidden. */
-  .product-card__wishlist, .product-card__hover-actions, .product-card__select { display:none !important; }
+  .product-card__wishlist, .product-card__select { display:none !important; }
+  .product-card__hover-actions {
+    display:flex !important;
+    top:10px; right:10px; left:auto; bottom:auto;
+    opacity:1 !important; transform:none !important; pointer-events:auto !important;
+  }
+  .product-card__hover-actions .icon-action:not([aria-label^="Quick view"]) { display:none !important; }
+  .product-card__hover-actions .icon-action[aria-label^="Quick view"] {
+    display:inline-flex !important; width:38px; height:38px;
+    opacity:1 !important; transform:none !important; pointer-events:auto !important;
+  }
   .product-card, .product-card__media, .product-card__details { min-width:0; max-width:100%; }
   .product-card__media { transform:none !important; }
   .product-card__image--secondary { display:none; }
