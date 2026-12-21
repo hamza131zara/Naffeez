@@ -3,7 +3,8 @@
 **Date:** 21 December 2026  
 **Target branch:** `phase-4-2m-release-hardening` → Staging integration branch only  
 **Live Staging commit before this hardening PR:** `eb007c4e0d3b3f4fd1cc33d8f3ee36b6351acf21`  
-**Hardening branch head when this report was first written:** `f701f1dd8f5cda82b5ea13495feceffd2ef4a1a3`  
+**Hardening branch head when this report was first written:** `f701f1dd8f5cda82b5ea13495feceffd2ef4a1a3`
+**Lockfile reproducibility follow-up branch:** `phase-4-2m-lockfile-reproducibility`  
 **Production:** Not released
 
 ## Completed code and database work
@@ -13,7 +14,7 @@
 - Fixed the only high-severity npm finding: `zod` upgraded from `4.1.12` to `4.6.7`.
 - The advisory was GHSA-mrhx-c7xc-m3w5 (memory exhaustion in constrained-collection validation, affected versions below 4.6.6).
 - GitHub Actions run `50738903931` reported 0 info, low, moderate, high or critical vulnerabilities in both the complete and production-only dependency graphs.
-- The workflow generated and uploaded a lockfile artifact (lockfile v3, 410 packages). The lockfile is **not committed to the repository**: the Actions runner reported `GITHUB_TOKEN Contents: read` despite a workflow request for write. The repository/organization Actions permission must be changed by an owner before the workflow can commit it. The CI workflow currently uses `npm install` to remain runnable; it does not claim lockfile reproducibility.
+- The exact audited lockfile (v3, 410 package entries, Zod 4.6.7) is now stored as 14 compressed-text repository payload parts. `scripts/prepare-lockfile.mjs` reconstructs it, verifies its SHA-256 checksum and direct dependency pins, and writes `package-lock.json`. The `prebuild` lifecycle runs this helper and `npm ci` before Next.js builds. GitHub CI and the dependency audit restore the same checked lockfile and install through `npm ci`; both set `NAFFEEZ_SKIP_LOCK_INSTALL=1` to avoid a redundant install during the build lifecycle. This avoids relying on repository Actions write permissions and makes Render and CI resolve the same locked dependency graph.
 
 ### Supabase security and performance
 - The invoice/notification tables have RLS enabled and no `anon` or `authenticated` table grants; intended data access is through server-side `service_role`.
@@ -55,7 +56,7 @@ Supabase Security Advisor reports leaked-password protection disabled. Supabase'
 
 ## Owner action list (kept out of this code change)
 
-1. In repository Settings → Actions → General, allow Read and write workflow permissions if the owner wants the audit workflow to commit `package-lock.json`; rerun the audit, inspect the lockfile diff, then switch CI/deployment to `npm ci`.
+1. Lockfile reproducibility is now implemented in code. On the next Staging deployment, confirm the `prebuild` logs show checksum verification followed by `npm ci`; then confirm Render’s post-install dependency audit no longer reports the earlier high/low advisories.
 2. Configure Resend and cron secrets in the correct Staging secret stores; do not paste secret values into chat or source.
 3. Configure backup secrets `NAFFEEZ_STAGING_DB_URL`, `NAFFEEZ_STAGING_SUPABASE_URL`, `NAFFEEZ_STAGING_SUPABASE_SERVICE_KEY` and `NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE`; run the manual backup workflow and retain the encrypted archive off-platform. Before a restore drill, configure a separate disposable target with `NAFFEEZ_RESTORE_DB_URL`, `NAFFEEZ_RESTORE_SUPABASE_URL` and `NAFFEEZ_RESTORE_SUPABASE_SERVICE_KEY`.
 4. Decide whether to upgrade Supabase to Pro and enable leaked-password protection.
