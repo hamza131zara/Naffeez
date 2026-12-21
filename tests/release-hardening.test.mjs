@@ -169,7 +169,7 @@ test("Staging and CI restore the exact audited lockfile and install it with npm 
   assert.match(helper, /a77dca98f3c8faad80021efc1d360d1c70c266445a7f1eabd36801e96366ee67/);
   assert.match(helper, /lockfileVersion !== 3/);
   assert.match(helper, /node_modules\/zod/);
-  assert.match(helper, /npm ci --no-audit --no-fund/);
+  assert.ok(helper.includes('spawnSync(npm, ["ci", "--no-audit", "--no-fund"]'));
   assert.match(helper, /NAFFEEZ_SKIP_LOCK_INSTALL/);
   assert.match(ci, /Restore audited package lock/);
   assert.match(ci, /npm ci --no-audit --no-fund/);
