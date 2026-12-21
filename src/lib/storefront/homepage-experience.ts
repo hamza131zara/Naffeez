@@ -135,7 +135,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false,
     textAlign: "left", backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5",
     textColor: "#111111", marginTopPx: 0, marginBottomPx: 0, items: []
-  }
+  },
   giftFeature: {
     enabled: false, showEyebrow: false, eyebrow: "", showTitle: false, title: "",
     showBody: false, body: "", showCta: false, ctaLabel: "", ctaHref: "/shop",
@@ -143,7 +143,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false,
     textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4",
     textColor: "#111111", marginTopPx: 0, marginBottomPx: 18, items: []
-  }
+  },
   spotlights: {
     enabled: true, showEyebrow: true, eyebrow: "THE NAFFEEZ EDIT", showTitle: true, title: "A closer look",
     showBody: true, body: "Selected pieces, without the noise.", showCta: false, ctaLabel: "", ctaHref: "/shop",
@@ -194,7 +194,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
     backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
     marginTopPx: 24, marginBottomPx: 16, items: [], cards: []
-  }
+  },
   customerGallery: {
     enabled: false, showEyebrow: true, eyebrow: "THE NAFFEEZ COMMUNITY", showTitle: true, title: "Worn by you",
     showBody: false, body: "", showCta: false, ctaLabel: "", ctaHref: "/shop",
@@ -202,7 +202,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
     backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
     marginTopPx: 16, marginBottomPx: 24, items: [], cards: []
-  }
+  },
   journal: {
     enabled: true, showEyebrow: true, eyebrow: "THE NAFFEEZ JOURNAL", showTitle: true, title: "Notes on modern dressing",
     showBody: true, body: "Stories on fit, fabric and everyday style.", showCta: true, ctaLabel: "Explore journal", ctaHref: "/journal",

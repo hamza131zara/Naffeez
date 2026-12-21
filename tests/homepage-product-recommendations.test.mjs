@@ -20,7 +20,7 @@ test("admins can assign ordered products to homepage product locations", () => {
   assert.match(manager, /Editorial left product/);
   assert.match(manager, /Editorial right product/);
   assert.match(settings, /products=\{homepageProducts\.map/);
-  assert.match(settings, /getPublishedProducts\(\{ limit: 24 \}\)/);
+  assert.match(settings, /getPublishedProducts\(\{ limit: 100 \}\)/);
   assert.match(experience, /productSlugs: Array\.from\(new Set/);
   assert.match(actions, /productSlugs: z\.array/);
   assert.match(actions, /error=homepage-products/);
