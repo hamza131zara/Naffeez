@@ -30,6 +30,7 @@ const paymentReviewPage = read("src/app/admin/(protected)/payments/page.tsx");
 const permissionMap = read("src/lib/supabase/permissions.ts");
 const adminNavigation = read("src/components/admin-shell.tsx");
 const catalogQueries = read("src/lib/catalog/queries.ts");
+const maintenanceRoute = read("src/app/api/internal/maintenance/route.ts");
 const databaseTypes = read("src/lib/supabase/database.types.ts");
 
 test("checkout data model is environment-scoped, private and starts disabled", () => {
@@ -114,8 +115,10 @@ test("receipt holds are bounded and expired receipts cannot be reviewed as pendi
   assert.ok(proofExpiry.includes("proof_status in ('submitted','verified','rejected','expired')"));
   assert.ok(proofExpiry.includes("proof_status='expired'"));
   assert.ok(proofExpiry.includes("v_order.status <> 'new'"));
-  assert.ok(catalogQueries.includes("releaseExpiredCheckoutHolds"));
-  assert.ok(catalogQueries.includes("release_expired_checkout_reservations"));
+  assert.ok(!catalogQueries.includes("releaseExpiredCheckoutHolds"));
+  assert.ok(!catalogQueries.includes("release_expired_checkout_reservations"));
+  assert.ok(maintenanceRoute.includes("if (!authorised(request))"));
+  assert.ok(maintenanceRoute.includes("release_expired_checkout_reservations"));
 });
 
 test("voucher campaigns support the agreed percentages, minimum spend, dates and usage limits", () => {
