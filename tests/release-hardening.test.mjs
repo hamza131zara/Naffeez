@@ -72,10 +72,10 @@ test("restore drill requires an explicit disposable target and rejects the live 
   assert.match(workflow, /tglnolhzjapcbkzdwybe/);
   assert.match(workflow, /pg_restore|psql/);
   assert.match(workflow, /--single-transaction/);
-  assert.match(workflow, /restore-default-privileges\\.sql/);
+  assert.ok(workflow.includes("restore-default-privileges.sql"));
   assert.match(workflow, /ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated/);
   assert.match(workflow, /ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE ALL ON FUNCTIONS FROM anon, authenticated/);
-  assert.ok(workflow.indexOf("restore-default-privileges.sql") < workflow.indexOf("--file /backup/schema.sql"));
+  assert.ok(workflow.indexOf("--file /backup/restore-default-privileges.sql") < workflow.indexOf("--file /backup/schema.sql"));
 });
 
 test("invoice/notification rollback only removes the event trigger and has a forward recovery script", () => {
