@@ -28,12 +28,13 @@
 ### Accessibility and responsive automation
 - Added `scripts/staging-browser-qa.mjs` and `.github/workflows/staging-browser-qa.yml`.
 - The job tests public Staging pages at mobile/tablet/desktop widths, records horizontal overflow and page errors, and runs axe WCAG 2.0/2.1/2.2 A/AA plus best-practice scans on key pages.
-- The browser job has not yet run against the hardening pull request. Its passing result is required before this workstream can be marked complete.
-- The connected browser session had no signed-in originating browser context; owner-only Admin pages and real customer flows have not been manually navigated.
+- The browser workflow is deliberately manual-dispatch only. It scans the **currently deployed** Staging website, not the unmerged PR checkout; run it only after Render reports the hardening integration commit as live. It is not triggered by feature-branch pushes or pull requests.
+- The post-deployment responsive/accessibility scan has not yet been run because the hardening branch is not deployed. Public Staging scan results must be reviewed after deployment; owner-only Admin pages and real customer flows remain manual acceptance.
 
 ### Backup and rollback preparation
 - Added a manual encrypted Staging logical-backup workflow and a separate disposable-restore drill workflow. The archive contains application-schema roles/schema/data plus the Storage bucket manifest and downloaded objects; the Storage object sub-backup has object-count/size limits and path-traversal checks.
 - Added SQL instructions to disable/re-enable only the invoice/notification event trigger. The rollback preserves invoice/outbox tables and data.
+- The disposable restore workflow revokes default `anon`/`authenticated` table, function and sequence privileges in `public` and `private` before restoring the application schema; explicit grants and RLS policies from the schema dump then establish the intended access model.
 - **No backup or restore was run** because the required DB URL, encryption passphrase and disposable restore target are not configured. These workflows are preparation, not evidence of a successful restore.
 - The database dump captures application `public` and `private` schemas; the separate Storage helper captures bucket configuration and file objects. It is still not a complete Supabase project recovery image: Auth-managed `auth.users`/identities and provider settings, JWT/API keys, custom Auth/Storage schema changes, extensions, DNS, Render settings and email credentials need separate treatment. GitHub artifact retention is 30 days, so a durable off-platform encrypted backup destination is still needed for a true disaster-recovery plan. Storage backup is capped at 10,000 objects, 100 MiB per object and 500 MiB total; exceeding those limits fails the job rather than silently omitting data.
 - Do not restore over the live Staging or Production database. The restore workflow requires a separate target host and an explicit disposable-target confirmation.
