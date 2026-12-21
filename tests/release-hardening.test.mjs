@@ -141,17 +141,17 @@ test("public storefront controls and managed homepage text meet accessible namin
   const homepage = read("src/app/page.tsx");
   const experience = read("src/lib/storefront/homepage-experience.ts");
 
-  const launcher = supportChat.match(/<button className="support-chat-launcher"[\\s\\S]*?>/)?.[0] ?? "";
+  const launcher = supportChat.split("\\n").find((line) => line.includes('className="support-chat-launcher"')) ?? "";
   assert.ok(launcher.includes('aria-controls="naffeez-support-panel"'));
   assert.ok(launcher.includes("aria-expanded={open}"));
-  assert.doesNotMatch(launcher, /aria-label=/);
-  assert.match(supportChat, /<span>\\{open \\? "Close" : "Ask Naffeez"\\}<\\/span>/);
-  assert.match(header, /<aside className="announcement-bar"/);
-  assert.match(styles, /--text-secondary:\\s*#555555/);
-  assert.match(styles, /--text-muted:\\s*#626262/);
-  assert.match(experience, /function readableColor\\(candidate: string, background: string, minimum = 4\\.5\\)/);
-  assert.match(experience, /textColorLight = readableColor/);
-  assert.match(experience, /textColorDark = readableColor/);
-  assert.match(homepage, /"--homepage-text-light": block\\.textColorLight/);
-  assert.match(homepage, /"--homepage-text-dark": block\\.textColorDark/);
+  assert.ok(!launcher.includes("aria-label="));
+  assert.ok(supportChat.includes('<span>{open ? "Close" : "Ask Naffeez"}</span>'));
+  assert.ok(header.includes('<aside className="announcement-bar"'));
+  assert.ok(styles.includes("--text-secondary: #555555"));
+  assert.ok(styles.includes("--text-muted: #626262"));
+  assert.ok(experience.includes("function readableColor(candidate: string, background: string, minimum = 4.5)"));
+  assert.ok(experience.includes("textColorLight = readableColor"));
+  assert.ok(experience.includes("textColorDark = readableColor"));
+  assert.ok(homepage.includes('"--homepage-text-light": block.textColorLight'));
+  assert.ok(homepage.includes('"--homepage-text-dark": block.textColorDark'));
 });
