@@ -122,8 +122,8 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     marginTopPx: 28, marginBottomPx: 28, items: []
   },
   perksIntro: {
-    enabled: true, showEyebrow: true, eyebrow: "THE NAFFEEZ EXPERIENCE", showTitle: true, title: "Perks, just for you.",
-    showBody: true, body: "Thoughtful extras and future offers, presented with clarity.", showCta: false, ctaLabel: "", ctaHref: "/shop",
+    enabled: false, showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+    showBody: false, body: "", showCta: false, ctaLabel: "", ctaHref: "/shop",
     showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "",
     showFinePrint: false, textAlign: "left", backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5",
     textColor: "#111111", marginTopPx: 10, marginBottomPx: 12, items: []
@@ -432,6 +432,11 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       ...output.giftFeature, enabled: false, showBody: false, body: "",
       finePrint: "", showFinePrint: false
     };
+  }
+  const perksCopy = [output.perksIntro.title, output.perksIntro.body].join(" ");
+  if (/future offers|thoughtful extras/i.test(perksCopy)
+    && !output.voucherBanner.enabled && !output.giftFeature.enabled) {
+    output.perksIntro = { ...output.perksIntro, enabled: false, showBody: false, body: "" };
   }
   if (!output.reviews.cards.some((card) => card.enabled && card.title.trim() && card.body.trim())) {
     output.reviews = { ...output.reviews, enabled: false, showBody: false, body: "" };
