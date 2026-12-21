@@ -21,8 +21,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install application dependencies from lockfile
-        run: npm ci --no-audit --no-fund
+      - name: Install application dependencies
+        run: npm install --no-audit --no-fund
       - name: Install browser QA tools without changing the application manifest
         run: npm install --no-save --package-lock=false playwright @axe-core/playwright
       - name: Install Chromium
