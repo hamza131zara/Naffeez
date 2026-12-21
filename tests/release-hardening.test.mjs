@@ -54,7 +54,7 @@ test("Supabase Storage backup and restore helpers preserve bucket metadata and g
 
 test("database backup workflow encrypts the archive before upload and never uploads plaintext", () => {
   const workflow = read(".github/workflows/backup-staging-database.yml");
-  assert.match(workflow, /supabase db dump --db-url/);
+  assert.match(workflow, /supabase db dump --remote=/);
   assert.match(workflow, /--role-only/);
   assert.match(workflow, /--data-only --use-copy/);
   assert.match(workflow, /aes-256-cbc/);
