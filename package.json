@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "next dev",
+    "preinstall": "node scripts/prepare-lockfile.mjs --prepare-only",
     "prebuild": "node scripts/prepare-lockfile.mjs",
     "build": "next build",
     "start": "next start",

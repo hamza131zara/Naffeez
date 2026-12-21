@@ -2,7 +2,7 @@ name: Naffeez release hardening audit
 
 on:
   push:
-    branches: [phase-4-2m-release-hardening, phase-4-2m-lockfile-reproducibility]
+    branches: [phase-4-2m-release-hardening, phase-4-2m-lockfile-reproducibility, phase-4-2m-lockfile-preinstall]
   workflow_dispatch:
 
 permissions:
