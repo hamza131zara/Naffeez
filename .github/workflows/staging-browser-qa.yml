@@ -10,6 +10,12 @@ on:
 permissions:
   contents: read
 
+# Staging is a shared database and deployment; overlapping browser sweeps can
+# amplify load and invalidate one another's performance measurements.
+concurrency:
+  group: naffeez-staging-browser-qa
+  cancel-in-progress: true
+
 jobs:
   browser-qa:
     runs-on: ubuntu-latest
