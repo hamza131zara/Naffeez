@@ -42,6 +42,31 @@ jobs:
           test -s backup/schema.sql
           test -s backup/data.sql
 
+      - name: Export Auth user identities and custom Storage access policies
+        env:
+          DATABASE_URL: ${{ secrets.NAFFEEZ_STAGING_DB_URL }}
+        run: |
+          docker run --rm -e DATABASE_URL -v "$PWD/backup:/backup" postgres:17-alpine sh -ec '
+            pg_dump --data-only --no-owner --no-privileges --table=auth.users "$DATABASE_URL" > /backup/auth-users.sql
+            pg_dump --data-only --no-owner --no-privileges --table=auth.identities "$DATABASE_URL" > /backup/auth-identities.sql
+            psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
+              select format(
+                %L,
+                policyname, schemaname, tablename,
+                policyname, schemaname, tablename,
+                permissive, cmd, array_to_string(roles, %L),
+                case when qual is null then %L else %L || qual || %L end,
+                case when with_check is null then %L else %L || with_check || %L end
+              )
+              from pg_policies
+              where schemaname = %L and tablename in (%L, %L)
+              order by tablename, policyname
+            " > /backup/storage-policies.sql
+          '
+          test -s backup/auth-users.sql
+          test -s backup/auth-identities.sql
+          test -f backup/storage-policies.sql
+
       - name: Back up actual Storage buckets and objects
         env:
           SUPABASE_URL: ${{ secrets.NAFFEEZ_STAGING_SUPABASE_URL }}
@@ -53,7 +78,7 @@ jobs:
       - name: Assemble application database and Storage objects
         run: |
           test -s backup/storage-manifest.json
-          tar -cf backup/naffeez-staging-logical.tar -C backup roles.sql schema.sql data.sql storage storage-manifest.json
+          tar -cf backup/naffeez-staging-logical.tar -C backup roles.sql schema.sql auth-users.sql auth-identities.sql storage-policies.sql data.sql storage storage-manifest.json
 
       - name: Encrypt and verify the logical archive
         env:
@@ -63,10 +88,13 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000             -pass env:BACKUP_PASSPHRASE             -in backup/naffeez-staging-logical.tar.enc             -out backup/restore-check.tar
           tar -tf backup/restore-check.tar | grep -qx "roles.sql"
           tar -tf backup/restore-check.tar | grep -qx "schema.sql"
+          tar -tf backup/restore-check.tar | grep -qx "auth-users.sql"
+          tar -tf backup/restore-check.tar | grep -qx "auth-identities.sql"
+          tar -tf backup/restore-check.tar | grep -qx "storage-policies.sql"
           tar -tf backup/restore-check.tar | grep -qx "data.sql"
           tar -tf backup/restore-check.tar | grep -qx "storage-manifest.json"
           sha256sum backup/naffeez-staging-logical.tar.enc > backup/SHA256SUMS
-          rm -f backup/roles.sql backup/schema.sql backup/data.sql backup/naffeez-staging-logical.tar backup/restore-check.tar
+          rm -f backup/roles.sql backup/schema.sql backup/auth-users.sql backup/auth-identities.sql backup/storage-policies.sql backup/data.sql backup/naffeez-staging-logical.tar backup/restore-check.tar
 
       - name: Upload encrypted logical archive only
         uses: actions/upload-artifact@v4
