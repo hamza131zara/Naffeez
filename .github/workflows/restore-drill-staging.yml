@@ -1,4 +1,4 @@
-name: Naffeez Staging disposable restore drill
+name: Naffeez Staging disposable logical restore drill
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ on:
         required: true
         type: string
       confirm_target:
-        description: Type RESTORE-TO-DISPOSABLE-STAGING to confirm the target is an empty disposable Supabase project
+        description: Type RESTORE-TO-DISPOSABLE-STAGING to confirm the target is a blank disposable Supabase project
         required: true
         type: string
 
@@ -19,8 +19,14 @@ permissions:
 jobs:
   restore-drill:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
       - name: Require explicit disposable-target confirmation and secrets
         env:
           CONFIRM_TARGET: ${{ inputs.confirm_target }}
@@ -44,24 +50,24 @@ jobs:
           print("Restore target host is separate from the live source project.")
           PY
 
-      - name: Download the selected encrypted backup artifact
+      - name: Download the selected encrypted Staging backup
         uses: actions/download-artifact@v4
         with:
-          name: naffeez-staging-encrypted-db-backup
+          name: naffeez-staging-encrypted-logical-backup
           run-id: ${{ inputs.backup_run_id }}
           github-token: ${{ github.token }}
           repository: ${{ github.repository }}
           path: backup
 
-      - name: Verify, decrypt and restore to disposable Supabase project
+      - name: Verify, decrypt and restore to the disposable Supabase project
         env:
           RESTORE_DATABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_DB_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE }}
         run: |
           cd backup
           sha256sum --check SHA256SUMS
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000             -pass env:BACKUP_PASSPHRASE             -in naffeez-staging.dump.enc             -out naffeez-staging.dump
-          docker run --rm -v "$PWD:/backup" postgres:17-alpine             sh -ec 'pg_restore --list /backup/naffeez-staging.dump > /backup/archive-contents.txt'
-          test -s archive-contents.txt
-          docker run --rm -e RESTORE_DATABASE_URL             -v "$PWD:/backup" postgres:17-alpine             sh -ec 'pg_restore --clean --if-exists --no-owner --no-privileges --exit-on-error --dbname="$RESTORE_DATABASE_URL" /backup/naffeez-staging.dump'
-          echo "Restore completed to the separately configured disposable database."
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000             -pass env:BACKUP_PASSPHRASE             -in naffeez-staging-logical.tar.enc             -out naffeez-staging-logical.tar
+          tar -xf naffeez-staging-logical.tar
+          psql "$RESTORE_DATABASE_URL" --single-transaction             --variable ON_ERROR_STOP=1             --file roles.sql             --file schema.sql             --command 'SET session_replication_role = replica'             --file data.sql
+          psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 -c "select count(*) as products from public.products; select count(*) as variants from public.product_variants; select count(*) as orders from public.orders;"
+          echo "Application-schema logical restore completed on the separately configured disposable target."
