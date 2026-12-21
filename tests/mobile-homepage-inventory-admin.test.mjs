@@ -50,7 +50,9 @@ test("stock setup and later restocking have separate instructions", () => {
 });
 
 test("mobile product cards hide desktop overlay actions and shop category chips wrap", () => {
-  assert.match(css, /\.product-card__wishlist, \.product-card__hover-actions, \.product-card__select \{ display:none !important; \}/);
+  assert.match(css, /\\.product-card__wishlist, \\.product-card__select \\{ display:none !important; \\}/);
+  assert.match(css, /aria-label\\^="Quick view"\\] \\{[\\s\\S]*display:inline-flex !important/);
+  assert.match(css, /icon-action:not\\(\\[aria-label\\^="Quick view"\\]\\) \\{ display:none !important; \\}/);
   assert.match(css, /\.product-page \{[\s\S]*grid-template-columns:minmax\(0,1fr\)/);
   assert.match(css, /\.category-chips \{[\s\S]*flex-wrap:wrap/);
 });
