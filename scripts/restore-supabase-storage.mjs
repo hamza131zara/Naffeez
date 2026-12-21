@@ -1,4 +1,4 @@
-import { mkdir, readFile, stat } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { resolve, sep } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 
@@ -27,7 +27,7 @@ if (listError) throw new Error("Could not inspect restore target Storage buckets
 const existingNames = new Set((existingBuckets || []).map((bucket) => bucket.name));
 
 for (const bucket of manifest.buckets) {
-  if (!bucket.name || bucket.name.includes("/") || bucket.name.includes("\\\\")) throw new Error("Invalid bucket name in backup manifest.");
+  if (!bucket.name || bucket.name.includes("/") || bucket.name.includes("\\")) throw new Error("Invalid bucket name in backup manifest.");
   const options = {
     public: bucket.public === true,
     fileSizeLimit: bucket.fileSizeLimit ?? undefined,
@@ -44,7 +44,7 @@ for (const bucket of manifest.buckets) {
 }
 
 function safeObjectPath(bucket, objectPath) {
-  if (!bucket || !objectPath || objectPath.startsWith("/") || objectPath.includes("\\\\")) {
+  if (!bucket || !objectPath || objectPath.startsWith("/") || objectPath.includes("\\")) {
     throw new Error("Invalid object path in backup manifest.");
   }
   const segments = [bucket, ...objectPath.split("/")];
