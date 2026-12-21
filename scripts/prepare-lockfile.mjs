@@ -42,7 +42,7 @@ for (const section of ["dependencies", "devDependencies"]) {
 writeFileSync(join(root, "package-lock.json"), lockBuffer);
 console.log(`Restored verified npm lockfile (SHA-256 ${lockHash}; ${Object.keys(lock.packages).length} package entries).`);
 
-if (process.env.NAFFEEZ_SKIP_LOCK_INSTALL !== "1") {
+if (process.env.NAFFEEZ_SKIP_LOCK_INSTALL !== "1" && process.argv[2] !== "--prepare-only") {
   const npm = process.platform === "win32" ? "npm.cmd" : "npm";
   const result = spawnSync(npm, ["ci", "--no-audit", "--no-fund"], {
     cwd: root,
