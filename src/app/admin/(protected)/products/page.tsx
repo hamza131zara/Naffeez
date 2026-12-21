@@ -18,7 +18,7 @@ export default async function AdminProductsPage({ searchParams }: {
   const admin = createSupabaseAdminClient();
   const [{ data: products }, { data: categories }, { data: sizeGuideContent }] = await Promise.all([
     admin.from("products")
-      .select("id,title,slug,status,base_price_minor,compare_at_price_minor,published_at,created_at,categories(name,parent_id),product_variants(id,is_active,inventory_levels(quantity_on_hand,quantity_reserved))")
+      .select("id,title,slug,status,base_price_minor,compare_at_price_minor,published_at,created_at,categories(name,parent_id),product_variants(id,is_active,size_label,inventory_levels(quantity_on_hand,quantity_reserved))")
       .eq("deployment_environment", environment)
       .not("slug", "like", "sample-%")
       .order("updated_at", { ascending: false })
@@ -110,6 +110,7 @@ export default async function AdminProductsPage({ searchParams }: {
             const parent = category?.parent_id ? categoryRecords.find((item) => item.id === category.parent_id) : null;
             const productVariants = product.product_variants || [];
             const activeVariants = productVariants.filter((variant) => variant.is_active).length;
+            const combinedSizeVariants = productVariants.filter((variant) => /[,;\r\n]/.test(variant.size_label || ""));
             const availableUnits = productVariants.reduce((total, variant) => {
               const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
               return total + Math.max(0, (stock?.quantity_on_hand ?? 0) - (stock?.quantity_reserved ?? 0));
@@ -117,7 +118,7 @@ export default async function AdminProductsPage({ searchParams }: {
             return <tr key={product.id}>
               <td><strong>{product.title}</strong><small>/{product.slug}</small></td>
               <td>{category ? [parent?.name, category.name].filter(Boolean).join(" / ") : "Uncategorised"}</td>
-              <td>{activeVariants}</td>
+              <td><strong>{activeVariants}</strong><small>{combinedSizeVariants.length ? `${combinedSizeVariants.length} combined-size record(s) · split before publishing` : activeVariants ? "Individual sizes" : "No sizes added"}</small></td>
               <td><strong>{availableUnits}</strong><small>{availableUnits > 0 ? "In stock" : "Out of stock"}</small></td>
               <td>{formatPKR(product.base_price_minor)}{product.compare_at_price_minor && product.compare_at_price_minor > product.base_price_minor ? <small><s>{formatPKR(product.compare_at_price_minor)}</s></small> : null}</td>
               <td><span className={"admin-status-pill " + (product.status === "published" ? "is-published" : "")}>{product.status}</span></td>

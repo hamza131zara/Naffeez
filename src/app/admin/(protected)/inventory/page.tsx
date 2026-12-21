@@ -72,6 +72,7 @@ export default async function AdminInventoryPage({ searchParams }: {
         <li>Enter a reason such as “New stock received” or “Stock count correction”, then save the adjustment.</li>
       </ol>
       <p className="admin-field-help">A product with no size/colour rows must first be opened in Products → Edit → Sizes &amp; stock. Add a colour, tick the sizes you actually sell, enter each size&apos;s opening quantity and save that colour. Repeat for every colour.</p>
+      <p className="admin-field-help"><strong>Important:</strong> if one row shows a combined label such as “S, M, L, XL”, open that product and use “Reassign existing combined-size stock”. Split it into one row per size. The new size quantities must add up exactly to the existing available quantity; do not guess the distribution.</p>
       <div className="admin-heading-actions">
         <Link className="button button--secondary" href="/admin/products">Open Products</Link>
         <Link className="text-action" href="/admin/inventory/volumes">Receive a purchase volume ↗</Link>
@@ -105,7 +106,8 @@ export default async function AdminInventoryPage({ searchParams }: {
         {visibleRows.map(({ variant, product, stock, onHand, reserved, threshold, available }) => <article className="admin-inventory-card" key={variant.id}>
           <div className="admin-inventory-heading">
             <div><Link href={"/admin/products/" + product.id}><strong>{product.title}</strong></Link>
-              <small>{variant.sku || "No SKU"} · {variant.size_label || "No size"} · {variant.color_name || "No colour"}</small><small>{product.season || "Season unspecified"} · {product.audience || "men"}</small></div>
+              <small>{variant.sku || "No SKU"} · {variant.size_label || "No size"} · {variant.color_name || "No colour"}</small><small>{product.season || "Season unspecified"} · {product.audience || "men"}</small>
+              {/[,;\r\n]/.test(variant.size_label || "") && <p className="auth-message auth-message--error admin-inventory-size-warning" role="status">Combined-size record. Split into individual sizes in <Link href={"/admin/products/" + product.id}>Edit product</Link>. Enter quantities that total exactly {Math.max(0, available)} available units.</p>}</div>
             <span className={"admin-status-pill " + (available > threshold ? "is-published" : "")}>{available <= 0 ? "Out of stock" : available <= threshold ? "Low stock" : "In stock"}</span>
           </div>
           <div className="admin-stock-metrics">
