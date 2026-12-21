@@ -2,7 +2,8 @@
 
 **Date:** 21 December 2026  
 **Target branch:** `phase-4-2m-release-hardening` → Staging integration branch only  
-**Live Staging commit:** `eb007c4e0d3b3f4fd1cc33d8f3ee36b6351acf21`  
+**Live Staging commit before this hardening PR:** `eb007c4e0d3b3f4fd1cc33d8f3ee36b6351acf21`  
+**Current hardening branch head:** `f701f1dd8f5cda82b5ea13495feceffd2ef4a1a3`  
 **Production:** Not released
 
 ## Completed code and database work
@@ -22,6 +23,7 @@
 - Added four indexes supporting the new foreign keys: customer notification user/order IDs, outbox order ID and invoice order ID. Supabase recorded migration `20261221060021_index_invoice_notification_foreign_keys`.
 - The Supabase performance linter still reports 35 unindexed foreign keys across older tables and 30 unused indexes. These are INFO-level workload advisories, not launch-blocking security findings. The new four indexes currently show as unused because Staging has no orders or notification rows; do not delete them merely because a fresh empty environment has not exercised them.
 - The security linter's RLS-enabled/no-policy findings correspond to service-only tables. The direct grants audit found no `anon` or `authenticated` table grants for the reviewed service-only tables.
+- A live Staging log review found catalog-read 500s caused by PostgreSQL statement timeouts. The hot path was calling `release_expired_checkout_reservations` from each public product/collection query; this created repeated cleanup RPC traffic during browser sweeps. That call has been removed from storefront reads. Expiry cleanup now runs only through the authenticated internal maintenance endpoint and the 15-minute GitHub workflow after its owner-managed Staging secret is configured. Browser QA workflow runs are serialized because they share one Staging database.
 
 ### Accessibility and responsive automation
 - Added `scripts/staging-browser-qa.mjs` and `.github/workflows/staging-browser-qa.yml`.
