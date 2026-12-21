@@ -1,6 +1,8 @@
 name: Naffeez Staging accessibility and responsive QA
 
 on:
+  pull_request:
+    branches: [phase-4-2e-admin-inventory-media]
   push:
     branches: [phase-4-2m-release-hardening]
   workflow_dispatch:
