@@ -84,8 +84,19 @@ jobs:
           sha256sum --check SHA256SUMS
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000             -pass env:BACKUP_PASSPHRASE             -in naffeez-staging-logical.tar.enc             -out naffeez-staging-logical.tar
           tar -xf naffeez-staging-logical.tar
-          psql "$RESTORE_DATABASE_URL" --single-transaction             --variable ON_ERROR_STOP=1             --file roles.sql             --file schema.sql             --command 'SET session_replication_role = replica'             --file data.sql
-          psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 -c "select count(*) as products from public.products; select count(*) as variants from public.product_variants; select count(*) as orders from public.orders;"
+          docker run --rm -e RESTORE_DATABASE_URL -v "$PWD:/backup" postgres:17-alpine sh -ec '
+            psql "$RESTORE_DATABASE_URL" --single-transaction --variable ON_ERROR_STOP=1 \
+              --file /backup/roles.sql \
+              --file /backup/schema.sql \
+              --file /backup/storage-policies.sql \
+              --file /backup/auth-users.sql \
+              --file /backup/auth-identities.sql \
+              --command "SET session_replication_role = replica" \
+              --file /backup/data.sql
+          '
+          docker run --rm -e RESTORE_DATABASE_URL postgres:17-alpine sh -ec '
+            psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 -c "select count(*) as products from public.products; select count(*) as variants from public.product_variants; select count(*) as orders from public.orders;"
+          '
           cd ..
           node scripts/restore-supabase-storage.mjs backup/storage-manifest.json backup/storage
           echo "Application-schema and Supabase Storage logical restore completed on the separately configured disposable target."
