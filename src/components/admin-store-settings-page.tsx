@@ -29,6 +29,7 @@ export type StoreSettingsSearchParams = {
   error?: string;
   mediaReason?: string;
   campaign?: string;
+  "products-cleaned"?: string;
 };
 
 type StoreSettingsSection =
@@ -273,7 +274,7 @@ export async function AdminStoreSettingsPage({
   const experience = content.homepage_experience?.value_json;
   const navigationItems = normalizeStoreNavigation(content.store_navigation?.value_json);
   const [{ products: homepageProducts }, { data: allSizeGuideCategories }] = await Promise.all([
-    getPublishedProducts({ limit: 24 }),
+    getPublishedProducts({ limit: 100 }),
     admin.from("categories").select("id,name,slug,parent_id,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true })
   ]);
   const sizeGuideCategories = (allSizeGuideCategories || []).filter((item) => item.parent_id);
@@ -301,6 +302,7 @@ export async function AdminStoreSettingsPage({
     </header>
 
     {params.updated && <p className="auth-message auth-message--success" role="status">Settings saved successfully ({params.updated}).</p>}
+    {params["products-cleaned"] && <p className="auth-message auth-message--success" role="status">Your homepage changes were saved. One or more old product selections were cleared because those products are no longer published with usable gallery images. Your valid product selections were kept.</p>}
     {params.error && <p className="auth-message auth-message--error" role="alert">
       {params.error === "campaign-none-enabled" ? "Enable at least one campaign before publishing the homepage carousel."
         : params.error === "campaign-media" ? "Campaign " + (params.campaign || "") + " is enabled but has no hero image or video. Add media or disable that campaign."
@@ -313,6 +315,7 @@ export async function AdminStoreSettingsPage({
         : params.error === "navigation" ? "Check that at least one navigation link is visible and that every label and internal page path is valid."
         : params.error === "custom-size-guide" ? "A reusable chart needs a unique slug, a title, and a complete measurement table with at least one size row."
         : params.error === "custom-size-guide-slug" ? "That chart slug is already used by a category. Choose another URL slug."
+        : params.error === "homepage-products-query" ? "The product catalogue could not be checked, so the homepage was not changed. Refresh the editor and try again."
         : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
     </p>}
 

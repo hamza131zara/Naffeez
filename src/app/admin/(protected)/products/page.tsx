@@ -18,8 +18,9 @@ export default async function AdminProductsPage({ searchParams }: {
   const admin = createSupabaseAdminClient();
   const [{ data: products }, { data: categories }, { data: sizeGuideContent }] = await Promise.all([
     admin.from("products")
-      .select("id,title,slug,status,base_price_minor,compare_at_price_minor,published_at,created_at,categories(name,parent_id),product_variants(id,is_active)")
+      .select("id,title,slug,status,base_price_minor,compare_at_price_minor,published_at,created_at,categories(name,parent_id),product_variants(id,is_active,inventory_levels(quantity_on_hand,quantity_reserved))")
       .eq("deployment_environment", environment)
+      .not("slug", "like", "sample-%")
       .order("updated_at", { ascending: false })
       .limit(100),
     admin.from("categories").select("id,name,slug,parent_id,description,sort_order,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true }),
@@ -103,15 +104,21 @@ export default async function AdminProductsPage({ searchParams }: {
         <p>Only published products appear in the customer-facing shop.</p></div></div>
       {(products || []).length ? <div className="admin-table-wrap">
         <table className="admin-table">
-          <thead><tr><th>Product</th><th>Category</th><th>Variants</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+          <thead><tr><th>Product</th><th>Category</th><th>Variants</th><th>Available stock</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>{(products || []).map((product) => {
             const category = Array.isArray(product.categories) ? product.categories[0] : product.categories;
             const parent = category?.parent_id ? categoryRecords.find((item) => item.id === category.parent_id) : null;
-            const activeVariants = (product.product_variants || []).filter((variant) => variant.is_active).length;
+            const productVariants = product.product_variants || [];
+            const activeVariants = productVariants.filter((variant) => variant.is_active).length;
+            const availableUnits = productVariants.reduce((total, variant) => {
+              const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
+              return total + Math.max(0, (stock?.quantity_on_hand ?? 0) - (stock?.quantity_reserved ?? 0));
+            }, 0);
             return <tr key={product.id}>
               <td><strong>{product.title}</strong><small>/{product.slug}</small></td>
               <td>{category ? [parent?.name, category.name].filter(Boolean).join(" / ") : "Uncategorised"}</td>
               <td>{activeVariants}</td>
+              <td><strong>{availableUnits}</strong><small>{availableUnits > 0 ? "In stock" : "Out of stock"}</small></td>
               <td>{formatPKR(product.base_price_minor)}{product.compare_at_price_minor && product.compare_at_price_minor > product.base_price_minor ? <small><s>{formatPKR(product.compare_at_price_minor)}</s></small> : null}</td>
               <td><span className={"admin-status-pill " + (product.status === "published" ? "is-published" : "")}>{product.status}</span></td>
               <td><div className="admin-table-actions">
@@ -126,7 +133,7 @@ export default async function AdminProductsPage({ searchParams }: {
             </tr>;
           })}</tbody>
         </table>
-      </div> : <div className="empty-state"><h2>No products have been added.</h2><p>Create your first draft above. No sample products or prices are inserted automatically.</p></div>}
+      </div> : <div className="empty-state"><h2>No products have been added.</h2><p>Create your first draft above. Demo/sample products are hidden from this catalogue. Add only products and quantities verified against your actual stock.</p></div>}
     </section>
 
     {canManage && <section className="admin-settings-panel" id="product-categories">

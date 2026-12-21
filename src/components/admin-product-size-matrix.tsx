@@ -99,7 +99,8 @@ export function AdminProductSizeMatrix({
         <div>
           <p className="eyebrow">COLOUR & SIZE INVENTORY</p>
           <h3>Build the product colour by colour</h3>
-          <p>Enter one colour at a time. Save it to add its sizes and opening quantities; the saved-colour summary stays here when the form refreshes for the next colour.</p>
+          <p><strong>First setup:</strong> Enter one colour at a time. Tick only the sizes you sell, enter the real opening quantity for each size, then save that colour. Repeat for the next colour. A checked size with quantity 0 will be shown as sold out.</p>
+          <p className="admin-field-help"><strong>Later restocking:</strong> use Inventory to change an existing size&apos;s total on-hand quantity. You do not need to create the same size again.</p>
         </div>
       </div>
 

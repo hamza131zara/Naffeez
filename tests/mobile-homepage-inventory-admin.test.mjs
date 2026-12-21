@@ -1,0 +1,67 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const actions = read("src/app/admin/(protected)/store-settings/actions.ts");
+const manager = read("src/components/admin-homepage-experience-manager.tsx");
+const settings = read("src/components/admin-store-settings-page.tsx");
+const homepage = read("src/lib/storefront/homepage-experience.ts");
+const products = read("src/app/admin/(protected)/products/page.tsx");
+const inventory = read("src/app/admin/(protected)/inventory/page.tsx");
+const matrix = read("src/components/admin-product-size-matrix.tsx");
+const css = read("src/app/globals.css");
+
+test("homepage saves preserve valid picks and clear stale references rather than rejecting all edits", () => {
+  assert.match(actions, /cleanedProductReferences/);
+  assert.match(actions, /productSlug: block\.productSlug && validProductSlugs\.has/);
+  assert.match(actions, /productSlugs: block\.productSlugs\.map/);
+  assert.match(actions, /homepage-products-query/);
+  assert.match(actions, /products-cleaned=1/);
+  assert.match(manager, /cleanUnavailableProductReferences/);
+  assert.match(manager, /sessionStorage/);
+  assert.match(settings, /products-cleaned/);
+  assert.match(settings, /getPublishedProducts\(\{ limit: 100 \}\)/);
+});
+
+test("old voucher, gift, review and empty gallery placeholders are not presented as actual homepage content", () => {
+  assert.match(homepage, /NAFFEEZ10/);
+  assert.match(homepage, /future gift could be/);
+  assert.match(homepage, /output\.reviews\.cards\.some/);
+  assert.match(homepage, /output\.customerGallery\.cards\.some/);
+  assert.match(homepage, /story film and narration will appear here/);
+});
+
+test("sample product rows are excluded from admin catalogue and inventory views", () => {
+  assert.match(products, /\.not\("slug", "like", "sample-%"\)/);
+  assert.match(inventory, /startsWith\("sample-"\)/);
+  assert.match(products, /inventory_levels\(quantity_on_hand,quantity_reserved\)/);
+  assert.match(products, /Available stock/);
+});
+
+test("stock setup and later restocking have separate instructions", () => {
+  assert.match(inventory, /How to add or correct stock/);
+  assert.match(inventory, /total quantity physically on hand/);
+  assert.match(inventory, /New stock received/);
+  assert.match(matrix, /Enter one colour at a time/);
+  assert.match(matrix, /Later restocking:/);
+});
+
+test("mobile product cards hide desktop overlay actions and shop category chips wrap", () => {
+  assert.match(css, /\.product-card__wishlist, \.product-card__hover-actions, \.product-card__select \{ display:none !important; \}/);
+  assert.match(css, /\.product-page \{[\s\S]*grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css, /\.category-chips \{[\s\S]*flex-wrap:wrap/);
+});
+
+test("mobile quick view fits the viewport and scrolls when content is longer", () => {
+  assert.match(css, /\.quick-view \{[\s\S]*max-height:calc\(100dvh - env\(safe-area-inset-top\) - env\(safe-area-inset-bottom\) - 16px\)/);
+  assert.match(css, /\.quick-view \{[\s\S]*overflow-y:auto/);
+  assert.match(css, /\.quick-view__image \{[^}]*height:min\(30dvh,250px\)/);
+});
+
+test("admin controls and panels have mobile-safe widths and scrolling for wide tables", () => {
+  assert.match(css, /\.admin-form-grid \{ grid-template-columns:minmax\(0,1fr\) !important; \}/);
+  assert.match(css, /\.admin-field input,[\s\S]*max-width:100%/);
+  assert.match(css, /\.admin-table-wrap \{ width:100%; max-width:100%; overflow-x:auto/);
+  assert.match(css, /\.homepage-editor-card__body \{ padding:14px; \}/);
+});
