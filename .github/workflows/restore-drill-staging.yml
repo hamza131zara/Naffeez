@@ -84,9 +84,19 @@ jobs:
           sha256sum --check SHA256SUMS
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000             -pass env:BACKUP_PASSPHRASE             -in naffeez-staging-logical.tar.enc             -out naffeez-staging-logical.tar
           tar -xf naffeez-staging-logical.tar
+          cat > restore-default-privileges.sql <<'SQL'
+          CREATE SCHEMA IF NOT EXISTS private;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE ALL ON TABLES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+          SQL
           docker run --rm -e RESTORE_DATABASE_URL -v "$PWD:/backup" postgres:17-alpine sh -ec '
             psql "$RESTORE_DATABASE_URL" --single-transaction --variable ON_ERROR_STOP=1 \
               --file /backup/roles.sql \
+              --file /backup/restore-default-privileges.sql \
               --file /backup/schema.sql \
               --file /backup/storage-policies.sql \
               --file /backup/auth-users.sql \
