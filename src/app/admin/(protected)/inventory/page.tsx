@@ -27,7 +27,7 @@ export default async function AdminInventoryPage({ searchParams }: {
     const threshold = stock?.low_stock_threshold ?? 0;
     const available = onHand - reserved;
     return { variant, product, stock, onHand, reserved, threshold, available };
-  }).filter((row) => row.product);
+  }).filter((row) => row.product && !String(row.product.slug || "").toLowerCase().startsWith("sample-"));
   const lowStock = rows.filter((row) => row.available <= row.threshold && row.variant.is_active);
   const noStock = rows.filter((row) => row.available <= 0 && row.variant.is_active);
   const searchTerm = (params.q || "").trim().toLowerCase();
@@ -63,6 +63,21 @@ export default async function AdminInventoryPage({ searchParams }: {
     {params.updated && <p className="auth-message auth-message--success" role="status">Inventory updated and movement recorded.</p>}
     {error && <p className="auth-message auth-message--error" role="alert">Inventory could not be loaded. Check the database connection and try again.</p>}
 
+    <section className="admin-settings-panel admin-inventory-guide">
+      <div className="admin-panel-heading"><div><p className="eyebrow">RESTOCKING GUIDE</p><h2>How to add or correct stock</h2>
+        <p>Use the physical count from the warehouse. The shop will update automatically after you save.</p></div></div>
+      <ol>
+        <li>Find the exact product, colour and size below. Each size has its own stock record.</li>
+        <li>Enter the <strong>total quantity physically on hand</strong>. This is the new total, not the number of pieces being added.</li>
+        <li>Enter a reason such as “New stock received” or “Stock count correction”, then save the adjustment.</li>
+      </ol>
+      <p className="admin-field-help">A product with no size/colour rows must first be opened in Products → Edit → Sizes &amp; stock. Add a colour, tick the sizes you actually sell, enter each size&apos;s opening quantity and save that colour. Repeat for every colour.</p>
+      <div className="admin-heading-actions">
+        <Link className="button button--secondary" href="/admin/products">Open Products</Link>
+        <Link className="text-action" href="/admin/inventory/volumes">Receive a purchase volume ↗</Link>
+      </div>
+    </section>
+
     <div className="admin-metric-grid">
       <div><span>Active variants</span><strong>{rows.filter((row) => row.variant.is_active).length}</strong></div>
       <div><span>Low stock</span><strong>{lowStock.length}</strong></div>
@@ -85,7 +100,7 @@ export default async function AdminInventoryPage({ searchParams }: {
 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">STOCK LEVELS</p><h2>{visibleRows.length} variant records</h2>
-        <p>Set the new total on-hand quantity, not a delta. The system calculates the movement.</p></div></div>
+        <p>Set the new total on-hand quantity using the same physical count described above. Reserved units cannot be overwritten.</p></div></div>
       {visibleRows.length ? <div className="admin-inventory-list">
         {visibleRows.map(({ variant, product, stock, onHand, reserved, threshold, available }) => <article className="admin-inventory-card" key={variant.id}>
           <div className="admin-inventory-heading">

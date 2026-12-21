@@ -31,6 +31,22 @@ const MEDIA_BLOCKS = new Set<HomepageBlockId>(["categories", "selectedPieces", "
 const URL_BLOCKS = new Set<HomepageBlockId>(["community", "giftFeature", "productStudio", "editorialLeft", "editorialRight"]);
 
 type ProductOption = { slug: string; title: string };
+
+function cleanUnavailableProductReferences(blocks: HomepageBlockRecord, products: ProductOption[]): HomepageBlockRecord {
+  const available = new Set(products.map((product) => product.slug));
+  return Object.fromEntries(HOMEPAGE_BLOCK_IDS.map((id) => {
+    const block = blocks[id];
+    const supportsOrderedProducts = id === "selectedPieces" || id === "spotlights";
+    return [id, {
+      ...block,
+      productSlug: block.productSlug && available.has(block.productSlug) ? block.productSlug : "",
+      productSlugs: supportsOrderedProducts
+        ? block.productSlugs.map((slug) => slug && available.has(slug) ? slug : "")
+        : []
+    }];
+  })) as HomepageBlockRecord;
+}
+
 type Props = {
   initialExperience: unknown;
   initialSections: unknown;
@@ -46,7 +62,7 @@ export function AdminHomepageExperienceManager({
   draftKey,
   clearDraft = false
 }: Props) {
-  const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => normalizeHomepageBlocks(initialExperience, initialSections));
+  const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => cleanUnavailableProductReferences(normalizeHomepageBlocks(initialExperience, initialSections), products));
   const [draftReady, setDraftReady] = useState(false);
 
   useEffect(() => {
@@ -67,7 +83,7 @@ export function AdminHomepageExperienceManager({
               const block = (saved as Record<string, unknown>)[id];
               return block && typeof block === "object" && !Array.isArray(block);
             })) {
-            setBlocks(normalizeHomepageBlocks({ blocks: saved }, initialSections));
+            setBlocks(cleanUnavailableProductReferences(normalizeHomepageBlocks({ blocks: saved }, initialSections), products));
           }
         }
       } catch {
@@ -77,7 +93,7 @@ export function AdminHomepageExperienceManager({
     }, 0);
 
     return () => window.clearTimeout(restoreTimer);
-  }, [clearDraft, draftKey, initialSections]);
+  }, [clearDraft, draftKey, initialSections, products]);
 
   useEffect(() => {
     if (!draftReady || typeof window === "undefined") return;
@@ -172,7 +188,7 @@ export function AdminHomepageExperienceManager({
     <>
       <input type="hidden" name="homepage_blocks_json" value={JSON.stringify(blocks)} />
       <div className="homepage-editor-intro">
-        <p>Every block below has its own visibility switch, editable copy, text alignment, background controls, responsive typography and spacing. Assign published products to each homepage location in the order customers should see them. Light and Dark text/button palettes are checked for readable contrast.</p>
+        <p>Every block below has its own visibility switch, editable copy, text alignment, background controls, responsive typography and spacing. Assign published products to each homepage location in display order. Old selections that are no longer published with a valid gallery are cleared automatically. Light and Dark text/button palettes are checked for readable contrast.</p>
       </div>
       <div className="homepage-editor-grid">
         {HOMEPAGE_BLOCK_IDS.map((id) => {

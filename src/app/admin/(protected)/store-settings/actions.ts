@@ -401,6 +401,8 @@ export async function saveHomepageExperience(formData: FormData) {
   const requestedProductSlugs = Array.from(new Set(
     Object.values(parsed.data).flatMap((block) => [...block.productSlugs, block.productSlug].filter(Boolean))
   ));
+  let validProductSlugs = new Set<string>();
+  let cleanedProductReferences = false;
   if (requestedProductSlugs.length) {
     const { data: availableProducts, error: productError } = await admin
       .from("products")
@@ -409,7 +411,8 @@ export async function saveHomepageExperience(formData: FormData) {
       .eq("status", "published")
       .not("slug", "like", "sample-%")
       .in("slug", requestedProductSlugs);
-    const validProductSlugs = new Set((availableProducts || [])
+    if (productError) redirect("/admin/store-settings/homepage-sections?error=homepage-products-query");
+    validProductSlugs = new Set((availableProducts || [])
       .filter((product) => Array.isArray(product.product_media) && product.product_media.some((media) => {
         const path = typeof media.storage_path === "string" ? media.storage_path : "";
         if (!path) return false;
@@ -422,17 +425,24 @@ export async function saveHomepageExperience(formData: FormData) {
         }
       }))
       .map((product) => product.slug));
-    if (productError || requestedProductSlugs.some((slug) => !validProductSlugs.has(slug))) {
-      redirect("/admin/store-settings/homepage-sections?error=homepage-products");
-    }
+    cleanedProductReferences = requestedProductSlugs.some((slug) => !validProductSlugs.has(slug));
   }
+  // Keep valid placements and clear only stale, unpublished or media-less product references.
+  const cleanedBlocks = Object.fromEntries(Object.entries(parsed.data).map(([id, block]) => [
+    id,
+    {
+      ...block,
+      productSlug: block.productSlug && validProductSlugs.has(block.productSlug) ? block.productSlug : "",
+      productSlugs: block.productSlugs.map((slug) => slug && validProductSlugs.has(slug) ? slug : "")
+    }
+  ])) as typeof parsed.data;
 
   const homepageMediaEntries: StorefrontMediaBatchEntry[] = [];
   const readMediaFile = (name: string) => {
     const value = formData.get(name);
     return value instanceof File && value.size > 0 ? value : undefined;
   };
-  for (const [id, block] of Object.entries(parsed.data)) {
+  for (const [id, block] of Object.entries(cleanedBlocks)) {
     const mediaFile = readMediaFile("homepage_" + id + "_media_file");
     if (block.mediaUrl || mediaFile) homepageMediaEntries.push({
       key: id + ":media",
@@ -473,7 +483,7 @@ export async function saveHomepageExperience(formData: FormData) {
   let importedBlocks: typeof parsed.data;
   try {
     homepageMediaBatch = await importStorefrontMediaBatch(admin, homepageMediaEntries, environment);
-    importedBlocks = Object.fromEntries(Object.entries(parsed.data).map(([id, block]) => [
+    importedBlocks = Object.fromEntries(Object.entries(cleanedBlocks).map(([id, block]) => [
       id,
       {
         ...block,
@@ -495,14 +505,14 @@ export async function saveHomepageExperience(formData: FormData) {
     id,
     { ...block, productSlugs: block.productSlugs.filter(Boolean) }
   ]));
-  const value = { blocks: normalizedBlocks, featured_product_slugs: validSlugs.data };
+  const value = { blocks: normalizedBlocks, featured_product_slugs: cleanedBlocks.spotlights.productSlugs.filter(Boolean) };
   try {
     await savePublicContent(user.id, "homepage_experience", value, checkbox(formData, "published"));
   } catch {
     await homepageMediaBatch?.cleanup().catch(() => undefined);
     redirect("/admin/store-settings/homepage-sections?error=save");
   }
-  redirect("/admin/store-settings/homepage-sections?updated=homepage-experience");
+  redirect("/admin/store-settings/homepage-sections?updated=homepage-experience" + (cleanedProductReferences ? "&products-cleaned=1" : ""));
 }
 
 export async function saveCategorySizeGuides(formData: FormData) {
