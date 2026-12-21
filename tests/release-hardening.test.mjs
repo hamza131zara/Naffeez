@@ -28,6 +28,28 @@ test("Staging browser QA covers small, tablet and desktop widths with axe", () =
   assert.match(workflow, /phase-4-2e-admin-inventory-media/);
 });
 
+test("Supabase Storage backup and restore helpers preserve bucket metadata and guard object paths", () => {
+  const backup = read("scripts/backup-supabase-storage.mjs");
+  const restore = read("scripts/restore-supabase-storage.mjs");
+  const backupWorkflow = read(".github/workflows/backup-staging-database.yml");
+  const restoreWorkflow = read(".github/workflows/restore-drill-staging.yml");
+  assert.match(backup, /storage\.listBuckets/);
+  assert.match(backup, /\.list\(prefix/);
+  assert.match(backup, /\.download\(objectPath/);
+  assert.match(backup, /maximumTotalBytes/);
+  assert.match(backup, /maximumObjects/);
+  assert.match(backup, /Path traversal/);
+  assert.match(restore, /storage\.createBucket/);
+  assert.match(restore, /storage\.updateBucket/);
+  assert.match(restore, /upsert: true/);
+  assert.match(restore, /tglnolhzjapcbkzdwybe/);
+  assert.match(restore, /Path traversal/);
+  assert.match(backupWorkflow, /NAFFEEZ_STAGING_SUPABASE_SERVICE_KEY/);
+  assert.match(backupWorkflow, /backup\/storage-manifest\.json/);
+  assert.match(restoreWorkflow, /NAFFEEZ_RESTORE_SUPABASE_SERVICE_KEY/);
+  assert.match(restoreWorkflow, /restore-supabase-storage\.mjs/);
+});
+
 test("database backup workflow encrypts the archive before upload and never uploads plaintext", () => {
   const workflow = read(".github/workflows/backup-staging-database.yml");
   assert.match(workflow, /supabase db dump --db-url/);
