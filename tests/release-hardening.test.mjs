@@ -38,7 +38,7 @@ test("Supabase Storage backup and restore helpers preserve bucket metadata and g
   assert.match(backup, /\.download\(objectPath/);
   assert.match(backup, /maximumTotalBytes/);
   assert.match(backup, /maximumObjects/);
-  assert.match(backup, /Path traversal/);
+  assert.match(backup, /path traversal/i);
   assert.match(restore, /storage\.createBucket/);
   assert.match(restore, /storage\.updateBucket/);
   assert.match(restore, /upsert: true/);
