@@ -122,7 +122,7 @@ test("reservation expiry cleanup is isolated to the guarded maintenance endpoint
   assert.doesNotMatch(catalog, /release_expired_checkout_reservations|releaseExpiredCheckoutHolds/);
   assert.match(maintenance, /if \(!authorised\(request\)\)/);
   assert.match(maintenance, /rpc\("release_expired_checkout_reservations"/);
-  assert.match(workflow, /cron: " *\\*\\/15 \\* \\* \\* \\*"/);
+  assert.ok(workflow.includes("cron: \"*/15 * * * *\""));
   assert.match(workflow, /NAFFEEZ_STAGING_CRON_SECRET/);
   assert.match(workflow, /naffeez-staging\.onrender\.com\/api\/internal\/maintenance/);
 });
