@@ -24,8 +24,10 @@ test("Staging browser QA covers small, tablet and desktop widths with axe", () =
   assert.match(script, /wcag22aa/);
   assert.match(script, /horizontalOverflow/);
   assert.match(script, /pageErrors/);
-  assert.match(workflow, /pull_request/);
-  assert.match(workflow, /phase-4-2e-admin-inventory-media/);
+  assert.match(workflow, /workflow_dispatch/);
+  assert.match(workflow, /Run it after Render reports the new Staging deployment as live/);
+  assert.doesNotMatch(workflow, /pull_request:/);
+  assert.doesNotMatch(workflow, /push:/);
 });
 
 test("Supabase Storage backup and restore helpers preserve bucket metadata and guard object paths", () => {
