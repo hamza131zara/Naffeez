@@ -30,10 +30,10 @@
 - The connected browser session had no signed-in originating browser context; owner-only Admin pages and real customer flows have not been manually navigated.
 
 ### Backup and rollback preparation
-- Added a manual encrypted Staging logical-backup workflow and a separate disposable-restore drill workflow.
+- Added a manual encrypted Staging logical-backup workflow and a separate disposable-restore drill workflow. The archive contains application-schema roles/schema/data plus the Storage bucket manifest and downloaded objects; the Storage object sub-backup has object-count/size limits and path-traversal checks.
 - Added SQL instructions to disable/re-enable only the invoice/notification event trigger. The rollback preserves invoice/outbox tables and data.
 - **No backup or restore was run** because the required DB URL, encryption passphrase and disposable restore target are not configured. These workflows are preparation, not evidence of a successful restore.
-- The backup captures the application `public` and `private` schemas. It is not a complete Supabase project recovery image: Auth-managed data/configuration, Storage objects, API/JWT keys, Auth provider settings, DNS, Render settings and email credentials need separate treatment. GitHub artifact retention is 30 days, so a durable off-platform encrypted backup destination is still needed for a true disaster-recovery plan.
+- The database dump captures application `public` and `private` schemas; the separate Storage helper captures bucket configuration and file objects. It is still not a complete Supabase project recovery image: Auth-managed `auth.users`/identities and provider settings, JWT/API keys, custom Auth/Storage schema changes, extensions, DNS, Render settings and email credentials need separate treatment. GitHub artifact retention is 30 days, so a durable off-platform encrypted backup destination is still needed for a true disaster-recovery plan. Storage backup is capped at 10,000 objects, 100 MiB per object and 500 MiB total; exceeding those limits fails the job rather than silently omitting data.
 - Do not restore over the live Staging or Production database. The restore workflow requires a separate target host and an explicit disposable-target confirmation.
 - Render rollback is an application deployment rollback, not a database rollback. Use the SQL trigger rollback only for an invoice/notification event regression; do not drop the new tables or reverse a shared-schema migration without a reviewed data-preservation plan.
 
