@@ -37,16 +37,26 @@ jobs:
           SOURCE_DATABASE_URL: ${{ secrets.NAFFEEZ_STAGING_DB_URL }}
           RESTORE_DATABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_DB_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE }}
+          SOURCE_SUPABASE_URL: ${{ secrets.NAFFEEZ_STAGING_SUPABASE_URL }}
+          RESTORE_SUPABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_SUPABASE_URL }}
+          RESTORE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NAFFEEZ_RESTORE_SUPABASE_SERVICE_KEY }}
         run: |
           test "$CONFIRM_TARGET" = "RESTORE-TO-DISPOSABLE-STAGING" || { echo "Explicit disposable-target confirmation is required."; exit 1; }
           test -n "$SOURCE_DATABASE_URL" || { echo "Missing Staging source database URL."; exit 1; }
           test -n "$RESTORE_DATABASE_URL" || { echo "Missing disposable restore target URL."; exit 1; }
           test -n "$BACKUP_PASSPHRASE" || { echo "Missing backup decryption passphrase."; exit 1; }
+          test -n "$SOURCE_SUPABASE_URL" || { echo "Missing source Supabase API URL."; exit 1; }
+          test -n "$RESTORE_SUPABASE_URL" || { echo "Missing disposable restore Supabase API URL."; exit 1; }
+          test -n "$RESTORE_SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing disposable target service key."; exit 1; }
           python3 - <<'PY'
           import os
           from urllib.parse import urlparse
           source = urlparse(os.environ["SOURCE_DATABASE_URL"])
           target = urlparse(os.environ["RESTORE_DATABASE_URL"])
+          source_api = urlparse(os.environ["SOURCE_SUPABASE_URL"])
+          target_api = urlparse(os.environ["RESTORE_SUPABASE_URL"])
+          if not source_api.hostname or not target_api.hostname or source_api.hostname == target_api.hostname:
+              raise SystemExit("Storage restore target must be a different Supabase project host.")
           if not source.hostname or not target.hostname or source.hostname == target.hostname:
               raise SystemExit("Restore target must be a different database host; refusing to restore over the source.")
           if "tglnolhzjapcbkzdwybe" in (target.hostname or ""):
@@ -67,6 +77,8 @@ jobs:
         env:
           RESTORE_DATABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_DB_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE }}
+          SUPABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NAFFEEZ_RESTORE_SUPABASE_SERVICE_KEY }}
         run: |
           cd backup
           sha256sum --check SHA256SUMS
@@ -74,4 +86,6 @@ jobs:
           tar -xf naffeez-staging-logical.tar
           psql "$RESTORE_DATABASE_URL" --single-transaction             --variable ON_ERROR_STOP=1             --file roles.sql             --file schema.sql             --command 'SET session_replication_role = replica'             --file data.sql
           psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 -c "select count(*) as products from public.products; select count(*) as variants from public.product_variants; select count(*) as orders from public.orders;"
-          echo "Application-schema logical restore completed on the separately configured disposable target."
+          cd ..
+          node scripts/restore-supabase-storage.mjs backup/storage-manifest.json backup/storage
+          echo "Application-schema and Supabase Storage logical restore completed on the separately configured disposable target."
