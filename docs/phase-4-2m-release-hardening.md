@@ -5,6 +5,7 @@
 **Live Staging commit before this hardening PR:** `eb007c4e0d3b3f4fd1cc33d8f3ee36b6351acf21`  
 **Hardening branch head when this report was first written:** `f701f1dd8f5cda82b5ea13495feceffd2ef4a1a3`
 **Lockfile reproducibility follow-up branch:** `phase-4-2m-lockfile-reproducibility`  
+**Initial-install lockfile follow-up branch:** `phase-4-2m-lockfile-preinstall`  
 **Production:** Not released
 
 ## Completed code and database work
@@ -14,7 +15,7 @@
 - Fixed the only high-severity npm finding: `zod` upgraded from `4.1.12` to `4.6.7`.
 - The advisory was GHSA-mrhx-c7xc-m3w5 (memory exhaustion in constrained-collection validation, affected versions below 4.6.6).
 - GitHub Actions run `50738903931` reported 0 info, low, moderate, high or critical vulnerabilities in both the complete and production-only dependency graphs.
-- The exact audited lockfile (v3, 410 package entries, Zod 4.6.7) is now stored as 14 compressed-text repository payload parts. `scripts/prepare-lockfile.mjs` reconstructs it, verifies its SHA-256 checksum and direct dependency pins, and writes `package-lock.json`. The `prebuild` lifecycle runs this helper and `npm ci` before Next.js builds. GitHub CI and the dependency audit restore the same checked lockfile and install through `npm ci`; both set `NAFFEEZ_SKIP_LOCK_INSTALL=1` to avoid a redundant install during the build lifecycle. This avoids relying on repository Actions write permissions and makes Render and CI resolve the same locked dependency graph.
+- The exact audited lockfile (v3, 410 package entries, Zod 4.6.7) is stored as 14 compressed-text repository payload parts. `scripts/prepare-lockfile.mjs` reconstructs it, verifies its SHA-256 checksum and direct dependency pins, and writes `package-lock.json`. The `preinstall` lifecycle runs this helper in `--prepare-only` mode before `npm install` resolves packages, so Render's initial install reads the audited lockfile rather than a stale cached dependency graph. The `prebuild` lifecycle runs the helper normally and performs `npm ci` before Next.js builds. GitHub CI and the dependency audit restore the same checked lockfile and install through `npm ci`; both set `NAFFEEZ_SKIP_LOCK_INSTALL=1` to avoid a redundant install during the build lifecycle. This avoids relying on repository Actions write permissions and makes Render and CI resolve the same locked dependency graph.
 
 ### Supabase security and performance
 - The invoice/notification tables have RLS enabled and no `anon` or `authenticated` table grants; intended data access is through server-side `service_role`.
