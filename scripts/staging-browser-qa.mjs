@@ -23,11 +23,12 @@ const report = {
 };
 
 const browser = await chromium.launch({ headless: true });
-const page = await browser.newPage({
+const context = await browser.newContext({
   viewport: { width: 375, height: 812 },
   deviceScaleFactor: 1,
   reducedMotion: "reduce"
 });
+const page = await context.newPage();
 page.setDefaultTimeout(12000);
 page.on("pageerror", (error) => report.pageErrors.push({ url: page.url(), message: error.message }));
 page.on("response", (response) => {
@@ -135,10 +136,12 @@ const violations = report.accessibility.flatMap((entry) => entry.violations || [
 const serious = violations.filter((entry) => entry.impact === "critical" || entry.impact === "serious");
 const brokenRoutes = report.routes.filter((entry) => entry.status < 200 || entry.status >= 400 || entry.navigationError);
 const hasOverflow = report.horizontalOverflow.length > 0;
+const failedAccessibilityScans = report.accessibility.filter((entry) => Boolean(entry.scanError)).length;
 console.log(JSON.stringify({
   routesVisited: report.routes.length,
   brokenRoutes: brokenRoutes.length,
   accessibilityScans: report.accessibility.length,
+  failedAccessibilityScans,
   axeViolations: violations.length,
   seriousOrCriticalAxeViolations: serious.length,
   horizontalOverflowCases: report.horizontalOverflow.length,
@@ -147,7 +150,7 @@ console.log(JSON.stringify({
   reportPath: outputDir + "/report.json"
 }, null, 2));
 
-if (brokenRoutes.length || serious.length || hasOverflow || report.pageErrors.length || report.failedResponses.length) {
+if (brokenRoutes.length || failedAccessibilityScans || serious.length || hasOverflow || report.pageErrors.length || report.failedResponses.length) {
   console.error("Staging browser QA failed. Inspect the uploaded report and screenshots.");
   process.exitCode = 1;
 } else {
