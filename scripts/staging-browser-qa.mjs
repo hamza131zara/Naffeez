@@ -11,7 +11,6 @@ const routes = [
   "/about", "/contact", "/faqs", "/privacy", "/shipping-returns",
   "/size-guide", "/terms"
 ];
-const fullMatrix = [320, 375, 768, 1024, 1440];
 const report = {
   baseUrl,
   createdAt: new Date().toISOString(),
