@@ -17,6 +17,8 @@ jobs:
   validate:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      NAFFEEZ_SKIP_LOCK_INSTALL: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,8 +26,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Restore audited package lock
+        run: node scripts/prepare-lockfile.mjs
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
