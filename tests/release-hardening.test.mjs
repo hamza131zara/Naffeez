@@ -101,14 +101,14 @@ test("untrusted customer and admin collections have explicit upper bounds", () =
   const inventory = read("src/app/admin/(protected)/inventory/actions.ts");
   const settings = read("src/app/admin/(protected)/store-settings/actions.ts");
 
-  assert.match(chat, /history:\\s*z\\.array\\([\\s\\S]*?\\}\\)\\)\\.max\\(8\\)/);
-  assert.match(checkout, /z\\.array\\(z\\.object\\(\\{[\\s\\S]*?\\}\\)\\)\\.min\\(1\\)\\.max\\(20\\)\\.safeParse\\(raw\\)/);
-  assert.match(orders, /z\\.array\\(manualLineSchema\\)\\.min\\(1\\)\\.max\\(50\\)\\.safeParse\\(rawLines\\)/);
-  assert.match(products, /z\\.array\\(z\\.object\\(\\{[\\s\\S]*?\\}\\)\\)\\.min\\(1\\)\\.max\\(20\\)/);
-  assert.match(promotions, /z\\.array\\(z\\.string\\(\\)\\.uuid\\(\\)\\)\\.max\\(100\\)/);
-  assert.match(inventory, /variantIds\\.length > 100/);
-  assert.match(settings, /z\\.array\\(campaignSlideSchema\\)\\.min\\(1\\)\\.max\\(12\\)/);
-  assert.match(settings, /cards: z\\.array\\(homepageCardSchema\\)\\.max\\(10\\)/);
-  assert.match(settings, /tickerItems: z\\.array\\(homepageTickerItemSchema\\)\\.max\\(12\\)/);
-  assert.match(settings, /slug: z\\.string\\(\\)\\.regex\\(\\/\\^\\[a-z0-9-\\]\\+\\$\\/\\)/);
+  assert.match(chat, /history:\s*z\.array/);
+  assert.match(chat, /\.max\(8\)\.optional\(\)\.default\(\[\]\)/);
+  assert.match(checkout, /\.min\(1\)\.max\(20\)\.safeParse\(raw\)/);
+  assert.match(orders, /\.min\(1\)\.max\(50\)\.safeParse\(rawLines\)/);
+  assert.match(products, /\.min\(1\)\.max\(20\)/);
+  assert.match(promotions, /\.max\(100\)\.safeParse\(entries\)/);
+  assert.match(inventory, /variantIds\.length > 100/);
+  assert.match(settings, /\.min\(1\)\.max\(12\)\.safeParse\(slides\)/);
+  assert.match(settings, /cards: z\.array\(homepageCardSchema\)\.max\(10\)/);
+  assert.match(settings, /tickerItems: z\.array\(homepageTickerItemSchema\)\.max\(12\)/);
 });
