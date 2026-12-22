@@ -18,7 +18,7 @@ export default async function ProductStudioPage({ params }: { params: Params }) 
   const { slug } = await params;
   const [product, catalogue, categories, sizeGuideContent] = await Promise.all([
     getPublishedProductBySlug(slug),
-    getPublishedProducts({ limit: 12, mediaLimit: 1 }),
+    getPublishedProducts({ limit: 8, mediaLimit: 1 }),
     getActiveCategories(),
     getPublishedStorefrontContent("category_size_guides", { guides: {} as Record<string, unknown> })
   ]);

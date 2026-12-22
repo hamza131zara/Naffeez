@@ -28,3 +28,19 @@ export function getVariantOptionStockLabel(availableQuantity) {
   }
   return availableQuantity === 0 ? "Sold out" : `${availableQuantity} left`;
 }
+
+
+/**
+ * Supabase embeds a foreign-key-to-unique relation as an object, while
+ * to-many relations are returned as arrays. Accept both shapes so a real
+ * inventory row never silently becomes zero stock.
+ */
+export function getInventoryAvailableQuantity(inventoryLevel) {
+  const level = Array.isArray(inventoryLevel) ? inventoryLevel[0] : inventoryLevel;
+  if (level == null) return 0;
+  const quantity = level.quantity_available;
+  if (!Number.isInteger(quantity) || quantity < 0) {
+    throw new RangeError("Available inventory must be a non-negative integer.");
+  }
+  return quantity;
+}

@@ -37,7 +37,7 @@ export function ProductFeatureCarousel({ products }: { products: Product[] }) {
         onClick={() => setActiveIndex((current) => (current - 1 + products.length) % products.length)}
         aria-label="Previous recommended product"
       >‹</button>
-      <div className="product-feature-carousel__track" role="list" aria-label="Recommended products">
+      <div className="product-feature-carousel__track" role="group" aria-label="Recommended products">
         {products.map((product, index) => {
           const image = product.images[0];
           const active = index === currentIndex;
@@ -47,7 +47,6 @@ export function ProductFeatureCarousel({ products }: { products: Product[] }) {
               href={"/products/" + product.slug}
               prefetch={false}
               key={product.id}
-              role="listitem"
               aria-label={"View " + product.title}
               aria-current={active ? "true" : undefined}
               onPointerEnter={() => setActiveIndex(index)}
