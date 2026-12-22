@@ -56,6 +56,6 @@ test("alternate variant selector also reports remaining stock", () => {
 test("stock labels remain visible and accessible in responsive Product Studio controls", () => {
   assert.match(css, /\.product-size-options \.variant-option__stock/);
   assert.match(css, /\.product-color-swatch\.is-sold-out::after/);
-  assert.match(studio, /aria-labelledby=\{\"product-size-\" \+ \(variant\?\.id \?\? value\) \+ \" product-stock-\" \+ \(variant\?\.id \?\? value\)\}/);
+  assert.match(studio, /aria-describedby=\{"product-stock-" \+ \(variant\?\.id \?\? value\)\}/);
   assert.match(studio, /className=\"variant-option__stock\"/);
 });

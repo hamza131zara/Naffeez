@@ -144,12 +144,14 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
       <div className="campaign-carousel__slide" key={activeSlide.id}>
         <div className="campaign-carousel__copy">
           {activeSlide.showEyebrow && activeSlide.eyebrow && <p className="eyebrow" style={{ letterSpacing: activeSlide.letterSpacing.eyebrow + "em" }}>{renderHighlightedText(activeSlide.eyebrow, highlightRules)}</p>}
-          {activeSlide.showHeadline && activeSlide.headline.length > 0 && (
+          {activeSlide.showHeadline && activeSlide.headline.length > 0 ? (
             <h1>
               {activeSlide.headline.map((line, index) => (
                 <span key={index} style={{ letterSpacing: activeSlide.letterSpacing.headline + "em" }}>{index > 0 && <br />}{renderHighlightedText(line, highlightRules)}</span>
               ))}
             </h1>
+          ) : (
+            <h1 className="sr-only">Naffeez — considered modern menswear for everyday style</h1>
           )}
           {activeSlide.showSubheading && activeSlide.subheading && <p className="campaign-carousel__description" style={{ letterSpacing: activeSlide.letterSpacing.subheading + "em" }}>{renderHighlightedText(activeSlide.subheading, highlightRules)}</p>}
 
