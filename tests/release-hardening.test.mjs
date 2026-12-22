@@ -167,8 +167,8 @@ test("Staging and CI restore the exact audited lockfile and install it with npm 
   assert.equal(packageJson.scripts.prebuild, "node scripts/prepare-lockfile.mjs");
   assert.match(helper, /brotliDecompressSync/);
   assert.match(helper, /createHash\("sha256"\)/);
-  assert.match(helper, /manifest\\.sha256/);
-  assert.match(helper, /manifest\\.partLengths/);
+  assert.match(helper, /manifest\.sha256/);
+  assert.match(helper, /manifest\.partLengths/);
   assert.equal(packageJson.dependencies.sharp, "0.35.6");
   const payloadManifest = JSON.parse(read("lockfile-payload/manifest.json"));
   assert.equal(payloadManifest.formatVersion, 1);
