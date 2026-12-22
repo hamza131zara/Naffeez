@@ -177,3 +177,9 @@ test("canonical metadata, sitemap, robots and CI use the current naffeezz.com do
     assert.ok(!content.includes("https://naffeez.com"), name + " must not point to the retired one-z domain");
   }
 });
+
+test("homepage spotlight product images are decorative when the same product name is already exposed as link text", () => {
+  const homepage = source("src/app/page.tsx");
+  assert.match(homepage, /<div className="homepage-spotlight__image">[\s\S]*?<Image[^>]+alt=""[^>]+sizes="\(max-width: 767px\) 100vw, 33vw"/);
+  assert.match(homepage, /<strong>\{product\.title\}<\/strong>/);
+});
