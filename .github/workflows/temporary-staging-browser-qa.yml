@@ -1,0 +1,45 @@
+name: Temporary Staging browser QA
+
+on:
+  push:
+    branches:
+      - qa/staging-browser-scan-2026-12-22
+
+permissions:
+  contents: read
+
+concurrency:
+  group: naffeez-staging-browser-qa-temporary
+  cancel-in-progress: true
+
+jobs:
+  browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      STAGING_BASE_URL: https://naffeez-staging.onrender.com
+    steps:
+      - name: Checkout QA branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Restore audited lockfile and install app dependencies
+        run: |
+          node scripts/prepare-lockfile.mjs
+          npm ci --no-audit --no-fund
+      - name: Install browser audit tools without changing package manifests
+        run: npm install --no-save --package-lock=false playwright @axe-core/playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run responsive and accessibility browser audit against deployed Staging
+        run: node scripts/staging-browser-qa.mjs
+      - name: Upload full browser report and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: naffeez-staging-browser-qa-2026-12-22
+          path: artifacts/staging-browser-qa/
+          if-no-files-found: warn
+          retention-days: 7
