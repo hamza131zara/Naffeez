@@ -90,8 +90,8 @@ export function ProductCard({ product, showMedia = true }: Props) {
           <Link className="product-card__image-link" href={"/products/" + product.slug} prefetch={false} aria-label={"View " + product.title}>
             {primary ? (
               <>
-                <Image className="product-card__image product-card__image--primary" src={primary.src} alt={primary.alt} fill sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw" />
-                {secondary && showSecondary && <Image className="product-card__image product-card__image--secondary" src={secondary.src} alt={secondary.alt} fill sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw" />}
+                <Image className="product-card__image product-card__image--primary" src={primary.src} alt={primary.alt} fill unoptimized sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw" />
+                {secondary && showSecondary && <Image className="product-card__image product-card__image--secondary" src={secondary.src} alt={secondary.alt} fill unoptimized sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw" />}
               </>
             ) : primaryVideo ? (
               <>
@@ -131,7 +131,7 @@ export function ProductCard({ product, showMedia = true }: Props) {
                     <source src={quickViewMedia.src} type={quickViewMedia.src.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} />
                   </video>
                 ) : (
-                  <Image key={quickViewMedia.id} src={quickViewMedia.src} alt={quickViewMedia.alt} fill sizes="(max-width: 720px) 95vw, 58vw" />
+                  <Image key={quickViewMedia.id} src={quickViewMedia.src} alt={quickViewMedia.alt} fill unoptimized sizes="(max-width: 720px) 95vw, 58vw" />
                 )
               ) : <span className="image-empty">NAFFEEZ</span>}
               {product.gallery.length > 1 && <>

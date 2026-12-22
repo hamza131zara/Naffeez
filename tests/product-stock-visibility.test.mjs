@@ -31,7 +31,7 @@ test("public availability remains limited to active variants of published produc
 test("catalogue queries retrieve only the customer-safe remaining quantity", () => {
   assert.match(queries, /inventory_levels\(is_in_stock,quantity_available\)/);
   assert.match(queries, /availableQuantity/);
-  assert.match(queries, /level\?\.quantity_available \?\? 0/);
+  assert.match(queries, /getInventoryAvailableQuantity\(variant\.inventory_levels\)/);\n  assert.match(queries, /inventory_levels\?: \{ is_in_stock: boolean; quantity_available: number \} \| \{ is_in_stock: boolean; quantity_available: number \}\[\] \| null/);
   assert.doesNotMatch(queries, /inventory_levels\(quantity_on_hand|inventory_levels\(quantity_reserved/);
 });
 
@@ -55,5 +55,5 @@ test("alternate variant selector also reports remaining stock", () => {
 test("stock labels remain visible and accessible in responsive Product Studio controls", () => {
   assert.match(css, /\.product-size-options \.variant-option__stock/);
   assert.match(css, /\.product-color-swatch\.is-sold-out::after/);
-  assert.match(studio, /aria-label=\{value \+ \", \" \+ getVariantOptionStockLabel\(availableQuantity\)\}/);
+  assert.match(studio, /aria-labelledby=\{\"product-size-\" \+ \(variant\?\.id \?\? value\) \+ \" product-stock-\" \+ \(variant\?\.id \?\? value\)\}/);\n  assert.match(studio, /className=\"variant-option__stock\"/);
 });

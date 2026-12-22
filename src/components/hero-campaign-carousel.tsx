@@ -208,6 +208,7 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
               src={activeSlide.imageUrl || poster || ""}
               alt={activeSlide.mediaAlt}
               fill
+              unoptimized
               priority={activeIndex === 0}
              
               sizes="(max-width: 900px) 100vw, 58vw"
