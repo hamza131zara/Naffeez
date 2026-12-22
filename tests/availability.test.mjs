@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getAvailableQuantity,
+  getInventoryAvailableQuantity,
   getStockAvailabilityLabel,
   getVariantOptionStockLabel,
   isVariantSoldOut
@@ -43,4 +44,20 @@ test("size option copy distinguishes a positive quantity from out of stock", () 
 test("customer-facing stock labels reject invalid quantities", () => {
   assert.throws(() => getStockAvailabilityLabel(-1), RangeError);
   assert.throws(() => getVariantOptionStockLabel(1.5), RangeError);
+});
+
+
+test("inventory relation accepts Supabase one-to-one object shape", () => {
+  assert.equal(getInventoryAvailableQuantity({ is_in_stock: true, quantity_available: 10 }), 10);
+});
+
+test("inventory relation accepts array shape and empty relations safely", () => {
+  assert.equal(getInventoryAvailableQuantity([{ is_in_stock: true, quantity_available: 4 }]), 4);
+  assert.equal(getInventoryAvailableQuantity([]), 0);
+  assert.equal(getInventoryAvailableQuantity(null), 0);
+});
+
+test("inventory relation rejects invalid available quantities", () => {
+  assert.throws(() => getInventoryAvailableQuantity({ quantity_available: -1 }), RangeError);
+  assert.throws(() => getInventoryAvailableQuantity({ quantity_available: 1.5 }), RangeError);
 });

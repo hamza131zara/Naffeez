@@ -4193,3 +4193,50 @@ video {
   .support-chat-launcher { width:48px; height:48px; min-height:48px; padding:0; border-radius:50%; font-size:0; }
   .support-chat-launcher svg { width:21px; height:21px; }
 }
+
+
+/* Production performance and touch interaction fixes. */
+.campaign-carousel__copy {
+  pointer-events: none;
+}
+.campaign-carousel__copy :is(a, button) {
+  pointer-events: auto;
+}
+.campaign-carousel__controls {
+  z-index: 10;
+}
+@media (hover: none), (pointer: coarse) {
+  .campaign-carousel__controls {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+  }
+}
+@media (max-width: 767px) {
+  .product-card__wishlist {
+    display: inline-flex !important;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+  }
+  .product-card__hover-actions {
+    top: 56px;
+    right: 10px;
+    left: auto;
+    bottom: auto;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+  .product-card__hover-actions .icon-action:not([aria-label^="Quick view"]) {
+    display: none !important;
+  }
+  .product-card__hover-actions .icon-action[aria-label^="Quick view"] {
+    display: inline-flex !important;
+    width: 38px;
+    height: 38px;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+}

@@ -6,7 +6,7 @@ import { cache } from "react";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
-import { isVariantSoldOut } from "./availability.mjs";
+import { getInventoryAvailableQuantity, isVariantSoldOut } from "./availability.mjs";
 import type { Category, Collection, Product, ProductImage, ProductMedia, ProductVariant } from "./types";
 
 type RawImage = {
@@ -31,7 +31,7 @@ type RawVariant = {
   color_code: string | null;
   price_override_minor: number | null;
   is_active: boolean;
-  inventory_levels?: { is_in_stock: boolean; quantity_available: number }[] | null;
+  inventory_levels?: { is_in_stock: boolean; quantity_available: number } | { is_in_stock: boolean; quantity_available: number }[] | null;
 };
 
 type RawProduct = {
@@ -110,8 +110,7 @@ function mapProduct(
     }));
 
   const variants: ProductVariant[] = (row.product_variants ?? []).map((variant) => {
-    const level = variant.inventory_levels?.[0];
-    const availableQuantity = level?.quantity_available ?? 0;
+    const availableQuantity = getInventoryAvailableQuantity(variant.inventory_levels);
     return {
       id: variant.id,
       sku: variant.sku,

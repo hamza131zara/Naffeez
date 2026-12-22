@@ -164,7 +164,8 @@ await clickTest("Campaign pagination responds to click", async () => {
 });
 
 await clickTest("Product wishlist toggles", async () => {
-  const card = page.locator(".product-card").first();
+  await page.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const card = page.locator(".product-grid .product-card").first();
   await card.scrollIntoViewIfNeeded();
   const button = card.locator(".product-card__wishlist");
   await button.click();
@@ -176,9 +177,10 @@ await clickTest("Product wishlist toggles", async () => {
 });
 
 await clickTest("Product quick view opens and closes", async () => {
-  const card = page.locator(".product-card").first();
+  await page.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const card = page.locator(".product-grid .product-card").first();
   await card.scrollIntoViewIfNeeded();
-  await card.hover();
+  if (page.viewportSize()?.width > 767) await card.hover();
   const quickView = card.locator('button[aria-label^="Quick view"]');
   await quickView.click();
   const dialog = page.locator(".quick-view[role='dialog']");
@@ -189,7 +191,8 @@ await clickTest("Product quick view opens and closes", async () => {
 });
 
 await clickTest("Product card opens the detail page and gallery controls work", async () => {
-  const card = page.locator(".product-card").first();
+  await page.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const card = page.locator(".product-grid .product-card").first();
   await card.scrollIntoViewIfNeeded();
   await card.locator(".product-card__title").click();
   await page.waitForURL(/\/products\/[^/]+/);
@@ -207,7 +210,7 @@ await clickTest("Product card opens the detail page and gallery controls work", 
 
 await clickTest("Available size selection and Add to Bag respond", async () => {
   await page.goto(baseUrl + "/products/navy-weave-pattern-shirt", { waitUntil: "domcontentloaded", timeout: 90000 });
-  const sizeM = page.locator('.product-size-options button.variant-option[aria-label^="M,"]');
+  const sizeM = page.locator(".product-size-options button.variant-option").filter({ hasText: /^M/ });
   await sizeM.waitFor({ state: "visible" });
   await sizeM.click();
   if (await sizeM.getAttribute("aria-pressed") !== "true") throw new Error("Size M was not selected.");

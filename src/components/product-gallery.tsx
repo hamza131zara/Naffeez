@@ -79,7 +79,7 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
                 <source src={media.src} type={media.src.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} />
               </video>
             ) : (
-              <Image src={media.src} alt={media.alt || productName} fill priority={index < 2} sizes="(max-width: 900px) 50vw, 32vw" />
+              <Image src={media.src} alt={media.alt || productName} fill priority={index === 0} unoptimized sizes="(max-width: 900px) 50vw, 32vw" />
             )}
             {media.mediaType === "video" && <span className="product-gallery__video-badge" aria-hidden="true">▶ VIDEO</span>}
             {media.detailLabel && <span>{media.detailLabel}</span>}
@@ -125,7 +125,7 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
                   Your browser does not support this product video.
                 </video>
               ) : (
-                <Image key={active.id} src={zoomed && active.zoomSrc ? active.zoomSrc : active.src} alt={active.alt || productName} fill sizes="100vw" />
+                <Image key={active.id} src={zoomed && active.zoomSrc ? active.zoomSrc : active.src} alt={active.alt || productName} fill unoptimized sizes="100vw" />
               )}
             </div>
             <button type="button" className="product-lightbox__arrow product-lightbox__arrow--next" onClick={() => moveBy(1)} aria-label="Next media">›</button>

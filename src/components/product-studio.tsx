@@ -131,12 +131,12 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
                     type="button"
                     key={value}
                     disabled={soldOut}
-                    aria-label={value + ", " + getVariantOptionStockLabel(availableQuantity)}
+                    aria-labelledby={"product-size-" + (variant?.id ?? value) + " product-stock-" + (variant?.id ?? value)}
                     aria-pressed={size === value}
                     onClick={() => setSize(value)}
                   >
-                    <span>{value}</span>
-                    <small className="variant-option__stock">{getVariantOptionStockLabel(availableQuantity)}</small>
+                    <span id={"product-size-" + (variant?.id ?? value)}>{value}</span>
+                    <small id={"product-stock-" + (variant?.id ?? value)} className="variant-option__stock">{getVariantOptionStockLabel(availableQuantity)}</small>
                   </button>
                 );
               })}

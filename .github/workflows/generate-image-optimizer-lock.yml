@@ -1,0 +1,78 @@
+name: Regenerate Naffeez image-optimizer lockfile
+
+on:
+  push:
+    branches:
+      - perf/naffeez-image-performance
+    paths:
+      - .github/workflows/generate-image-optimizer-lock.yml
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-lockfile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout performance branch
+        uses: actions/checkout@v4
+        with:
+          ref: perf/naffeez-image-performance
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Restore the current audited lockfile
+        run: node scripts/prepare-lockfile.mjs --prepare-only
+
+      - name: Add pinned Sharp dependency to npm lockfile
+        run: npm install sharp@0.35.6 --save-exact --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Rebuild the compressed audited lockfile payload
+        run: |
+          node --input-type=module <<'NODE'
+          import { createHash } from "node:crypto";
+          import { brotliCompressSync, constants } from "node:zlib";
+          import { readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+
+          const directory = "lockfile-payload";
+          const lock = readFileSync("package-lock.json");
+          const compressed = brotliCompressSync(lock, {
+            params: { [constants.BROTLI_PARAM_QUALITY]: 11 }
+          });
+          const base64 = compressed.toString("base64");
+          const chunks = [];
+          for (let offset = 0; offset < base64.length; offset += 4000) {
+            chunks.push(base64.slice(offset, offset + 4000));
+          }
+
+          for (const name of readdirSync(directory)) {
+            if (/^part-\d+\.b64$/.test(name)) unlinkSync(`${directory}/${name}`);
+          }
+          chunks.forEach((chunk, index) => {
+            const name = `part-${String(index).padStart(2, "0")}.b64`;
+            writeFileSync(`${directory}/${name}`, chunk + "\n");
+          });
+
+          const manifest = {
+            formatVersion: 1,
+            sha256: createHash("sha256").update(lock).digest("hex"),
+            partLengths: chunks.map((chunk) => chunk.length)
+          };
+          writeFileSync(`${directory}/manifest.json`, JSON.stringify(manifest, null, 2) + "\n");
+          console.log(`Created ${chunks.length} lockfile chunks (${lock.length} bytes; ${manifest.sha256}).`);
+          NODE
+
+      - name: Commit updated dependency and payload
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json lockfile-payload
+          if ! git diff --cached --quiet; then
+            git commit -m "build: add Sharp and refresh audited lockfile payload"
+            git push origin HEAD:perf/naffeez-image-performance
+          fi
