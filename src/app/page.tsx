@@ -344,7 +344,7 @@ export default async function HomePage() {
         <div className="homepage-spotlight__grid">
           {spotlightProducts.map((product) => <Link className="homepage-spotlight__card" href={"/products/" + product.slug} key={product.id}>
             <div className="homepage-spotlight__image">
-              {homeBlocks.spotlights.showMedia && product.images[0] && <Image src={product.images[0].src} alt={product.images[0].alt || product.title} fill sizes="(max-width: 767px) 100vw, 33vw" unoptimized />}
+              {homeBlocks.spotlights.showMedia && product.images[0] && <Image src={product.images[0].src} alt="" fill sizes="(max-width: 767px) 100vw, 33vw" unoptimized />}
 
             </div>
             <strong>{product.title}</strong>
