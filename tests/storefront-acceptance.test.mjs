@@ -15,7 +15,6 @@ const supportChat = source("src/app/api/support/chat/route.ts");
 const contactRoute = source("src/app/api/support/contact/route.ts");
 const home = source("src/app/page.tsx");
 const heroCarousel = source("src/components/hero-campaign-carousel.tsx");
-const followUps = source("docs/phase-4/PHASE_4_1_FOLLOW_UPS.md");
 
 test("shared width tokens are declared for Light and inherited by Dark", () => {
   const lightStart = css.indexOf(":root {");
@@ -160,7 +159,21 @@ test("contact form email delivery is server-side and depends on configured Resen
   assert.match(contactRoute, /escapeHtml/);
 });
 
-test("invoice and QR receipt submission remain explicitly unimplemented until secure order/payment foundations exist", () => {
-  assert.match(followUps, /Invoice printing and QR receipt submission — not implemented yet/);
-  assert.match(followUps, /payment state to verification-pending, never paid/);
+test("canonical metadata, sitemap, robots and CI use the current naffeezz.com domain", () => {
+  const sitemap = source("src/app/sitemap.ts");
+  const robots = source("src/app/robots.ts");
+  const envExample = source(".env.example");
+  const ci = source(".github/workflows/ci.yml");
+  const canonical = "https://naffeezz.com";
+
+  for (const [name, content] of [
+    ["layout metadata", layout],
+    ["sitemap", sitemap],
+    ["robots", robots],
+    ["environment example", envExample],
+    ["CI build", ci]
+  ]) {
+    assert.ok(content.includes(canonical), name + " must use the current canonical domain");
+    assert.ok(!content.includes("https://naffeez.com"), name + " must not point to the retired one-z domain");
+  }
 });

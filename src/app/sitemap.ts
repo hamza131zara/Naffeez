@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { getPublishedProducts } from "@/lib/catalog/queries";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://naffeez.com";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://naffeezz.com";
   const staticRoutes = ["", "/shop", "/journal", "/contact", "/about", "/size-guide", "/shipping-returns", "/faqs"];
 
   const entries: MetadataRoute.Sitemap = staticRoutes.map((route) => ({

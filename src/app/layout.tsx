@@ -11,7 +11,7 @@ import { normalizeStoreNavigation } from "@/lib/storefront/navigation";
 export const metadata: Metadata = {
   title: { default: "Naffeez — Modern Menswear", template: "%s | Naffeez" },
   description: "Discover your style. Explore every detail. Shop with confidence.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://naffeez.com"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://naffeezz.com"),
   applicationName: "Naffeez",
   robots: { index: true, follow: true }
 };
