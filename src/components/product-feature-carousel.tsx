@@ -55,7 +55,7 @@ export function ProductFeatureCarousel({ products }: { products: Product[] }) {
             >
               <span className="product-feature-carousel__image">
                 {image
-                  ? <Image src={image.src} alt={image.alt || product.title} fill sizes="(max-width: 767px) 30vw, 20vw" unoptimized />
+                  ? <Image src={image.src} alt={image.alt || product.title} fill sizes="(max-width: 767px) 30vw, 20vw" />
                   : <span className="image-empty"><strong>NAFFEEZ</strong></span>}
               </span>
             </Link>

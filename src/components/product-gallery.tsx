@@ -79,7 +79,7 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
                 <source src={media.src} type={media.src.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} />
               </video>
             ) : (
-              <Image src={media.src} alt={media.alt || productName} fill priority={index < 2} sizes="(max-width: 900px) 50vw, 32vw" unoptimized />
+              <Image src={media.src} alt={media.alt || productName} fill priority={index < 2} sizes="(max-width: 900px) 50vw, 32vw" />
             )}
             {media.mediaType === "video" && <span className="product-gallery__video-badge" aria-hidden="true">▶ VIDEO</span>}
             {media.detailLabel && <span>{media.detailLabel}</span>}
@@ -92,10 +92,10 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
           {images.map((media, index) => (
             <button className="gallery-thumb" type="button" key={media.id} onClick={() => openViewer(index)} aria-label={"Open " + (media.detailLabel || media.mediaType + " " + (index + 1))}>
               {media.mediaType === "video" ? (
-                media.posterSrc ? <Image src={media.posterSrc} alt="" fill sizes="80px" unoptimized /> :
+                media.posterSrc ? <Image src={media.posterSrc} alt="" fill sizes="80px" /> :
                   <video muted playsInline preload="none"><source src={media.src} type={media.src.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} /></video>
               ) : (
-                <Image src={media.src} alt="" fill sizes="80px" unoptimized />
+                <Image src={media.src} alt="" fill sizes="80px" />
               )}
               {media.mediaType === "video" && <span className="gallery-thumb__video-indicator" aria-hidden="true">▶</span>}
             </button>
@@ -125,7 +125,7 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
                   Your browser does not support this product video.
                 </video>
               ) : (
-                <Image key={active.id} src={zoomed && active.zoomSrc ? active.zoomSrc : active.src} alt={active.alt || productName} fill sizes="100vw" unoptimized />
+                <Image key={active.id} src={zoomed && active.zoomSrc ? active.zoomSrc : active.src} alt={active.alt || productName} fill sizes="100vw" />
               )}
             </div>
             <button type="button" className="product-lightbox__arrow product-lightbox__arrow--next" onClick={() => moveBy(1)} aria-label="Next media">›</button>
@@ -133,10 +133,10 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
               {images.map((media, index) => (
                 <button type="button" key={media.id} className={index === viewerIndex ? "is-active" : ""} onClick={() => { setViewerIndex(index); setZoomed(false); }} aria-label={"Show " + media.mediaType + " " + (index + 1)}>
                   {media.mediaType === "video" ? (
-                    media.posterSrc ? <Image src={media.posterSrc} alt="" fill sizes="74px" unoptimized /> :
+                    media.posterSrc ? <Image src={media.posterSrc} alt="" fill sizes="74px" /> :
                       <video muted playsInline preload="none"><source src={media.src} type={media.src.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} /></video>
                   ) : (
-                    <Image src={media.src} alt="" fill sizes="74px" unoptimized />
+                    <Image src={media.src} alt="" fill sizes="74px" />
                   )}
                 </button>
               ))}

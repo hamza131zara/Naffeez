@@ -194,7 +194,7 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
               autoPlay
               muted
               playsInline
-              preload="auto"
+              preload="metadata"
               poster={poster || undefined}
               aria-label={activeSlide.mediaAlt}
               onEnded={advanceToNext}
@@ -209,7 +209,7 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
               alt={activeSlide.mediaAlt}
               fill
               priority={activeIndex === 0}
-              unoptimized
+             
               sizes="(max-width: 900px) 100vw, 58vw"
             />
           ) : (

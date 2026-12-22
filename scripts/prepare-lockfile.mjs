@@ -7,7 +7,11 @@ import { fileURLToPath } from "node:url";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const payloadDirectory = join(root, "lockfile-payload");
-const expectedLengths = [...Array(13).fill(4000), 2480];
+const manifest = JSON.parse(readFileSync(join(payloadDirectory, "manifest.json"), "utf8"));
+if (manifest.formatVersion !== 1 || !Array.isArray(manifest.partLengths) || typeof manifest.sha256 !== "string") {
+  throw new Error("Invalid audited lockfile payload manifest.");
+}
+const expectedLengths = manifest.partLengths;
 const parts = expectedLengths.map((expectedLength, index) => {
   const name = `part-${String(index).padStart(2, "0")}.b64`;
   const value = readFileSync(join(payloadDirectory, name), "utf8").trim();
@@ -19,7 +23,7 @@ const parts = expectedLengths.map((expectedLength, index) => {
 
 const lockBuffer = brotliDecompressSync(Buffer.from(parts.join(""), "base64"));
 const lockHash = createHash("sha256").update(lockBuffer).digest("hex");
-const expectedLockHash = "a77dca98f3c8faad80021efc1d360d1c70c266445a7f1eabd36801e96366ee67";
+const expectedLockHash = manifest.sha256;
 if (lockHash !== expectedLockHash) {
   throw new Error(`Audited package lock checksum mismatch: ${lockHash}. Refusing to install unverified dependencies.`);
 }

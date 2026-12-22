@@ -24,6 +24,7 @@ export function ProductCard({ product, showMedia = true }: Props) {
   const [compared, setCompared] = useState(false);
   const [quickView, setQuickView] = useState(false);
   const [quickViewIndex, setQuickViewIndex] = useState(0);
+  const [showSecondary, setShowSecondary] = useState(false);
   const cardImages = product.images.filter((image) => image.mediaRole !== "zoom");
   const primary = cardImages[0];
   const primaryVideo = !primary ? product.gallery.find((media) => media.mediaType === "video") : undefined;
@@ -81,15 +82,16 @@ export function ProductCard({ product, showMedia = true }: Props) {
   return (
     <>
       <article className="product-card" onPointerEnter={(event) => {
+        setShowSecondary(true);
         const focused = document.activeElement;
         if (focused instanceof HTMLElement && !event.currentTarget.contains(focused) && focused.closest(".product-card")) focused.blur();
-      }}>
+      }} onFocusCapture={() => setShowSecondary(true)}>
         {showMedia && <div className="product-card__media">
-          <Link className="product-card__image-link" href={"/products/" + product.slug} aria-label={"View " + product.title}>
+          <Link className="product-card__image-link" href={"/products/" + product.slug} prefetch={false} aria-label={"View " + product.title}>
             {primary ? (
               <>
-                <Image className="product-card__image product-card__image--primary" src={primary.src} alt={primary.alt} fill sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw" unoptimized />
-                {secondary && <Image className="product-card__image product-card__image--secondary" src={secondary.src} alt={secondary.alt} fill sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw" unoptimized />}
+                <Image className="product-card__image product-card__image--primary" src={primary.src} alt={primary.alt} fill sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw" />
+                {secondary && showSecondary && <Image className="product-card__image product-card__image--secondary" src={secondary.src} alt={secondary.alt} fill sizes="(max-width: 640px) 50vw, (max-width: 1100px) 33vw, 25vw" />}
               </>
             ) : primaryVideo ? (
               <>
@@ -107,13 +109,13 @@ export function ProductCard({ product, showMedia = true }: Props) {
             <button type="button" className="icon-action" onClick={() => toggleList("naffeez-compare", compared, setCompared, 4)} aria-label="Toggle compare" aria-pressed={compared}><StoreIcon name="arrow-left-right" size={17} /></button>
             <button type="button" className="icon-action" onClick={() => { setQuickViewIndex(0); setQuickView(true); }} aria-label={"Quick view " + product.title}><StoreIcon name="eye" size={17} /></button>
           </div>
-          <Link className="product-card__select" href={"/products/" + product.slug}>Select options</Link>
+          <Link className="product-card__select" href={"/products/" + product.slug} prefetch={false}>Select options</Link>
           {product.variants.length > 0 && product.variants.every((variant) => !variant.isActive || variant.isInStock === false) && (
             <span className="stock-badge">Sold out</span>
           )}
         </div>}
         <div className="product-card__details">
-          <Link href={"/products/" + product.slug} className="product-card__title">{product.title}</Link>
+          <Link href={"/products/" + product.slug} prefetch={false} className="product-card__title">{product.title}</Link>
           <div className="product-card__price-line"><span className="product-card__price">{formatPKR(product.basePriceMinor)}</span>{compareAtPrice && <del className="product-card__compare-price">{formatPKR(compareAtPrice)}</del>}</div>
         </div>
       </article>
@@ -129,7 +131,7 @@ export function ProductCard({ product, showMedia = true }: Props) {
                     <source src={quickViewMedia.src} type={quickViewMedia.src.toLowerCase().includes(".webm") ? "video/webm" : "video/mp4"} />
                   </video>
                 ) : (
-                  <Image key={quickViewMedia.id} src={quickViewMedia.src} alt={quickViewMedia.alt} fill sizes="(max-width: 720px) 95vw, 58vw" unoptimized />
+                  <Image key={quickViewMedia.id} src={quickViewMedia.src} alt={quickViewMedia.alt} fill sizes="(max-width: 720px) 95vw, 58vw" />
                 )
               ) : <span className="image-empty">NAFFEEZ</span>}
               {product.gallery.length > 1 && <>
@@ -143,7 +145,7 @@ export function ProductCard({ product, showMedia = true }: Props) {
               <h2 id={"quick-view-" + product.id}>{product.title}</h2>
               <div className="quick-view__price-line"><strong>{formatPKR(product.basePriceMinor)}</strong>{compareAtPrice && <del>{formatPKR(compareAtPrice)}</del>}</div>
               <p>{product.description || "Explore product details, available options and gallery images in Naffeez Product Studio."}</p>
-              <Link className="button button--primary" href={"/products/" + product.slug}>Open Product Studio</Link>
+              <Link className="button button--primary" href={"/products/" + product.slug} prefetch={false}>Open Product Studio</Link>
             </div>
           </section>
         </div>, document.body

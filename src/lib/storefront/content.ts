@@ -1,17 +1,18 @@
 import "server-only";
 
+import { cache } from "react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import type { Json } from "@/lib/supabase/database.types";
 
 export type StorefrontContentKey = "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides" | "homepage_experience" | "store_navigation";
 
-export async function getPublishedStorefrontContent<T extends Record<string, unknown>>(
+const readPublishedStorefrontContent = cache(async (
   key: StorefrontContentKey,
-  fallback: T
-): Promise<T> {
-  const [supabase, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
-  if (!supabase) return fallback;
+  environment: "production" | "staging"
+): Promise<Record<string, unknown> | null> => {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) return null;
 
   const { data, error } = await supabase
     .from("storefront_content")
@@ -23,10 +24,19 @@ export async function getPublishedStorefrontContent<T extends Record<string, unk
 
   if (error || !data?.value_json || typeof data.value_json !== "object" || Array.isArray(data.value_json)) {
     if (error) console.error("[storefront] Public content could not be loaded", { key, code: error.code });
-    return fallback;
+    return null;
   }
 
-  return data.value_json as T & Json;
+  return data.value_json as Record<string, unknown>;
+});
+
+export async function getPublishedStorefrontContent<T extends Record<string, unknown>>(
+  key: StorefrontContentKey,
+  fallback: T
+): Promise<T> {
+  const environment = await getDeploymentEnvironment();
+  const value = await readPublishedStorefrontContent(key, environment);
+  return (value ?? fallback) as T & Json;
 }
 
 export function safePublicHttpsUrl(value: unknown): string | null {
