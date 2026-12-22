@@ -131,7 +131,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
                     type="button"
                     key={value}
                     disabled={soldOut}
-                    aria-labelledby={"product-size-" + (variant?.id ?? value) + " product-stock-" + (variant?.id ?? value)}
+                    aria-describedby={"product-stock-" + (variant?.id ?? value)}
                     aria-pressed={size === value}
                     onClick={() => setSize(value)}
                   >

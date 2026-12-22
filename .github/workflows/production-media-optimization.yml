@@ -1,0 +1,99 @@
+name: Naffeez Production WebP media optimization
+
+on:
+  push:
+    branches:
+      - naffeez-production-release-candidate-2026-12-22
+    paths:
+      - src/app/api/internal/media-optimization/route.ts
+      - .github/workflows/production-media-optimization.yml
+      - src/components/hero-campaign-carousel.tsx
+      - src/components/product-studio.tsx
+      - tests/product-stock-visibility.test.mjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: naffeez-production-media-optimization
+  cancel-in-progress: false
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PRODUCTION_BASE_URL: https://naffeezz.com
+      PRODUCTION_CRON_SECRET: ${{ secrets.NAFFEEZ_PRODUCTION_CRON_SECRET }}
+    steps:
+      - name: Wait for the Production media optimizer endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$PRODUCTION_CRON_SECRET" || { echo "Missing NAFFEEZ_PRODUCTION_CRON_SECRET."; exit 1; }
+          ready=0
+          for attempt in $(seq 1 36); do
+            status="$(curl --silent --show-error --max-time 20 \
+              --output /tmp/naffeez-media-ready.json \
+              --write-out '%{http_code}' \
+              --header "Authorization: Bearer $PRODUCTION_CRON_SECRET" \
+              "$PRODUCTION_BASE_URL/api/internal/media-optimization" || true)"
+            if [ "$status" = "200" ] && jq -e '.status == "ready" and .environment == "production"' /tmp/naffeez-media-ready.json >/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 10
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "Production media optimization endpoint did not become ready."
+            exit 1
+          fi
+          echo "Production media optimizer is ready."
+
+      - name: Compress Production product and homepage images
+        shell: bash
+        run: |
+          set -euo pipefail
+          completed=0
+          for attempt in $(seq 1 100); do
+            response="$(curl --fail-with-body --silent --show-error --max-time 60 \
+              --request POST \
+              --header "Authorization: Bearer $PRODUCTION_CRON_SECRET" \
+              --header "Content-Type: application/json" \
+              --data '{"batchSize":1}' \
+              "$PRODUCTION_BASE_URL/api/internal/media-optimization")"
+            echo "$response" | jq '{processed, remaining, remainingProductImages, remainingHomepageImages, done, results}'
+            done_value="$(echo "$response" | jq -r '.done')"
+            processed_value="$(echo "$response" | jq -r '.processed')"
+            if [ "$done_value" = "true" ]; then
+              completed=1
+              echo "Production image optimization completed."
+              break
+            fi
+            if [ "$processed_value" = "0" ]; then
+              echo "The media optimizer made no progress; refusing to loop indefinitely."
+              exit 1
+            fi
+          done
+          if [ "$completed" -ne 1 ]; then
+            echo "Production image optimization exceeded its batch limit."
+            exit 1
+          fi
+
+      - name: Install Production browser QA tools
+        run: |
+          npm install --no-save --package-lock=false playwright @axe-core/playwright
+          npx playwright install --with-deps chromium
+
+      - name: Verify Production routes, image loading, accessibility and click actions
+        run: node scripts/production-browser-qa.mjs
+
+      - name: Upload Production browser QA report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: naffeez-production-media-optimization-qa
+          path: artifacts/production-browser-qa/
+          if-no-files-found: warn
+          retention-days: 14
