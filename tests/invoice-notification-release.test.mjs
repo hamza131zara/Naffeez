@@ -189,4 +189,19 @@ test("invoice seller legal fields remain owner controlled and are saved to priva
   assert.match(settingsAction, /tax_registration_number/);
   assert.match(settingsAction, /invoice_prefix/);
   assert.match(migration, /private\.store_settings/);
+
+
+test("invoice and transactional notification event automation is enabled for both Staging and Production", () => {
+  const migration = read("supabase/migrations/20261222120629_enable_production_invoice_notification_events.sql");
+  assert.match(migration, /create or replace function private\\.handle_order_event_invoice_and_notifications/);
+  assert.doesNotMatch(migration, /deployment_environment\\s*<>\\s*'staging'/);
+  assert.match(migration, /ensure_order_invoice_snapshot\\(v_order\\.deployment_environment, v_order\\.id\\)/);
+  assert.match(migration, /private\\.enqueue_customer_notification\\(\\s*v_order\\.deployment_environment/);
+  assert.match(migration, /private\\.enqueue_order_notification\\(\\s*v_order\\.deployment_environment/);
+  assert.match(migration, /order_created/);
+  assert.match(migration, /payment_proof_submitted/);
+  assert.match(migration, /payment_verified/);
+  assert.match(migration, /payment_rejected/);
+  assert.match(migration, /status_changed/);
+});
 });
