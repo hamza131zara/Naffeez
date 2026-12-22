@@ -1,5 +1,8 @@
 import "server-only";
 
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
+
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
@@ -155,7 +158,8 @@ const getCachedProductMediaSignatures = unstable_cache(
       throw new Error("Could not sign published product media: " + error.message);
     }
 
-    return (data ?? []).flatMap((entry) =>
+    const signedData = (data ?? []) as Array<{ path: string | null; signedUrl: string | null }>;
+    return signedData.flatMap((entry): Array<{ path: string; signedUrl: string }> =>
       entry.path && entry.signedUrl
         ? [{ path: entry.path, signedUrl: entry.signedUrl }]
         : []
@@ -182,7 +186,9 @@ async function mapProducts(
 
   const orderedPaths = [...paths].sort();
   const signatures = await getCachedProductMediaSignatures(JSON.stringify(orderedPaths));
-  const signedUrls = new Map(signatures.map((entry) => [entry.path, entry.signedUrl]));
+  const signedUrls = new Map<string, string>(
+    signatures.map((entry): [string, string] => [entry.path, entry.signedUrl])
+  );
   return rows.map((row) => mapProduct(row, signedUrls, includeZoom));
 }
 
@@ -200,6 +206,10 @@ export async function getPublishedProducts(options?: {
   search?: string;
   limit?: number;
   sort?: "newest" | "price-low" | "price-high";
+  /** Maximum gallery images to sign for listing cards. Product detail uses the full gallery. */
+  mediaLimit?: number;
+  /** Include high-resolution zoom files; disabled for listing cards. */
+  includeZoom?: boolean;
 }): Promise<{ products: Product[]; configured: boolean; unavailable: boolean }> {
   const [client, environment] = await Promise.all([createSupabaseServerClient(), getDeploymentEnvironment()]);
   if (!client) return { products: [], configured: false, unavailable: false };
