@@ -1,0 +1,46 @@
+name: Naffeez Production browser performance and click QA
+
+on:
+  push:
+    branches:
+      - naffeez-production-release-candidate-2026-12-22
+    paths:
+      - scripts/production-browser-qa.mjs
+      - .github/workflows/production-browser-qa.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: naffeez-production-browser-qa
+  cancel-in-progress: true
+
+jobs:
+  production-browser-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NAFFEEZ_QA_BASE_URL: https://naffeezz.com
+    steps:
+      - name: Checkout Production release
+        uses: actions/checkout@v4
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Install application dependencies
+        run: npm install --no-audit --no-fund
+      - name: Install browser QA tools without changing the application manifest
+        run: npm install --no-save --package-lock=false playwright @axe-core/playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Run live Production browser, image and click checks
+        run: node scripts/production-browser-qa.mjs
+      - name: Upload Production QA report and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: naffeez-production-browser-qa
+          path: artifacts/production-browser-qa/
+          if-no-files-found: warn
+          retention-days: 14
