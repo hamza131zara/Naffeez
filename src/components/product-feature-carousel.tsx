@@ -45,6 +45,7 @@ export function ProductFeatureCarousel({ products }: { products: Product[] }) {
             <Link
               className={"product-feature-carousel__item" + (active ? " is-center" : "")}
               href={"/products/" + product.slug}
+              prefetch={false}
               key={product.id}
               role="listitem"
               aria-label={"View " + product.title}
