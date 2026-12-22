@@ -167,7 +167,17 @@ test("Staging and CI restore the exact audited lockfile and install it with npm 
   assert.equal(packageJson.scripts.prebuild, "node scripts/prepare-lockfile.mjs");
   assert.match(helper, /brotliDecompressSync/);
   assert.match(helper, /createHash\("sha256"\)/);
-  assert.match(helper, /a77dca98f3c8faad80021efc1d360d1c70c266445a7f1eabd36801e96366ee67/);
+  assert.match(helper, /manifest\\.sha256/);
+  assert.match(helper, /manifest\\.partLengths/);
+  assert.equal(packageJson.dependencies.sharp, "0.35.6");
+  const payloadManifest = JSON.parse(read("lockfile-payload/manifest.json"));
+  assert.equal(payloadManifest.formatVersion, 1);
+  assert.match(payloadManifest.sha256, /^[a-f0-9]{64}$/);
+  assert.ok(payloadManifest.partLengths.length > 0);
+  const payloadParts = payloadManifest.partLengths.map((_, index) =>
+    read("lockfile-payload/part-" + String(index).padStart(2, "0") + ".b64").trim()
+  );
+  assert.deepEqual(payloadParts.map((part) => part.length), payloadManifest.partLengths);
   assert.match(helper, /lockfileVersion !== 3/);
   assert.match(helper, /node_modules\/zod/);
   assert.ok(helper.includes('spawnSync(npm, ["ci", "--no-audit", "--no-fund"]'));
