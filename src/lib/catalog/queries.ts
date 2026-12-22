@@ -316,8 +316,6 @@ export async function getPublishedCollectionPage(slug: string): Promise<{
     .eq("collection_id", collection.id)
     .eq("deployment_environment", environment)
     .order("sort_order", { ascending: true })
-    .order("sort_order", { referencedTable: "products.product_media", ascending: true })
-    .limit(1, { referencedTable: "products.product_media" })
     .limit(48);
 
   if (error || !data) {
