@@ -174,6 +174,6 @@ test("canonical metadata, sitemap, robots and CI use the current naffeezz.com do
     ["CI build", ci]
   ]) {
     assert.ok(content.includes(canonical), name + " must use the current canonical domain");
-    assert.doesNotMatch(content, /https:\\/\\/naffeez\\.com(?:\\/|["\\s]|$)/, name + " must not point to the retired one-z domain");
+    assert.ok(!content.includes("https://naffeez.com"), name + " must not point to the retired one-z domain");
   }
 });
