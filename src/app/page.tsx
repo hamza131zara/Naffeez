@@ -12,7 +12,7 @@ import type { CSSProperties } from "react";
 
 export default async function HomePage() {
   const [catalog, campaign, sections, journalArticles, activeCategories, experienceContent] = await Promise.all([
-    getPublishedProducts({ limit: 24 }),
+    getPublishedProducts({ limit: 24, mediaLimit: 2 }),
     getPublishedStorefrontContent("homepage_campaign", {
       slides: [] as unknown[],
       eyebrow: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
@@ -244,7 +244,7 @@ export default async function HomePage() {
         <div className="category-grid">
           {categoryCards.map((category) => (
             <Link className="category-tile" href={"/shop?category=" + category.slug} key={category.slug}>
-              {homeBlocks.categories.showMedia && category.image && <Image className="category-tile__image" src={category.image.src} alt={category.image.alt || category.label} fill sizes="(max-width: 767px) 50vw, 20vw" unoptimized />}
+              {homeBlocks.categories.showMedia && category.image && <Image className="category-tile__image" src={category.image.src} alt={category.image.alt || category.label} fill sizes="(max-width: 767px) 50vw, 20vw" />}
               <span className="category-tile__shade" aria-hidden="true" />
               <strong>{category.label}</strong>
               <span className="category-tile__group">{category.group} <span aria-hidden="true">↗</span></span>
@@ -277,7 +277,7 @@ export default async function HomePage() {
             />
           ) : communityPosterUrl ? (
             <div className="homepage-community__poster">
-              <Image src={communityPosterUrl} alt={homeBlocks.community.mediaAlt || "Naffeez community story preview"} fill sizes="(max-width: 900px) 100vw, 50vw" unoptimized />
+              <Image src={communityPosterUrl} alt={homeBlocks.community.mediaAlt || "Naffeez community story preview"} fill sizes="(max-width: 900px) 100vw, 50vw" />
               <span>ABOUT NAFFEEZ · VIDEO PREVIEW</span>
               <small>Add a direct MP4/WebM with voice narration in Admin → Store Settings.</small>
             </div>
@@ -334,7 +334,7 @@ export default async function HomePage() {
             {homeBlocks.giftFeature.showFinePrint && homeBlocks.giftFeature.finePrint && <small>{homeBlocks.giftFeature.finePrint}</small>}
           </div>
           {homeBlocks.giftFeature.showMedia && giftImageUrl && <Link className="homepage-gift-feature__media" href={blockHref(homeBlocks.giftFeature.ctaHref, "/shop")} aria-label={homeBlocks.giftFeature.mediaAlt || "Explore the Naffeez gift feature"}>
-            {giftImageUrl && <Image src={giftImageUrl} alt={homeBlocks.giftFeature.mediaAlt || "Naffeez featured gift image"} fill sizes="(max-width: 900px) 100vw, 50vw" unoptimized />}
+            {giftImageUrl && <Image src={giftImageUrl} alt={homeBlocks.giftFeature.mediaAlt || "Naffeez featured gift image"} fill sizes="(max-width: 900px) 100vw, 50vw" />}
           </Link>}
         </section>}
       </div>}
@@ -344,7 +344,7 @@ export default async function HomePage() {
         <div className="homepage-spotlight__grid">
           {spotlightProducts.map((product) => <Link className="homepage-spotlight__card" href={"/products/" + product.slug} key={product.id}>
             <div className="homepage-spotlight__image">
-              {homeBlocks.spotlights.showMedia && product.images[0] && <Image src={product.images[0].src} alt="" fill sizes="(max-width: 767px) 100vw, 33vw" unoptimized />}
+              {homeBlocks.spotlights.showMedia && product.images[0] && <Image src={product.images[0].src} alt="" fill sizes="(max-width: 767px) 100vw, 33vw" />}
 
             </div>
             <strong>{product.title}</strong>
@@ -360,7 +360,7 @@ export default async function HomePage() {
           {homeBlocks.productStudio.showCta && homeBlocks.productStudio.ctaLabel && <Link className="button button--primary" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>{homeBlocks.productStudio.ctaLabel} <StoreIcon name="arrow-right" size={16} /></Link>}
         </div>
         {homeBlocks.productStudio.showMedia && studioImageUrl && <Link className="studio-feature__media studio-feature__media--has-image" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>
-          {studioImageUrl && <Image src={studioImageUrl} alt={homeBlocks.productStudio.mediaAlt || (studioProduct?.images[0]?.alt ?? "Naffeez Product Studio")} fill sizes="(max-width: 900px) 100vw, 55vw" unoptimized />}
+          {studioImageUrl && <Image src={studioImageUrl} alt={homeBlocks.productStudio.mediaAlt || (studioProduct?.images[0]?.alt ?? "Naffeez Product Studio")} fill sizes="(max-width: 900px) 100vw, 55vw" />}
           <span>PRODUCT STUDIO</span>
           {studioProduct && <small>{studioProduct.title}</small>}
         </Link>}
@@ -371,7 +371,7 @@ export default async function HomePage() {
       {(homeBlocks.editorialLeft.enabled || homeBlocks.editorialRight.enabled) && <section className="container homepage-editorial-strip homepage-managed-section" aria-label="Naffeez editorial highlights" style={blockSectionStyle(homeBlocks.editorialLeft)}>
         {homeBlocks.editorialLeft.enabled && <>
           {homeBlocks.editorialLeft.showMedia && editorialLeftImageUrl && <Link className="homepage-editorial-strip__image" href={editorialLeftProduct ? "/products/" + editorialLeftProduct.slug : "/shop"}>
-            <Image src={editorialLeftImageUrl} alt={homeBlocks.editorialLeft.mediaAlt || editorialLeftProduct?.images[0]?.alt || "Naffeez everyday edit"} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />
+            <Image src={editorialLeftImageUrl} alt={homeBlocks.editorialLeft.mediaAlt || editorialLeftProduct?.images[0]?.alt || "Naffeez everyday edit"} fill sizes="(max-width: 760px) 100vw, 25vw" />
           </Link>}
           <article className="homepage-editorial-strip__copy" style={blockCopyStyle(homeBlocks.editorialLeft)}>
             {homeBlocks.editorialLeft.showEyebrow && homeBlocks.editorialLeft.eyebrow && <p className="eyebrow">{homeBlocks.editorialLeft.eyebrow}</p>}
@@ -382,7 +382,7 @@ export default async function HomePage() {
         </>}
         {homeBlocks.editorialRight.enabled && <>
           {homeBlocks.editorialRight.showMedia && editorialRightImageUrl && <Link className="homepage-editorial-strip__image" href={editorialRightProduct ? "/products/" + editorialRightProduct.slug : "/shop"}>
-            <Image src={editorialRightImageUrl} alt={homeBlocks.editorialRight.mediaAlt || editorialRightProduct?.images[0]?.alt || "Naffeez product details"} fill sizes="(max-width: 760px) 100vw, 25vw" unoptimized />
+            <Image src={editorialRightImageUrl} alt={homeBlocks.editorialRight.mediaAlt || editorialRightProduct?.images[0]?.alt || "Naffeez product details"} fill sizes="(max-width: 760px) 100vw, 25vw" />
           </Link>}
           <article className="homepage-editorial-strip__copy" style={blockCopyStyle(homeBlocks.editorialRight)}>
             {homeBlocks.editorialRight.showEyebrow && homeBlocks.editorialRight.eyebrow && <p className="eyebrow">{homeBlocks.editorialRight.eyebrow}</p>}
@@ -422,7 +422,7 @@ export default async function HomePage() {
                 const imageUrl = safePublicHttpsUrl(card.imageUrl);
                 const photo = (
                   <article className="homepage-customer-photo" key={index}>
-                    {imageUrl && <Image src={imageUrl} alt={card.imageAlt || card.title || "Naffeez customer style"} fill sizes="(max-width: 620px) 70vw, 24vw" unoptimized />}
+                    {imageUrl && <Image src={imageUrl} alt={card.imageAlt || card.title || "Naffeez customer style"} fill sizes="(max-width: 620px) 70vw, 24vw" />}
                     {(card.title || card.meta) && <div className="homepage-customer-photo__caption">
                       {card.title && <strong>{card.title}</strong>}
                       {card.meta && <small>{card.meta}</small>}
@@ -444,7 +444,7 @@ export default async function HomePage() {
           {journalArticles.map((article) => <article className="journal-teaser-card" key={article.id}>
             <Link href={"/journal/" + article.slug} className="journal-teaser-card__media">
               {homeBlocks.journal.showMedia && (article.cover_url
-                ? <Image src={article.cover_url} alt={article.cover_alt_text || article.title} fill sizes="(max-width: 720px) 100vw, 33vw" unoptimized />
+                ? <Image src={article.cover_url} alt={article.cover_alt_text || article.title} fill sizes="(max-width: 720px) 100vw, 33vw" />
                 : <span className="image-empty"><strong>NAFFEEZ</strong><small>{article.category}</small></span>)}
             </Link>
             <div><p className="eyebrow">{article.category.toUpperCase()}</p>

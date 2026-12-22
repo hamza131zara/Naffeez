@@ -45,6 +45,7 @@ export function ProductFeatureCarousel({ products }: { products: Product[] }) {
             <Link
               className={"product-feature-carousel__item" + (active ? " is-center" : "")}
               href={"/products/" + product.slug}
+              prefetch={false}
               key={product.id}
               role="listitem"
               aria-label={"View " + product.title}
@@ -55,7 +56,7 @@ export function ProductFeatureCarousel({ products }: { products: Product[] }) {
             >
               <span className="product-feature-carousel__image">
                 {image
-                  ? <Image src={image.src} alt={image.alt || product.title} fill sizes="(max-width: 767px) 30vw, 20vw" unoptimized />
+                  ? <Image src={image.src} alt={image.alt || product.title} fill sizes="(max-width: 767px) 30vw, 20vw" />
                   : <span className="image-empty"><strong>NAFFEEZ</strong></span>}
               </span>
             </Link>

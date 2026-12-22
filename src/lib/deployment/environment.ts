@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { headers } from "next/headers";
 
 export type DeploymentEnvironment = "production" | "staging";
@@ -9,7 +10,7 @@ export type DeploymentEnvironment = "production" | "staging";
  * records by the public request host so staging previews cannot overwrite
  * Production catalog or published settings.
  */
-export async function getDeploymentEnvironment(): Promise<DeploymentEnvironment> {
+export const getDeploymentEnvironment = cache(async (): Promise<DeploymentEnvironment> => {
   const configured = process.env.NAFFEEZ_DEPLOYMENT_ENV?.trim().toLowerCase();
   if (configured === "staging" || configured === "production") return configured;
 
@@ -26,4 +27,4 @@ export async function getDeploymentEnvironment(): Promise<DeploymentEnvironment>
   }
 
   return "production";
-}
+});
