@@ -50,10 +50,7 @@ test("signed product gallery and recommendation images bypass the Next.js server
 
 
 test("campaign pagination controls sit outside the full-screen copy overlay", () => {
-  const copyClose = hero.indexOf("</div>\\n\\n        {slides.length > 1 && (");
-  const controls = hero.indexOf('className="campaign-carousel__controls"');
-  const media = hero.indexOf('className="campaign-carousel__media"');
-  assert.ok(copyClose >= 0 && controls > copyClose && media > controls);
+  assert.match(hero, /<\\/div>\\s*\\{slides\\.length > 1 && \\(\\s*<div className="campaign-carousel__controls"[\\s\\S]*?<\\/div>\\s*\\)\\}\\s*<div className="campaign-carousel__media"/);
 });
 
 test("live click QA uses the correct viewport and an actually available stock size", () => {
