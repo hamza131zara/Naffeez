@@ -49,13 +49,17 @@ test("signed product gallery and recommendation images bypass the Next.js server
 });
 
 
+
 test("campaign pagination controls sit outside the full-screen copy overlay", () => {
-  assert.match(hero, /<\\/div>\\s*\\{slides\\.length > 1 && \\(\\s*<div className="campaign-carousel__controls"[\\s\\S]*?<\\/div>\\s*\\)\\}\\s*<div className="campaign-carousel__media"/);
+  const copyBoundary = "        </div>" + String.fromCharCode(10, 10) + "        {slides.length > 1 && (";
+  const controls = hero.indexOf('className="campaign-carousel__controls"');
+  const media = hero.indexOf('className="campaign-carousel__media"');
+  assert.ok(hero.includes(copyBoundary) && controls > hero.indexOf(copyBoundary) && media > controls);
 });
 
 test("live click QA uses the correct viewport and an actually available stock size", () => {
   assert.match(browserQa, /setViewportSize\(\{ width: 375, height: 812 \}\)[\s\S]*?Product wishlist toggles/);
   assert.match(browserQa, /setViewportSize\(\{ width: 1440, height: 900 \}\)[\s\S]*?Product quick view opens and closes/);
-  assert.match(browserQa, /button\\.variant-option:not\\(:disabled\\)/);
+  assert.ok(browserQa.includes(".product-size-options button.variant-option:not(:disabled)"));
   assert.match(browserQa, /line\.sizeLabel === sizeLabel/);
 });
