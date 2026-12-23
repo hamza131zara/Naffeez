@@ -24,7 +24,7 @@ export default async function AdminOrdersPage({ searchParams }: {
   const fromDate = dateValue(params.from);
   const toDate = dateValue(params.to);
   let query = admin.from("orders")
-    .select("id,order_number,customer_name_snapshot,customer_phone_snapshot,status,source,total_minor,created_at,order_items(id)", { count: "exact" })
+    .select("id,order_number,customer_name_snapshot,customer_phone_snapshot,customer_second_phone_snapshot,status,source,total_minor,created_at,order_items(id)", { count: "exact" })
     .eq("deployment_environment", environment)
     .order("created_at", { ascending: false })
     .range(pageNumber * 50, pageNumber * 50 + 49);
