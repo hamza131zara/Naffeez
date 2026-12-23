@@ -219,6 +219,9 @@ export async function previewCheckoutQuote(
     status: "error",
     message: "Enter your full name, valid phone number, delivery address and city. The second phone, email, province, postal code and delivery note are optional."
   };
+  if (parsed.guestDetails && user.is_anonymous !== true) {
+    return { status: "error", message: "Use a saved delivery address when signed in to your Naffeez account." };
+  }
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
@@ -256,6 +259,7 @@ export async function createCustomerCheckoutOrder(formData: FormData) {
   const parsed = parseCheckoutForm(formData);
   const idempotency = uuid.safeParse(field(formData, "idempotency_key"));
   if (!parsed || !idempotency.success) redirect("/checkout?error=details");
+  if (parsed.guestDetails && user.is_anonymous !== true) redirect("/checkout?error=details");
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
