@@ -84,8 +84,8 @@ export default async function AdminPromotionsPage({ searchParams }: {
         <label className="admin-field"><span>Fixed discount (PKR · fixed amount only)</span><input name="fixed_amount" type="number" min="0" step="0.01" placeholder="e.g. 500" /></label>
         <label className="admin-field">
           <span>Minimum merchandise spend (PKR)</span>
-          <input name="min_subtotal" type="number" min="0" step="0.01" defaultValue="5000.01" required />
-          <small>Use 5000.01 to require a merchandise subtotal greater than PKR 5,000. Delivery is excluded.</small>
+          <input name="min_subtotal" type="number" min="0" step="0.01" defaultValue="4500.00" required />
+          <small>Enter the minimum merchandise subtotal required to redeem the voucher. Delivery charges are excluded.</small>
         </label>
         <label className="admin-field"><span>Maximum discount cap (optional PKR)</span><input name="max_discount" type="number" min="0" step="0.01" placeholder="No cap" /></label>
         <label className="admin-field"><span>Total redemptions (optional)</span><input name="total_redemption_limit" type="number" min="1" step="1" placeholder="Unlimited" /></label>
