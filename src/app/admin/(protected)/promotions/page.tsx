@@ -3,13 +3,13 @@ import { formatPKR } from "@/lib/format";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
-import { createVoucher, toggleGiftCardStatus, toggleVoucherStatus } from "./actions";
+import { createVoucher, deleteVoucher, toggleGiftCardStatus, toggleVoucherStatus } from "./actions";
 import { AdminGiftCardCreator } from "@/components/admin-gift-card-creator";
 
 export const metadata = { title: "Promotions & Gift Cards" };
 
 export default async function AdminPromotionsPage({ searchParams }: {
-  searchParams: Promise<{ error?: string; created?: string; updated?: string }>;
+  searchParams: Promise<{ error?: string; created?: string; updated?: string; deleted?: string }>;
 }) {
   await requireAdminPermission("promotions.manage");
   const environment = await getDeploymentEnvironment();
@@ -48,10 +48,26 @@ export default async function AdminPromotionsPage({ searchParams }: {
       <Link className="button button--secondary" href="/admin/checkout-settings">Checkout settings ↗</Link>
     </header>
     {params.error && <p className="auth-message auth-message--error" role="alert">
-      The promotion change could not be saved ({params.error}). Review the fields and try again.
+      {params.error === "voucher-category-overlap"
+        ? "A category is selected in both the allow and exclude lists. Remove it from one list. To include every category, leave both category lists unchecked."
+        : params.error === "voucher-product-overlap"
+          ? "A product is selected in both the allow and exclude lists. Remove it from one list."
+          : params.error === "voucher-code-taken"
+            ? "That voucher code already exists. Use Edit on the existing campaign instead of creating a duplicate."
+            : params.error === "voucher-used-delete"
+              ? "This voucher has already been redeemed and cannot be deleted because order history must be preserved. Pause it to prevent future use."
+              : params.error === "voucher-delete"
+                ? "The voucher could not be deleted. It may have an order redemption record; refresh and check its usage."
+                : params.error === "voucher-check"
+                  ? "The voucher code could not be checked for duplicates. Please try again."
+                  : params.error === "scope"
+                    ? "One or more selected products/categories are not available in this environment. Refresh the page and try again."
+                    : params.error === "voucher-validation"
+                      ? "Check the campaign title, code, reward, minimum spend, limits, dates and eligibility selections."
+                      : "The promotion change could not be saved (" + params.error + "). Review the fields and try again."}
     </p>}
-    {(params.created || params.updated) && <p className="auth-message auth-message--success" role="status">
-      The promotion change has been saved.
+    {(params.created || params.updated || params.deleted) && <p className="auth-message auth-message--success" role="status">
+      {params.deleted ? "The unused voucher was permanently deleted." : "The promotion change has been saved."}
     </p>}
 
     <section className="admin-settings-panel">
@@ -124,7 +140,7 @@ export default async function AdminPromotionsPage({ searchParams }: {
         <label className="admin-checkbox"><input type="checkbox" name="is_active" /> Activate immediately</label>
         <p className="form-note admin-field--wide">
           Eligibility, dates, minimum spend, usage limits and product/category scope are verified by the database on quote and order creation.
-          Voucher rules cannot be edited after creation in this phase; pause a campaign and create a revised code instead.
+          You can edit campaign rules at any time. Used vouchers cannot be permanently deleted; pause them to preserve order and redemption history.
         </p>
         <button className="button button--primary" type="submit">Create voucher campaign</button>
       </form>
@@ -152,11 +168,23 @@ export default async function AdminPromotionsPage({ searchParams }: {
               <td>{used}{voucher.total_redemption_limit ? " / " + voucher.total_redemption_limit : " / unlimited"}</td>
               <td>{new Date(voucher.starts_at).toLocaleDateString("en-PK")}{voucher.ends_at ? " – " + new Date(voucher.ends_at).toLocaleDateString("en-PK") : ""}</td>
               <td><span className={"admin-status-pill " + (voucher.is_active ? "is-published" : "")}>{voucher.is_active ? "Active" : "Paused"}</span></td>
-              <td><form action={toggleVoucherStatus}>
-                <input type="hidden" name="voucher_id" value={voucher.id} />
-                <input type="hidden" name="next_status" value={voucher.is_active ? "paused" : "active"} />
-                <button className="text-action" type="submit">{voucher.is_active ? "Pause" : "Activate"}</button>
-              </form></td>
+              <td>
+                <div className="admin-table-actions">
+                  <Link className="text-action" href={"/admin/promotions/" + voucher.id}>Edit</Link>
+                  <form action={toggleVoucherStatus}>
+                    <input type="hidden" name="voucher_id" value={voucher.id} />
+                    <input type="hidden" name="next_status" value={voucher.is_active ? "paused" : "active"} />
+                    <button className="text-action" type="submit">{voucher.is_active ? "Pause" : "Activate"}</button>
+                  </form>
+                  {used === 0
+                    ? <form action={deleteVoucher}>
+                        <input type="hidden" name="voucher_id" value={voucher.id} />
+                        <input type="hidden" name="confirm_delete" value="yes" />
+                        <button className="text-action text-action--danger" type="submit">Delete</button>
+                      </form>
+                    : <small title="Keep this voucher because it has order redemption history.">Used · keep history</small>}
+                </div>
+              </td>
             </tr>;
           })}</tbody>
         </table>
