@@ -22,6 +22,7 @@ export default async function CheckoutPage({ searchParams }: {
         <p className="eyebrow">NAFFEEZ · GUEST CHECKOUT</p>
         <h1>Continue without an account</h1>
         <p>No sign-up, password or sign-in is required. We are preparing your secure checkout session.</p>
+        <p className="form-note">Already have a Naffeez account? <Link href="/account/login?next=/checkout">Sign in</Link>. You can also continue without an account.</p>
       </header>
       <CheckoutGuestSessionBootstrap />
     </div>;
