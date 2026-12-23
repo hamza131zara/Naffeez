@@ -8,6 +8,7 @@ const gallery = readFileSync(new URL("../src/components/product-gallery.tsx", im
 const recommendations = readFileSync(new URL("../src/components/product-feature-carousel.tsx", import.meta.url), "utf8");
 const hero = readFileSync(new URL("../src/components/hero-campaign-carousel.tsx", import.meta.url), "utf8");
 const browserQa = readFileSync(new URL("../scripts/production-browser-qa.mjs", import.meta.url), "utf8");
+const styles = readFileSync(new URL("../src/app/globals.css", import.meta.url), "utf8");
 
 test("Production image optimization is restricted to the authenticated Production deployment", () => {
   assert.match(route, /timingSafeEqual/);
@@ -64,4 +65,16 @@ test("live click QA uses the correct viewport and an actually available stock si
   assert.ok(browserQa.includes('clickTest("Product quick view opens and closes"'));
   assert.ok(browserQa.includes(".product-size-options button.variant-option:not(:disabled)"));
   assert.ok(browserQa.includes("line.sizeLabel === expectedSize"));
+});
+
+
+test("decorative campaign media cannot intercept pagination controls", () => {
+  assert.ok(styles.includes(`.campaign-carousel__media,
+.campaign-carousel__media * {
+  pointer-events: none;`));
+  assert.ok(browserQa.includes("isMobile: true"));
+  assert.ok(browserQa.includes("hasTouch: true"));
+  assert.ok(browserQa.includes('const mobilePage = await mobileContext.newPage();'));
+  assert.ok(browserQa.includes('await dots.nth(1).tap();'));
+  assert.ok(browserQa.includes('await toggle.tap();'));
 });

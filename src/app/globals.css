@@ -4202,6 +4202,11 @@ video {
 .campaign-carousel__copy :is(a, button) {
   pointer-events: auto;
 }
+/* The full-screen campaign media is decorative; never let it swallow taps on controls. */
+.campaign-carousel__media,
+.campaign-carousel__media * {
+  pointer-events: none;
+}
 .campaign-carousel__controls {
   z-index: 10;
 }
