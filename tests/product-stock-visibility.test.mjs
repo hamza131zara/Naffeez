@@ -56,6 +56,6 @@ test("alternate variant selector also reports remaining stock", () => {
 test("stock labels remain visible and accessible in responsive Product Studio controls", () => {
   assert.match(css, /\.product-size-options \.variant-option__stock/);
   assert.match(css, /\.product-color-swatch\.is-sold-out::after/);
-  assert.match(studio, /aria-describedby=\{\\"product-stock-\\" \\+ \\(variant\\?\\.id \\?\\? value\\)\\}/);
-  assert.match(studio, /className=\"variant-option__stock\"/);
+  assert.ok(studio.includes('aria-describedby={"product-stock-" + (variant?.id ?? value)}'));
+  assert.match(studio, /className="variant-option__stock"/);
 });
