@@ -184,7 +184,9 @@ test("customer order and cart pages preserve signed-in account ownership", () =>
   assert.ok(customerOrdersPage.includes('.eq("user_id", data.user.id)'));
   assert.ok(customerOrderPage.includes('.eq("user_id", auth.user.id)'));
   assert.ok(cartView.includes("Proceed to secure checkout"));
-  assert.ok(checkoutPage.includes("/account/login?next=/checkout"));
+  assert.ok(checkoutPage.includes("CheckoutGuestSessionBootstrap"));
+  assert.ok(checkoutPage.includes("auth.user.is_anonymous"));
+  assert.ok(!checkoutPage.includes("/account/login?next=/checkout"));
 });
 
 
