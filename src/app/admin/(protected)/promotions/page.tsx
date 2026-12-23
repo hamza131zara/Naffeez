@@ -5,6 +5,7 @@ import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { createVoucher, deleteVoucher, toggleGiftCardStatus, toggleVoucherStatus } from "./actions";
 import { AdminGiftCardCreator } from "@/components/admin-gift-card-creator";
+import { AdminDeleteVoucherButton } from "@/components/admin-delete-voucher-button";
 
 export const metadata = { title: "Promotions & Gift Cards" };
 
@@ -180,7 +181,7 @@ export default async function AdminPromotionsPage({ searchParams }: {
                     ? <form action={deleteVoucher}>
                         <input type="hidden" name="voucher_id" value={voucher.id} />
                         <input type="hidden" name="confirm_delete" value="yes" />
-                        <button className="text-action text-action--danger" type="submit">Delete</button>
+                        <AdminDeleteVoucherButton />
                       </form>
                     : <small title="Keep this voucher because it has order redemption history.">Used · keep history</small>}
                 </div>
