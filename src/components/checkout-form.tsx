@@ -33,6 +33,8 @@ type Address = {
   city: string;
   province: string | null;
   postal_code: string | null;
+  second_phone?: string | null;
+  contact_email?: string | null;
 };
 
 type PaymentMethod = {
@@ -79,11 +81,13 @@ function parseCartSnapshot(snapshot: string): CartLine[] {
 export function CheckoutForm({
   addresses,
   methods,
-  idempotencyKey
+  idempotencyKey,
+  guestMode
 }: {
   addresses: Address[];
   methods: PaymentMethod[];
   idempotencyKey: string;
+  guestMode: boolean;
 }) {
   const cartSnapshot = useSyncExternalStore(
     subscribeToCart,
@@ -98,6 +102,18 @@ export function CheckoutForm({
   );
   const [voucherCode, setVoucherCode] = useState("");
   const [giftCardCode, setGiftCardCode] = useState("");
+  const [guestDetails, setGuestDetails] = useState({
+    recipientName: "",
+    phone: "",
+    secondPhone: "",
+    email: "",
+    addressLine1: "",
+    addressLine2: "",
+    city: "",
+    province: "",
+    postalCode: "",
+    note: ""
+  });
   const [previewState, previewAction, previewPending] = useActionState(
     previewCheckoutQuote,
     initialState
@@ -111,16 +127,34 @@ export function CheckoutForm({
     [lines]
   );
 
+  const guestDetailsFingerprint = guestMode ? JSON.stringify(guestDetails) : "";
   const quoteFingerprint = useMemo(
     () => [
       itemsJson,
-      addressId,
+      guestMode ? guestDetailsFingerprint : addressId,
       paymentMethod,
       voucherCode.trim().toUpperCase(),
       giftCardCode.trim().toUpperCase()
     ].join("|"),
-    [itemsJson, addressId, paymentMethod, voucherCode, giftCardCode]
+    [itemsJson, guestMode, guestDetailsFingerprint, addressId, paymentMethod, voucherCode, giftCardCode]
   );
+
+  const isValidGuestPhone = (value: string) =>
+    /^[+0-9() .-]{7,24}$/.test(value) && value.replace(/\D/g, "").length >= 7;
+  const guestDetailsValid = !guestMode || (
+    guestDetails.recipientName.trim().length >= 2 &&
+    isValidGuestPhone(guestDetails.phone.trim()) &&
+    (!guestDetails.secondPhone.trim() || isValidGuestPhone(guestDetails.secondPhone.trim())) &&
+    (!guestDetails.email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestDetails.email.trim())) &&
+    guestDetails.addressLine1.trim().length >= 5 &&
+    guestDetails.city.trim().length >= 2 &&
+    guestDetails.note.length <= 500
+  );
+  const canVerify = guestMode ? guestDetailsValid : Boolean(addressId);
+
+  function updateGuestDetail(field: keyof typeof guestDetails, value: string) {
+    setGuestDetails((current) => ({ ...current, [field]: value }));
+  }
 
   const quoteIsCurrent =
     previewState.status === "success" &&
@@ -159,11 +193,11 @@ export function CheckoutForm({
     </div>;
   }
 
-  if (!addresses.length) {
+  if (!guestMode && !addresses.length) {
     return <div className="empty-state">
       <p className="eyebrow">DELIVERY ADDRESS</p>
       <h1>Add a delivery address first.</h1>
-      <p>Checkout uses an address saved in your Naffeez account.</p>
+      <p>Save an address in your account or continue through guest checkout in a private browser session.</p>
       <Link className="button button--primary" href="/account">Manage your addresses</Link>
     </div>;
   }
@@ -184,12 +218,73 @@ export function CheckoutForm({
       <input type="hidden" name="payment_method_code" value={paymentMethod} />
       <input type="hidden" name="voucher_code" value={voucherCode} />
       <input type="hidden" name="gift_card_code" value={giftCardCode} />
+      <input type="hidden" name="guest_mode" value={guestMode ? "1" : "0"} />
+      {guestMode && <>
+        <input type="hidden" name="recipient_name" value={guestDetails.recipientName} />
+        <input type="hidden" name="phone" value={guestDetails.phone} />
+        <input type="hidden" name="second_phone" value={guestDetails.secondPhone} />
+        <input type="hidden" name="contact_email" value={guestDetails.email} />
+        <input type="hidden" name="address_line1" value={guestDetails.addressLine1} />
+        <input type="hidden" name="address_line2" value={guestDetails.addressLine2} />
+        <input type="hidden" name="city" value={guestDetails.city} />
+        <input type="hidden" name="province" value={guestDetails.province} />
+        <input type="hidden" name="postal_code" value={guestDetails.postalCode} />
+        <input type="hidden" name="delivery_note" value={guestDetails.note} />
+      </>}
     </>
   );
 
   return <div className="checkout-layout">
     <div className="checkout-main">
-      <section className="checkout-panel">
+      {guestMode ? <section className="checkout-panel">
+        <p className="eyebrow">01 · DELIVERY DETAILS</p>
+        <h2>Where should we send your order?</h2>
+        <p className="form-note">No account or password is needed. Enter the details our delivery team will use to contact you and deliver your parcel.</p>
+        <div className="checkout-code-grid">
+          <label className="checkout-field">
+            <span>Full name</span>
+            <input value={guestDetails.recipientName} onChange={(event) => updateGuestDetail("recipientName", event.target.value)} required minLength={2} maxLength={120} autoComplete="name" placeholder="Your full name" />
+          </label>
+          <label className="checkout-field">
+            <span>Phone / WhatsApp</span>
+            <input type="tel" value={guestDetails.phone} onChange={(event) => updateGuestDetail("phone", event.target.value)} required minLength={7} maxLength={24} autoComplete="tel" placeholder="+92 3XX XXXXXXX" />
+          </label>
+          <label className="checkout-field">
+            <span>Second phone <small>(optional)</small></span>
+            <input type="tel" value={guestDetails.secondPhone} onChange={(event) => updateGuestDetail("secondPhone", event.target.value)} maxLength={24} placeholder="Alternate contact number" />
+          </label>
+          <label className="checkout-field">
+            <span>Email <small>(optional)</small></span>
+            <input type="email" value={guestDetails.email} onChange={(event) => updateGuestDetail("email", event.target.value)} maxLength={254} autoComplete="email" placeholder="For order updates and receipt" />
+          </label>
+        </div>
+        <label className="checkout-field">
+          <span>Delivery address</span>
+          <input value={guestDetails.addressLine1} onChange={(event) => updateGuestDetail("addressLine1", event.target.value)} required minLength={5} maxLength={240} autoComplete="street-address" placeholder="House number, street, area and landmark" />
+        </label>
+        <label className="checkout-field">
+          <span>Address line 2 <small>(optional)</small></span>
+          <input value={guestDetails.addressLine2} onChange={(event) => updateGuestDetail("addressLine2", event.target.value)} maxLength={240} placeholder="Apartment, floor or nearby landmark" />
+        </label>
+        <div className="checkout-code-grid">
+          <label className="checkout-field">
+            <span>City</span>
+            <input value={guestDetails.city} onChange={(event) => updateGuestDetail("city", event.target.value)} required minLength={2} maxLength={100} autoComplete="address-level2" placeholder="e.g. Lahore" />
+          </label>
+          <label className="checkout-field">
+            <span>Province / region <small>(optional)</small></span>
+            <input value={guestDetails.province} onChange={(event) => updateGuestDetail("province", event.target.value)} maxLength={100} autoComplete="address-level1" placeholder="e.g. Punjab" />
+          </label>
+          <label className="checkout-field">
+            <span>Postal code <small>(optional)</small></span>
+            <input value={guestDetails.postalCode} onChange={(event) => updateGuestDetail("postalCode", event.target.value)} maxLength={24} autoComplete="postal-code" />
+          </label>
+        </div>
+        <label className="checkout-field">
+          <span>Delivery note <small>(optional)</small></span>
+          <textarea value={guestDetails.note} onChange={(event) => updateGuestDetail("note", event.target.value)} maxLength={500} rows={3} placeholder="Gate code, preferred delivery time or directions for the rider." />
+        </label>
+      </section> : <section className="checkout-panel">
         <p className="eyebrow">01 · DELIVERY ADDRESS</p>
         <h2>Where should we send it?</h2>
         <label className="checkout-field">
@@ -209,7 +304,7 @@ export function CheckoutForm({
           </div>
         )}
         <Link className="text-link" href="/account">Add or edit saved addresses ↗</Link>
-      </section>
+      </section>}
 
       <section className="checkout-panel">
         <p className="eyebrow">02 · PAYMENT METHOD</p>
@@ -279,7 +374,7 @@ export function CheckoutForm({
         <form action={previewAction}>
           {hiddenFields}
           <input type="hidden" name="quote_fingerprint" value={quoteFingerprint} />
-          <button className="button button--secondary" type="submit" disabled={previewPending || !addressId}>
+          <button className="button button--secondary" type="submit" disabled={previewPending || !canVerify}>
             {previewPending ? "Checking prices and stock…" : "Verify prices, delivery & offers"}
           </button>
         </form>
@@ -333,7 +428,7 @@ export function CheckoutForm({
       <form action={createCustomerCheckoutOrder} className="checkout-place-form">
         {hiddenFields}
         <input type="hidden" name="idempotency_key" value={idempotencyKey} />
-        <button className="button button--primary" type="submit" disabled={!quoteIsCurrent || !addressId}>
+        <button className="button button--primary" type="submit" disabled={!quoteIsCurrent || !canVerify}>
           {quoteIsCurrent ? "Place order · " + formatPKR(previewState.quote?.total_minor || 0) : "Verify your order to continue"}
         </button>
       </form>

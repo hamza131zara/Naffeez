@@ -13,6 +13,7 @@ export default async function CustomerOrdersPage() {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) redirect("/account/login?next=/account/orders");
 
+  const guestMode = data.user.is_anonymous === true;
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const { data: orders, error: orderError } = await admin.from("orders")
@@ -32,11 +33,12 @@ export default async function CustomerOrdersPage() {
   return <div className="container page-section account-page">
     <div className="account-heading">
       <div>
-        <p className="eyebrow">YOUR NAFFEEZ ACCOUNT</p>
-        <h1>Your orders</h1>
+        <p className="eyebrow">{guestMode ? "GUEST CHECKOUT" : "YOUR NAFFEEZ ACCOUNT"}</p>
+        <h1>{guestMode ? "Your guest order history" : "Your orders"}</h1>
         <p>Track order status and payment reviews.</p>
+        {guestMode && <p className="form-note">Guest orders stay linked to this secure browser session.</p>}
       </div>
-      <Link className="button button--secondary" href="/account">Account settings</Link>
+      {!guestMode && <Link className="button button--secondary" href="/account">Account settings</Link>}
     </div>
     {orderError && <p className="auth-message auth-message--error" role="alert">We could not load your orders. Please refresh the page.</p>}
     {(orders || []).length ? <div className="customer-order-list">
