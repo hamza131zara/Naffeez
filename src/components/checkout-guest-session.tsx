@@ -12,40 +12,34 @@ export function CheckoutGuestSessionBootstrap() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    let cancelled = false;
-
     async function prepareGuestSession() {
-      const supabase = createSupabaseBrowserClient();
-      if (!supabase) {
-        if (!cancelled) setMessage("Guest checkout is temporarily unavailable. Please contact Naffeez support.");
-        return;
-      }
-
-      const { data: current } = await supabase.auth.getUser();
-      if (current.user) {
-        router.refresh();
-        return;
-      }
-
-      const { data, error } = await supabase.auth.signInAnonymously();
-      if (error || !data.user) {
-        console.error("[checkout] Guest session could not be created", {
-          message: error?.message || "No guest session returned"
-        });
-        if (!cancelled) {
-          const reason = (error?.message || "").toLowerCase();
-          setMessage(reason.includes("anonymous") && (reason.includes("disabled") || reason.includes("not enabled"))
-            ? "Guest checkout is not enabled yet. The store team must turn on Allow anonymous sign-ins in Supabase Auth."
-            : "We could not prepare secure guest checkout. Please refresh the page or contact Naffeez support.");
+      try {
+        const supabase = createSupabaseBrowserClient();
+        if (!supabase) {
+          setMessage("Guest checkout is temporarily unavailable. Please contact Naffeez support.");
+          return;
         }
-        return;
-      }
 
-      router.refresh();
+        const { data: current } = await supabase.auth.getUser();
+        if (current.user) {
+          router.refresh();
+          return;
+        }
+
+        const { data, error } = await supabase.auth.signInAnonymously();
+        if (error || !data.user) throw new Error(error?.message || "No guest session returned");
+        router.refresh();
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Unknown guest session error";
+        console.error("[checkout] Guest session could not be created", { message });
+        const reason = message.toLowerCase();
+        setMessage(reason.includes("anonymous") && (reason.includes("disabled") || reason.includes("not enabled"))
+          ? "Guest checkout is not enabled yet. The store team must turn on Allow anonymous sign-ins in Supabase Auth."
+          : "We could not prepare secure guest checkout. Please refresh the page or contact Naffeez support.");
+      }
     }
 
     void prepareGuestSession();
-    return () => { cancelled = true; };
   }, [router]);
 
   return <div className="loading-panel" role="status" aria-live="polite">
