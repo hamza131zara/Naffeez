@@ -8,6 +8,7 @@ export const HOMEPAGE_BLOCK_IDS = [
   "giftFeature",
   "spotlights",
   "productStudio",
+  "fullWidthBanner",
   "ticker",
   "editorialLeft",
   "editorialRight",
@@ -55,6 +56,7 @@ export type HomepageBlock = {
   posterUrl: string;
   productSlug: string;
   productSlugs: string[];
+  categorySlugs: string[];
   mark: string;
   code: string;
   finePrint: string;
@@ -104,7 +106,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     showCta: false, ctaLabel: "View all categories", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
     productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
     backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
-    marginTopPx: 18, marginBottomPx: 18, items: []
+    marginTopPx: 18, marginBottomPx: 18, items: [], categorySlugs: []
   },
   selectedPieces: {
     enabled: true, showEyebrow: true, eyebrow: "THE CURRENT EDIT", showTitle: true, title: "Selected pieces", showBody: true, body: "Products published by the Naffeez team.",
@@ -158,6 +160,14 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
     backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
     marginTopPx: 18, marginBottomPx: 18, items: []
+  },
+  fullWidthBanner: {
+    enabled: true, showEyebrow: false, eyebrow: "", showTitle: false, title: "A moment to make your own",
+    showBody: false, body: "", showCta: false, ctaLabel: "Explore the collection", ctaHref: "/shop",
+    showMedia: true, mediaUrl: "", mediaAlt: "Naffeez full-width campaign banner", videoUrl: "", posterUrl: "",
+    productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "center",
+    backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
+    marginTopPx: 0, marginBottomPx: 18, items: []
   },
   editorialLeft: {
     enabled: true, showEyebrow: true, eyebrow: "THE EVERYDAY EDIT", showTitle: true, title: "Made for the everyday",
@@ -295,6 +305,7 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       title: textValue(experience.spotlight_title, HOMEPAGE_BLOCK_DEFAULTS.spotlights.title)
     },
     productStudio: { enabled: sections.show_product_studio !== false },
+    fullWidthBanner: {},
     editorialLeft: {
       enabled: booleanValue(experience.editorial_enabled, true),
       productSlug: textValue(experience.editorial_left_product_slug, HOMEPAGE_BLOCK_DEFAULTS.editorialLeft.productSlug),
@@ -369,6 +380,10 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
             : [])
           .filter((value): value is string => typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))
       )).slice(0, id === "spotlights" ? 3 : 8),
+      categorySlugs: Array.from(new Set(
+        (Array.isArray(merged.categorySlugs) ? merged.categorySlugs : [])
+          .filter((value): value is string => typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))
+      )).slice(0, 60),
       mark: textValue(merged.mark, base.mark),
       code: textValue(merged.code, base.code),
       finePrint: textValue(merged.finePrint, base.finePrint),

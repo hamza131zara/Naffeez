@@ -351,6 +351,7 @@ export async function saveHomepageExperience(formData: FormData) {
     posterUrl: optionalHttpsUrl,
     productSlug: z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     productSlugs: z.array(z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(8),
+    categorySlugs: z.array(z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(60),
     mark: z.string().trim().max(12),
     code: z.string().trim().max(32).regex(/^[A-Za-z0-9_-]*$/),
     finePrint: z.string().trim().max(240),
@@ -391,8 +392,10 @@ export async function saveHomepageExperience(formData: FormData) {
     const limit = id === "selectedPieces" ? 8 : id === "spotlights" ? 3 : 0;
     return selected.length <= limit && new Set(selected).size === selected.length;
   });
+  const validCategoryPlacements = parsed.success && completeBlockSet
+    && new Set(parsed.data.categories.categorySlugs).size === parsed.data.categories.categorySlugs.length;
 
-  if (!parsed.success || !completeBlockSet || !validSlugs.success || !validProductPlacements) {
+  if (!parsed.success || !completeBlockSet || !validSlugs.success || !validProductPlacements || !validCategoryPlacements) {
     redirect("/admin/store-settings/homepage-sections?error=homepage-experience");
   }
 
@@ -401,6 +404,20 @@ export async function saveHomepageExperience(formData: FormData) {
   const requestedProductSlugs = Array.from(new Set(
     Object.values(parsed.data).flatMap((block) => [...block.productSlugs, block.productSlug].filter(Boolean))
   ));
+  const requestedCategorySlugs = parsed.data.categories.categorySlugs;
+  let validCategorySlugs = new Set<string>();
+  let cleanedCategorySelections = false;
+  if (requestedCategorySlugs.length) {
+    const { data: availableCategories, error: categoryError } = await admin
+      .from("categories")
+      .select("slug")
+      .eq("deployment_environment", environment)
+      .eq("is_active", true)
+      .in("slug", requestedCategorySlugs);
+    if (categoryError) redirect("/admin/store-settings/homepage-sections?error=homepage-categories-query");
+    validCategorySlugs = new Set((availableCategories || []).map((category) => category.slug));
+    cleanedCategorySelections = requestedCategorySlugs.some((slug) => !validCategorySlugs.has(slug));
+  }
   let validProductSlugs = new Set<string>();
   let cleanedProductReferences = false;
   if (requestedProductSlugs.length) {
@@ -432,6 +449,7 @@ export async function saveHomepageExperience(formData: FormData) {
     id,
     {
       ...block,
+      categorySlugs: id === "categories" ? block.categorySlugs.filter((slug) => validCategorySlugs.has(slug)) : [],
       productSlug: block.productSlug && validProductSlugs.has(block.productSlug) ? block.productSlug : "",
       productSlugs: block.productSlugs.map((slug) => slug && validProductSlugs.has(slug) ? slug : "")
     }
@@ -512,7 +530,9 @@ export async function saveHomepageExperience(formData: FormData) {
     await homepageMediaBatch?.cleanup().catch(() => undefined);
     redirect("/admin/store-settings/homepage-sections?error=save");
   }
-  redirect("/admin/store-settings/homepage-sections?updated=homepage-experience" + (cleanedProductReferences ? "&products-cleaned=1" : ""));
+  redirect("/admin/store-settings/homepage-sections?updated=homepage-experience"
+    + (cleanedProductReferences ? "&products-cleaned=1" : "")
+    + (cleanedCategorySelections ? "&categories-cleaned=1" : ""));
 }
 
 export async function saveCategorySizeGuides(formData: FormData) {

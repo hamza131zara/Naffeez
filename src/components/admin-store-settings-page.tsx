@@ -30,6 +30,7 @@ export type StoreSettingsSearchParams = {
   mediaReason?: string;
   campaign?: string;
   "products-cleaned"?: string;
+  "categories-cleaned"?: string;
 };
 
 type StoreSettingsSection =
@@ -50,7 +51,7 @@ const PAGE_META: Record<StoreSettingsSection, { eyebrow: string; title: string; 
   "homepage-sections": {
     eyebrow: "HOMEPAGE CONTROL CENTER",
     title: "Homepage section editor",
-    description: "Manage the About Naffeez video, homepage copy, images, product placements, visibility, alignment, colours and spacing."
+    description: "Manage the About Naffeez video and narration, configurable category tiles, the full-width banner after Product Studio, homepage copy, images and product placements."
   },
   navigation: {
     eyebrow: "STOREFRONT NAVBAR",
@@ -275,7 +276,7 @@ export async function AdminStoreSettingsPage({
   const navigationItems = normalizeStoreNavigation(content.store_navigation?.value_json);
   const [{ products: homepageProducts }, { data: allSizeGuideCategories }] = await Promise.all([
     getPublishedProducts({ limit: 100 }),
-    admin.from("categories").select("id,name,slug,parent_id,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true })
+    admin.from("categories").select("id,name,slug,parent_id,is_active,sort_order").eq("deployment_environment", environment).order("sort_order", { ascending: true })
   ]);
   const sizeGuideCategories = (allSizeGuideCategories || []).filter((item) => item.parent_id);
   const categoryGuideSlugs = new Set(sizeGuideCategories.map((item) => item.slug));
@@ -303,6 +304,7 @@ export async function AdminStoreSettingsPage({
 
     {params.updated && <p className="auth-message auth-message--success" role="status">Settings saved successfully ({params.updated}).</p>}
     {params["products-cleaned"] && <p className="auth-message auth-message--success" role="status">Your homepage changes were saved. One or more old product selections were cleared because those products are no longer published with usable gallery images. Your valid product selections were kept.</p>}
+    {params["categories-cleaned"] && <p className="auth-message auth-message--success" role="status">Your homepage changes were saved. A category selection was removed because that category is no longer active. All other selected categories and their order were kept.</p>}
     {params.error && <p className="auth-message auth-message--error" role="alert">
       {params.error === "campaign-none-enabled" ? "Enable at least one campaign before publishing the homepage carousel."
         : params.error === "campaign-media" ? "Campaign " + (params.campaign || "") + " is enabled but has no hero image or video. Add media or disable that campaign."
@@ -316,6 +318,7 @@ export async function AdminStoreSettingsPage({
         : params.error === "custom-size-guide" ? "A reusable chart needs a unique slug, a title, and a complete measurement table with at least one size row."
         : params.error === "custom-size-guide-slug" ? "That chart slug is already used by a category. Choose another URL slug."
         : params.error === "homepage-products-query" ? "The product catalogue could not be checked, so the homepage was not changed. Refresh the editor and try again."
+        : params.error === "homepage-categories-query" ? "The active categories could not be checked, so the homepage was not changed. Refresh the editor and try again."
         : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
     </p>}
 
@@ -381,7 +384,7 @@ export async function AdminStoreSettingsPage({
     <section className="admin-settings-panel admin-homepage-experience">
       <div className="admin-panel-heading">
         <div><p className="eyebrow">HOMEPAGE CONTROL CENTER</p><h2>Homepage section editor</h2>
-          <p>About Naffeez video and narration, headings, copy, images and product placements after the hero can be managed here. Select products for the main carousel, spotlights, Product Studio and editorial features, as well as controlling section content, visibility, alignment, colors and spacing.</p></div>
+          <p>Manage the About Naffeez video and narration, choose category and sub-category tiles below the hero, configure the full-viewport banner immediately after Product Studio, and edit homepage copy, images, product placements, visibility, alignment, colours and spacing.</p></div>
         <span className={"admin-status-pill " + (content.homepage_experience?.is_published ? "is-published" : "")}>{content.homepage_experience?.is_published ? "Published" : "Draft"}</span>
       </div>
       <form action={saveHomepageExperience} className="admin-campaign-form" encType="multipart/form-data">
@@ -389,6 +392,13 @@ export async function AdminStoreSettingsPage({
           initialExperience={experience}
           initialSections={sections}
           products={homepageProducts.map((product) => ({ slug: product.slug, title: product.title }))}
+          categories={(allSizeGuideCategories || []).filter((category) => category.is_active).map((category) => ({
+            id: category.id,
+            name: category.name,
+            slug: category.slug,
+            parentId: category.parent_id,
+            parentName: (allSizeGuideCategories || []).find((item) => item.id === category.parent_id)?.name ?? null
+          }))}
           draftKey={"naffeez:homepage-experience-draft:" + environment}
           clearDraft={params.updated === "homepage-experience"}
         />
