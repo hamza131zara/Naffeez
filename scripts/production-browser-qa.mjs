@@ -229,10 +229,10 @@ await clickTest("Available size selection and Add to Bag respond", async () => {
   if (!(await add.isEnabled())) throw new Error("Add to Bag stayed disabled after selecting an in-stock size.");
   await add.click();
   await page.locator("#add-to-bag-feedback").getByText("Added to bag").waitFor({ state: "visible" });
-  const saved = await page.evaluate(() => {
+  const saved = await page.evaluate((expectedSize) => {
     const lines = JSON.parse(localStorage.getItem("naffeez-cart-v1") || "[]");
-    return Array.isArray(lines) && lines.some((line) => line.slug === "navy-weave-pattern-shirt" && line.sizeLabel === sizeLabel);
-  });
+    return Array.isArray(lines) && lines.some((line) => line.slug === "navy-weave-pattern-shirt" && line.sizeLabel === expectedSize);
+  }, sizeLabel);
   await page.evaluate(() => localStorage.removeItem("naffeez-cart-v1"));
   if (!saved) throw new Error("The cart line was not saved in browser storage.");
   return { size: sizeLabel, cartSaved: saved };
