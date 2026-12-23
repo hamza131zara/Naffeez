@@ -78,3 +78,12 @@ test("decorative campaign media cannot intercept pagination controls", () => {
   assert.ok(browserQa.includes('await dots.nth(1).tap();'));
   assert.ok(browserQa.includes('await toggle.tap();'));
 });
+
+
+test("touch menu QA waits for hydration and records failed tap diagnostics", () => {
+  assert.ok(browserQa.includes('waitForLoadState("networkidle", { timeout: 12000 })'));
+  assert.ok(browserQa.includes('await mobilePage.waitForTimeout(300);'));
+  assert.ok(browserQa.includes('document.querySelector(".menu-toggle")?.getAttribute("aria-expanded") === "true"'));
+  assert.ok(browserQa.includes("__naffeezMenuTapEvents"));
+  assert.ok(browserQa.includes("Mobile menu did not open after touch"));
+});
