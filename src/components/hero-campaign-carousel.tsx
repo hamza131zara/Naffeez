@@ -170,23 +170,24 @@ export function HeroCampaignCarousel({ slides }: { slides: HeroCampaignSlide[] }
             </div>
           )}
 
-          {slides.length > 1 && (
-            <div className="campaign-carousel__controls" aria-label="Campaign pagination">
-              <div className="campaign-carousel__dots" aria-label="Choose a campaign">
-                {slides.map((slide, index) => (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    className={"campaign-carousel__dot" + (index === activeIndex ? " is-active" : "")}
-                    aria-label={"Show campaign " + (index + 1)}
-                    aria-current={index === activeIndex ? "true" : undefined}
-                    onClick={() => moveTo(index)}
-                  />
-                ))}
-              </div>
-            </div>
-          )}
         </div>
+
+        {slides.length > 1 && (
+          <div className="campaign-carousel__controls" aria-label="Campaign pagination">
+            <div className="campaign-carousel__dots" aria-label="Choose a campaign">
+              {slides.map((slide, index) => (
+                <button
+                  key={slide.id}
+                  type="button"
+                  className={"campaign-carousel__dot" + (index === activeIndex ? " is-active" : "")}
+                  aria-label={"Show campaign " + (index + 1)}
+                  aria-current={index === activeIndex ? "true" : undefined}
+                  onClick={() => moveTo(index)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="campaign-carousel__media" style={overlayStyle}>
           {activeSlide.videoUrl && !videoFailed ? (
