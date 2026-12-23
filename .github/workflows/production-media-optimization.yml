@@ -9,6 +9,8 @@ on:
       - .github/workflows/production-media-optimization.yml
       - src/components/hero-campaign-carousel.tsx
       - src/components/product-studio.tsx
+      - src/components/product-gallery.tsx
+      - src/components/product-feature-carousel.tsx
       - tests/product-stock-visibility.test.mjs
   workflow_dispatch:
 
@@ -17,7 +19,7 @@ permissions:
 
 concurrency:
   group: naffeez-production-media-optimization
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   optimize:
@@ -47,7 +49,7 @@ jobs:
             sleep 5
           done
           if [ "$ready" -ne 1 ]; then
-            echo "Production media optimization endpoint did not become ready."
+            echo "Production media optimizer did not become ready. Check that GitHub's NAFFEEZ_PRODUCTION_CRON_SECRET exactly matches Render Production's CRON_SECRET."
             exit 1
           fi
           echo "Production media optimizer is ready."
