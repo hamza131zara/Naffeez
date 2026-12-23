@@ -387,7 +387,16 @@ export default async function HomePage() {
             unoptimized
             sizes="100vw"
           />
-          <span className="homepage-full-banner__shade" aria-hidden="true" />
+          <span
+            className={"homepage-full-banner__shade" + (
+              !(homeBlocks.fullWidthBanner.showEyebrow && homeBlocks.fullWidthBanner.eyebrow
+                || homeBlocks.fullWidthBanner.showTitle && homeBlocks.fullWidthBanner.title
+                || homeBlocks.fullWidthBanner.showBody && homeBlocks.fullWidthBanner.body
+                || homeBlocks.fullWidthBanner.showCta && homeBlocks.fullWidthBanner.ctaLabel)
+                ? " is-clear" : ""
+            )}
+            aria-hidden="true"
+          />
           {(homeBlocks.fullWidthBanner.showEyebrow && homeBlocks.fullWidthBanner.eyebrow
             || homeBlocks.fullWidthBanner.showTitle && homeBlocks.fullWidthBanner.title
             || homeBlocks.fullWidthBanner.showBody && homeBlocks.fullWidthBanner.body
