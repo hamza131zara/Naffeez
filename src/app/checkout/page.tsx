@@ -2,20 +2,32 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { CheckoutForm } from "@/components/checkout-form";
+import { CheckoutGuestSessionBootstrap } from "@/components/checkout-guest-session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 
 export const metadata = { title: "Secure checkout" };
+export const dynamic = "force-dynamic";
 
 export default async function CheckoutPage({ searchParams }: {
   searchParams: Promise<{ error?: string }>;
 }) {
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/account/login?reason=not-configured&next=/checkout");
-  const { data: auth, error: authError } = await supabase.auth.getUser();
-  if (authError || !auth.user) redirect("/account/login?next=/checkout");
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) {
+    return <div className="container page-section--compact checkout-page">
+      <header className="page-intro">
+        <p className="eyebrow">NAFFEEZ · GUEST CHECKOUT</p>
+        <h1>Continue without an account</h1>
+        <p>No sign-up, password or sign-in is required. We are preparing your secure checkout session.</p>
+      </header>
+      <CheckoutGuestSessionBootstrap />
+    </div>;
+  }
 
+  const guestMode = auth.user.is_anonymous === true;
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const [{ data: addresses }, { data: profile }, { data: settings }, { data: methodRows }, params] = await Promise.all([
@@ -68,14 +80,21 @@ export default async function CheckoutPage({ searchParams }: {
     <header className="page-intro">
       <p className="eyebrow">NAFFEEZ · SECURE CHECKOUT</p>
       <h1>Complete your order</h1>
-      <p>Signed in as {auth.user.email}. Prices, stock, delivery and offers are confirmed by the server.</p>
+      <p>{guestMode
+        ? "No account needed. Enter your delivery details and place your order."
+        : "Your saved details are ready. Prices, stock, delivery and offers are confirmed by the server."}</p>
     </header>
     {params.error && <p className="auth-message auth-message--error" role="alert">
       We could not place that order. Your order was not confirmed. Verify the quote and try again.
     </p>}
-    {!profile?.full_name && <p className="auth-message auth-message--error">
+    {!guestMode && !profile?.full_name && <p className="auth-message auth-message--error">
       Complete your name in <Link href="/account">account settings</Link> before checkout.
     </p>}
-    <CheckoutForm addresses={addresses || []} methods={methods} idempotencyKey={randomUUID()} />
+    <CheckoutForm
+      addresses={addresses || []}
+      methods={methods}
+      idempotencyKey={randomUUID()}
+      guestMode={guestMode}
+    />
   </div>;
 }
