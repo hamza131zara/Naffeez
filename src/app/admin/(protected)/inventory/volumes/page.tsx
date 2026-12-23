@@ -83,10 +83,13 @@ export default async function AdminInventoryVolumesPage({ searchParams }: {
       </div>
     </header>
     {params.error && <p className="auth-message auth-message--error" role="alert">
-      {params.error === "volume-code" ? "That volume code already exists in this environment."
-        : params.error === "duplicate-variant" ? "A variant can appear only once in a volume. Combine the quantities in one line."
-        : params.error === "lines" ? "Check each product variant, quantity and actual unit purchase cost."
-        : "The volume could not be received. Check the volume details and try again."}
+      {params.error === "invalid" ? "Complete the volume code, name, date and other required details. The code must use letters, numbers, hyphens or underscores."
+        : params.error === "volume-code" ? "That volume code already exists in this environment. Use a different code for this receipt."
+        : params.error === "duplicate-variant" ? "A product size/colour variant can appear only once in a purchase volume. Combine its quantities in one line."
+        : params.error === "lines" ? "Each line needs an active SKU, a whole-number quantity of at least 1 and an actual unit purchase cost in PKR."
+        : params.error === "permission" ? "Your admin role does not have permission to receive stock."
+        : params.error === "environment" ? "One of the selected variants belongs to a different deployment environment. Refresh the page and try again."
+        : "The purchase receipt could not be saved. No stock should be considered received until the success confirmation appears; the technical reason has been recorded in server logs."}
     </p>}
     {params.received && <p className="auth-message auth-message--success" role="status">Purchase volume received. Stock and cost records have been updated.</p>}
     <section className="admin-settings-panel">
