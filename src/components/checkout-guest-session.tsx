@@ -33,7 +33,10 @@ export function CheckoutGuestSessionBootstrap() {
           message: error?.message || "No guest session returned"
         });
         if (!cancelled) {
-          setMessage("Guest checkout needs to be enabled by the store team. No account or password is required; please try again shortly or contact support.");
+          const reason = (error?.message || "").toLowerCase();
+          setMessage(reason.includes("anonymous") && (reason.includes("disabled") || reason.includes("not enabled"))
+            ? "Guest checkout is not enabled yet. The store team must turn on Allow anonymous sign-ins in Supabase Auth."
+            : "We could not prepare secure guest checkout. Please refresh the page or contact Naffeez support.");
         }
         return;
       }
