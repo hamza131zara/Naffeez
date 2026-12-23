@@ -78,7 +78,7 @@ export default async function AdminInventoryPage({ searchParams }: {
         <li>Enter the <strong>new total quantity physically on hand</strong>, not the number of additional pieces.</li>
         <li>Enter a reason such as “Stock count correction” or “Damaged stock write-off”, then save the adjustment.</li>
       </ol>
-      <p className="admin-field-help"><strong>Receiving a new purchase?</strong> Use <Link href="/admin/inventory/volumes">Purchase volumes</Link> instead. That workflow adds the received quantities and records the actual purchase cost per unit for FIFO stock and profit reporting. Do not use this adjustment form as a purchase receipt.
+      <p className="admin-field-help"><strong>Receiving a new purchase?</strong> Use <Link href="/admin/inventory/volumes">Purchase volumes</Link> instead. That workflow adds the received quantities and records the actual purchase cost per unit for FIFO stock and profit reporting. Do not use this adjustment form as a purchase receipt.</p>
       <p className="admin-field-help">A product with no size/colour rows must first be opened in Products → Edit → Sizes &amp; stock. Add a colour, tick the sizes you actually sell, enter each size&apos;s opening quantity and save that colour. Repeat for every colour.</p>
       <p className="admin-field-help"><strong>Important:</strong> if one row shows a combined label such as “S, M, L, XL”, open that product and use “Reassign existing combined-size stock”. Split it into one row per size. The new size quantities must add up exactly to the existing available quantity; do not guess the distribution.</p>
       <div className="admin-heading-actions">
