@@ -163,13 +163,55 @@ for (const path of routes) {
 
 await clickTest("Mobile navigation opens and navigates to Shop", async () => {
   await mobilePage.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
+  // Wait for the page's client-side handlers to hydrate before testing the tap.
+  await mobilePage.waitForLoadState("networkidle", { timeout: 12000 }).catch(() => undefined);
+  await mobilePage.waitForTimeout(300);
   const toggle = mobilePage.locator(".menu-toggle");
+  await toggle.waitFor({ state: "visible" });
+  const before = await toggle.evaluate((button) => {
+    const rect = button.getBoundingClientRect();
+    const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    window.__naffeezMenuTapEvents = { touchstart: 0, touchend: 0, pointerup: 0, click: 0 };
+    for (const type of ["touchstart", "touchend", "pointerup", "click"]) {
+      button.addEventListener(type, () => (window.__naffeezMenuTapEvents[type] += 1));
+    }
+    return {
+      rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
+      disabled: Boolean(button.disabled),
+      pointerEvents: getComputedStyle(button).pointerEvents,
+      targetClass: typeof target?.className === "string" ? target.className : target?.tagName
+    };
+  });
   await toggle.tap();
-  if (await toggle.getAttribute("aria-expanded") !== "true") throw new Error("Menu did not open on touch.");
+  const opened = await mobilePage.waitForFunction(
+    () => document.querySelector(".menu-toggle")?.getAttribute("aria-expanded") === "true",
+    null,
+    { timeout: 5000 }
+  ).then(() => true).catch(() => false);
+  if (!opened) {
+    const after = await mobilePage.evaluate(() => ({
+      expanded: document.querySelector(".menu-toggle")?.getAttribute("aria-expanded"),
+      menuMounted: Boolean(document.querySelector("#mobile-navigation")),
+      events: window.__naffeezMenuTapEvents,
+      hitTarget: (() => {
+        const button = document.querySelector(".menu-toggle");
+        if (!button) return null;
+        const rect = button.getBoundingClientRect();
+        const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        return typeof target?.className === "string" ? target.className : target?.tagName;
+      })()
+    }));
+    throw new Error("Mobile menu did not open after touch: " + JSON.stringify({ before, after }));
+  }
   const shopLink = mobilePage.locator("#mobile-navigation a[href='/shop']").first();
   await shopLink.tap();
   await mobilePage.waitForURL((url) => url.pathname === "/shop");
-  return { url: mobilePage.url(), menuClosed: await toggle.getAttribute("aria-expanded") === "false", input: "touch" };
+  return {
+    url: mobilePage.url(),
+    menuClosed: await toggle.getAttribute("aria-expanded") === "false",
+    input: "touch",
+    events: await mobilePage.evaluate(() => window.__naffeezMenuTapEvents)
+  };
 });
 
 await clickTest("Campaign pagination responds to touch", async () => {
