@@ -76,6 +76,9 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
     {messages.created && <p className="auth-message auth-message--success" role="status">
       Your order has been created. Review your payment instructions below.
     </p>}
+    {auth.user.is_anonymous && <p className="form-note">
+      This order was placed using guest checkout. No password or permanent customer account was required. Keep this browser session available if you need to view the order or submit a payment receipt.
+    </p>}
     {messages.proof === "received" && <p className="auth-message auth-message--success" role="status">
       Your payment receipt has been submitted securely and is awaiting review.
     </p>}
