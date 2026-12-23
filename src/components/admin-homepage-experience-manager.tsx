@@ -266,7 +266,7 @@ export function AdminHomepageExperienceManager({
                   <div className="homepage-benefit-editor homepage-category-selection-editor">
                     <div className="homepage-editor-card-row">
                       <h4>Category tiles shown directly below the hero</h4>
-                      <span className="admin-status-pill">{block.categorySlugs.length || 2} selected</span>
+                      <span className="admin-status-pill">{selectedCategoryItems.length || 2} selected</span>
                     </div>
                     <p className="form-note">Choose any active main category or sub-category and set the display order. Leave every option unchecked to keep the automatic TOPS and BOTTOMS tiles. The selection changes only this homepage area; the catalogue hierarchy stays organised under the two fixed main categories.</p>
                     <div className="homepage-category-selection-editor__options">
