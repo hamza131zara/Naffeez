@@ -43,7 +43,7 @@ test("full-viewport homepage banner follows Product Studio and supports image-on
   assert.match(homepage, /" is-clear"/);
   assert.ok(homepage.indexOf("homeBlocks.productStudio.enabled") < homepage.indexOf("homeBlocks.fullWidthBanner.enabled"));
   assert.ok(homepage.indexOf("homeBlocks.fullWidthBanner.enabled") < homepage.indexOf("homeBlocks.editorialLeft.enabled"));
-  assert.match(css, /\.homepage-full-banner \{[\s\S]*width: 100vw;[\s\S]*height: 100vh;/);
+  assert.match(css, /\.homepage-full-banner \{[\s\S]*width: 100%;[\s\S]*height: 100vh;/);
   assert.match(css, /\.homepage-full-banner__image \{[\s\S]*object-fit: cover;/);
   assert.match(css, /\.homepage-full-banner__shade\.is-clear \{[\s\S]*background: transparent;/);
 });
