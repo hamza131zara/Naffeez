@@ -71,7 +71,7 @@ export default async function AdminOrdersPage({ searchParams }: {
           <tbody>{(orders || []).map((order) => (
             <tr key={order.id}>
               <td><strong>{order.order_number}</strong></td>
-              <td><strong>{order.customer_name_snapshot}</strong><small>{order.customer_phone_snapshot}</small></td>
+              <td><strong>{order.customer_name_snapshot}</strong><small>{order.customer_phone_snapshot}</small>{order.customer_second_phone_snapshot && <small>Alt: {order.customer_second_phone_snapshot}</small>}</td>
               <td>{order.source.replaceAll("_", " ")}</td>
               <td>{order.order_items.length}</td>
               <td>{formatPKR(order.total_minor)}</td>
