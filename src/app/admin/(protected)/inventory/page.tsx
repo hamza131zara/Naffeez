@@ -56,21 +56,29 @@ export default async function AdminInventoryPage({ searchParams }: {
     </header>
 
     {params.error && <p className="auth-message auth-message--error" role="alert">
-      {params.error === "reserved"
-        ? "On-hand quantity cannot be lower than reserved units."
-        : "The inventory adjustment could not be completed. Check the quantity and reason."}
+      {params.error === "invalid" ? "Check the selected SKU, whole-number on-hand quantity, low-stock threshold and adjustment reason. The reason must be 3–300 characters."
+        : params.error === "reserved" ? "On-hand quantity cannot be lower than units already reserved for customer orders."
+        : params.error === "ledger" ? "The available stock does not reconcile with the purchase-volume ledger. No adjustment was saved. Review the SKU's purchase volumes before retrying."
+        : params.error === "permission" ? "Your admin role does not have permission to adjust inventory."
+        : params.error === "environment" ? "This variant belongs to a different deployment environment. Refresh the Production/Staging admin page and select the matching SKU."
+        : params.error === "reason" ? "Enter a reason for the adjustment (at least 3 characters)."
+        : params.error === "quantity" ? "Enter a whole-number stock quantity and a non-negative low-stock threshold. The new quantity cannot exceed 1,000,000."
+        : params.error === "variant" ? "The selected product size/colour variant could not be found in this environment. Refresh the inventory page and try again."
+        : params.error === "service" ? "The inventory adjustment service is unavailable. No stock was changed; contact the administrator."
+        : "The inventory database rejected this adjustment. No stock was changed. The technical reason has been recorded in the server logs; contact the administrator if it repeats."}
     </p>}
     {params.updated && <p className="auth-message auth-message--success" role="status">Inventory updated and movement recorded.</p>}
     {error && <p className="auth-message auth-message--error" role="alert">Inventory could not be loaded. Check the database connection and try again.</p>}
 
     <section className="admin-settings-panel admin-inventory-guide">
       <div className="admin-panel-heading"><div><p className="eyebrow">RESTOCKING GUIDE</p><h2>How to add or correct stock</h2>
-        <p>Use the physical count from the warehouse. The shop will update automatically after you save.</p></div></div>
+        <p>Use this screen for physical stock-count corrections. The shop updates automatically after a successful save.</p></div></div>
       <ol>
         <li>Find the exact product, colour and size below. Each size has its own stock record.</li>
-        <li>Enter the <strong>total quantity physically on hand</strong>. This is the new total, not the number of pieces being added.</li>
-        <li>Enter a reason such as “New stock received” or “Stock count correction”, then save the adjustment.</li>
+        <li>Enter the <strong>new total quantity physically on hand</strong>, not the number of additional pieces.</li>
+        <li>Enter a reason such as “Stock count correction” or “Damaged stock write-off”, then save the adjustment.</li>
       </ol>
+      <p className="admin-field-help"><strong>Receiving a new purchase?</strong> Use <Link href="/admin/inventory/volumes">Purchase volumes</Link> instead. That workflow adds the received quantities and records the actual purchase cost per unit for FIFO stock and profit reporting. Do not use this adjustment form as a purchase receipt.</p>
       <p className="admin-field-help">A product with no size/colour rows must first be opened in Products → Edit → Sizes &amp; stock. Add a colour, tick the sizes you actually sell, enter each size&apos;s opening quantity and save that colour. Repeat for every colour.</p>
       <p className="admin-field-help"><strong>Important:</strong> if one row shows a combined label such as “S, M, L, XL”, open that product and use “Reassign existing combined-size stock”. Split it into one row per size. The new size quantities must add up exactly to the existing available quantity; do not guess the distribution.</p>
       <div className="admin-heading-actions">
@@ -120,8 +128,8 @@ export default async function AdminInventoryPage({ searchParams }: {
             <input type="hidden" name="variantId" value={variant.id} />
             <label className="admin-field"><span>New on-hand quantity</span><input name="quantityOnHand" type="number" min={reserved} max="1000000" step="1" required defaultValue={onHand} /></label>
             <label className="admin-field"><span>Low-stock threshold</span><input name="lowStockThreshold" type="number" min="0" max="1000000" step="1" required defaultValue={threshold} /></label>
-            <label className="admin-field admin-field--wide"><span>Reason for adjustment</span><input name="reason" required minLength={3} maxLength={300} placeholder="e.g. New stock received, damaged item, count correction" /></label>
-            <button className="button button--secondary" type="submit">Save stock adjustment</button>
+            <label className="admin-field admin-field--wide"><span>Reason for adjustment</span><input name="reason" required minLength={3} maxLength={300} placeholder="e.g. Physical count correction, damaged stock write-off" /><small>At least 3 characters. For new purchases, use Purchase volumes so the purchase cost is recorded.</small></label>
+            <button className="button button--secondary" type="submit">Save corrected stock total</button>
           </form>
         </article>)}
       </div> : <div className="empty-state"><h2>No product variants found.</h2><p>Create a product and add its size/colour variants before adjusting inventory.</p><Link className="button button--secondary" href="/admin/products">Manage products</Link></div>}

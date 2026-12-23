@@ -51,7 +51,9 @@ test("sample product rows are excluded from admin catalogue and inventory views"
 test("stock setup and later restocking have separate instructions", () => {
   assert.match(inventory, /How to add or correct stock/);
   assert.match(inventory, /total quantity physically on hand/);
-  assert.match(inventory, /New stock received/);
+  assert.match(inventory, /Receiving a new purchase\?/);
+  assert.match(inventory, /Purchase volumes/);
+  assert.match(inventory, /Stock count correction/);
   assert.ok(inventory.includes("Reassign existing combined-size stock"));
   assert.ok(inventory.includes("do not guess the distribution"));
   assert.ok(inventory.includes("Combined-size record. Split into individual sizes"));

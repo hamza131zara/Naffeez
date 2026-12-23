@@ -50,6 +50,11 @@ function safeMediaError(error: unknown): string {
   return raw.replaceAll("\n", " ").replaceAll("\r", " ").trim().slice(0, 220);
 }
 
+function productValidationFields(error: z.ZodError): string {
+  const fields = Array.from(new Set(error.issues.map((issue) => String(issue.path[0] || "fields"))));
+  return fields.filter((name) => /^[A-Za-z][A-Za-z0-9]*$/.test(name)).join(",");
+}
+
 async function hasEnabledSizeGuide(
   admin: ReturnType<typeof createSupabaseAdminClient>,
   environment: string,
@@ -208,7 +213,7 @@ export async function createProduct(formData: FormData) {
     audience: field(formData, "audience") || "men",
     status: field(formData, "status") || "draft"
   });
-  if (!parsed.success) redirect("/admin/products?error=product");
+  if (!parsed.success) redirect("/admin/products?error=product&fields=" + encodeURIComponent(productValidationFields(parsed.error)));
   const compareAtMinor = parsed.data.compareAtPrice ? Math.round(Number(parsed.data.compareAtPrice) * 100) : null;
   if (compareAtMinor !== null && compareAtMinor <= Math.round(parsed.data.price * 100)) redirect("/admin/products?error=compare-price");
 
@@ -254,7 +259,7 @@ export async function createProduct(formData: FormData) {
 export async function updateProduct(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const productId = field(formData, "productId");
-  if (!uuidSchema.safeParse(productId).success) redirect("/admin/products?error=product");
+  if (!uuidSchema.safeParse(productId).success) redirect("/admin/products?error=product-id");
   const parsed = productSchema.safeParse({
     title: field(formData, "title"),
     slug: field(formData, "slug"),
@@ -270,7 +275,7 @@ export async function updateProduct(formData: FormData) {
     audience: field(formData, "audience") || "men",
     status: field(formData, "status")
   });
-  if (!parsed.success) redirect("/admin/products/" + productId + "?error=product");
+  if (!parsed.success) redirect("/admin/products/" + productId + "?error=product&fields=" + encodeURIComponent(productValidationFields(parsed.error)));
   const compareAtMinor = parsed.data.compareAtPrice ? Math.round(Number(parsed.data.compareAtPrice) * 100) : null;
   if (compareAtMinor !== null && compareAtMinor <= Math.round(parsed.data.price * 100)) redirect("/admin/products/" + productId + "?error=compare-price");
 

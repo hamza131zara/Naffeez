@@ -8,12 +8,31 @@ import { createCategory, setCategoryActive, setProductStatus, createProduct } fr
 
 export const metadata = { title: "Products" };
 
+const PRODUCT_FIELD_LABELS: Record<string, string> = {
+  title: "Product title",
+  slug: "URL slug",
+  price: "Sale price",
+  compareAtPrice: "Original price",
+  categoryId: "Sub-category",
+  productType: "Product type",
+  sizeGuideSlug: "Size chart",
+  material: "Material / fabric",
+  fit: "Fit",
+  season: "Season",
+  audience: "Audience",
+  status: "Publication status",
+  description: "Description"
+};
+
 export default async function AdminProductsPage({ searchParams }: {
-  searchParams: Promise<{ error?: string; deleted?: string; status?: string; "category-created"?: string; "category-updated"?: string }>;
+  searchParams: Promise<{ error?: string; fields?: string; deleted?: string; status?: string; "category-created"?: string; "category-updated"?: string }>;
 }) {
   const { role } = await requireAdminPermission("products.view");
   const canManage = hasAdminPermission(role, "products.manage");
   const params = await searchParams;
+  const invalidProductFields = (params.fields || "").split(",").filter(Boolean)
+    .map((field) => PRODUCT_FIELD_LABELS[field] || field)
+    .filter((field, index, items) => items.indexOf(field) === index);
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const [{ data: products }, { data: categories }, { data: sizeGuideContent }] = await Promise.all([
@@ -51,10 +70,17 @@ export default async function AdminProductsPage({ searchParams }: {
     </header>
 
     {params.error && <p className="auth-message auth-message--error" role="alert">
-      {params.error === "category-parent" ? "Choose a top-level category as the parent. Sub-categories cannot contain another level."
+      {params.error === "product" ? invalidProductFields.length
+        ? "Product could not be saved. Complete or correct: " + invalidProductFields.join(", ") + ". The title must contain at least 2 characters, and a sub-category must be selected."
+        : "Product details are incomplete or invalid. Check the title, slug, price and selected sub-category."
+        : params.error === "product-id" ? "The product could not be identified. Reopen it from the Products list and try again."
+        : params.error === "compare-price" ? "Original price must be greater than the sale price."
+        : params.error === "category-environment" ? "Choose an active sub-category belonging to TOPS or BOTTOMS in this deployment environment."
+        : params.error === "category-parent" ? "Choose a top-level category as the parent. Sub-categories cannot contain another level."
         : params.error === "category-save" ? "The sub-category could not be saved. Check whether its name or URL slug already exists."
         : params.error === "category-root" ? "TOPS and BOTTOMS are fixed categories and cannot be hidden or edited. Manage their sub-categories below."
         : params.error === "size-guide" ? "The selected size chart is not enabled. Enable it in Store Settings → Category size guides."
+        : params.error === "save" ? "The product passed validation but the database could not save it. Refresh and try again; if it repeats, contact the administrator."
         : "The requested product operation could not be completed (" + params.error + "). Check the fields and try again."}
     </p>}
     {params["category-created"] && <p className="auth-message auth-message--success" role="status">Sub-category added successfully.</p>}
