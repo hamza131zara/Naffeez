@@ -32,6 +32,17 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 page.setDefaultTimeout(10000);
+
+// Use a real touch-capable mobile context for tap tests, not only a narrow desktop viewport.
+const mobileContext = await browser.newContext({
+  viewport: { width: 375, height: 812 },
+  isMobile: true,
+  hasTouch: true,
+  deviceScaleFactor: 1,
+  reducedMotion: "reduce"
+});
+const mobilePage = await mobileContext.newPage();
+mobilePage.setDefaultTimeout(10000);
 await page.addInitScript(() => {
   window.__naffeezLcp = 0;
   try {
@@ -142,26 +153,24 @@ for (const path of routes) {
   for (const width of [375, 1440]) await visit(path, width);
 }
 
-await page.setViewportSize({ width: 375, height: 812 });
 await clickTest("Mobile navigation opens and navigates to Shop", async () => {
-  await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
-  const toggle = page.locator(".menu-toggle");
-  await toggle.click();
-  if (await toggle.getAttribute("aria-expanded") !== "true") throw new Error("Menu did not open.");
-  const shopLink = page.locator("#mobile-navigation a[href='/shop']").first();
-  await shopLink.click();
-  await page.waitForURL((url) => url.pathname === "/shop");
-  return { url: page.url(), menuClosed: await toggle.getAttribute("aria-expanded") === "false" };
+  await mobilePage.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const toggle = mobilePage.locator(".menu-toggle");
+  await toggle.tap();
+  if (await toggle.getAttribute("aria-expanded") !== "true") throw new Error("Menu did not open on touch.");
+  const shopLink = mobilePage.locator("#mobile-navigation a[href='/shop']").first();
+  await shopLink.tap();
+  await mobilePage.waitForURL((url) => url.pathname === "/shop");
+  return { url: mobilePage.url(), menuClosed: await toggle.getAttribute("aria-expanded") === "false", input: "touch" };
 });
 
-await clickTest("Campaign pagination responds to click", async () => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
-  const dots = page.locator(".campaign-carousel__dot");
+await clickTest("Campaign pagination responds to touch", async () => {
+  await mobilePage.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const dots = mobilePage.locator(".campaign-carousel__dot");
   if (await dots.count() < 2) return { skipped: "Only one campaign is published." };
-  await dots.nth(1).click();
-  if (await dots.nth(1).getAttribute("aria-current") !== "true") throw new Error("Second campaign did not become active.");
-  return { activeCampaignIndex: 1 };
+  await dots.nth(1).tap();
+  if (await dots.nth(1).getAttribute("aria-current") !== "true") throw new Error("Second campaign did not become active after touch.");
+  return { activeCampaignIndex: 1, input: "touch" };
 });
 
 await clickTest("Product wishlist toggles", async () => {
@@ -269,6 +278,7 @@ for (const path of ["/", "/shop", "/products/navy-weave-pattern-shirt"]) {
   }
 }
 
+await mobileContext.close();
 await browser.close();
 await writeFile(outputDir + "/report.json", JSON.stringify(report, null, 2));
 
