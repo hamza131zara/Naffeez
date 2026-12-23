@@ -45,19 +45,29 @@ export default async function HomePage() {
     })
   ]);
 
+  const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
   const rootCategories = activeCategories.filter((category) => !category.parentId)
     .sort((a, b) => a.sortOrder - b.sortOrder);
-  const categoryCards = rootCategories.map((category) => {
-    const childIds = new Set(activeCategories.filter((item) => item.parentId === category.id).map((item) => item.id));
-    const categoryProduct = catalog.products.find((product) => product.categoryId && childIds.has(product.categoryId) && product.images[0]);
+  const configuredCategoryCards = homeBlocks.categories.categorySlugs
+    .map((slug) => activeCategories.find((category) => category.slug === slug))
+    .filter((category): category is (typeof activeCategories)[number] => Boolean(category));
+  const homepageTileCategories = configuredCategoryCards.length ? configuredCategoryCards : rootCategories;
+  const categoryCards = homepageTileCategories.map((category) => {
+    const matchingCategoryIds = category.parentId
+      ? new Set([category.id])
+      : new Set(activeCategories.filter((item) => item.parentId === category.id).map((item) => item.id));
+    const categoryProduct = catalog.products.find((product) => product.categoryId && matchingCategoryIds.has(product.categoryId) && product.images[0]);
+    const parentCategory = category.parentId
+      ? activeCategories.find((item) => item.id === category.parentId)
+      : null;
     return {
       slug: category.slug,
       label: category.name.toUpperCase(),
-      group: category.slug === "tops" ? "UPPER BODY" : category.slug === "bottoms" ? "LOWER BODY" : "COLLECTION",
+      group: parentCategory?.name.toUpperCase()
+        || (category.slug === "tops" ? "UPPER BODY" : category.slug === "bottoms" ? "LOWER BODY" : "COLLECTION"),
       image: categoryProduct?.images[0] ?? null
     };
   });
-  const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
   const selectedPieceSlugs = homeBlocks.selectedPieces.productSlugs.filter(Boolean);
   const selectedPieceProducts = selectedPieceSlugs.length
     ? selectedPieceSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
@@ -117,6 +127,7 @@ export default async function HomePage() {
     </div>
   );
   const studioImageUrl = safePublicHttpsUrl(homeBlocks.productStudio.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
+  const fullWidthBannerImageUrl = safePublicHttpsUrl(homeBlocks.fullWidthBanner.mediaUrl);
   const communityVideoUrl = safePublicVideoUrl(homeBlocks.community.videoUrl);
   const communityPosterUrl = safePublicHttpsUrl(homeBlocks.community.posterUrl);
   const giftImageUrl = safePublicHttpsUrl(homeBlocks.giftFeature.mediaUrl);
@@ -366,7 +377,34 @@ export default async function HomePage() {
         </Link>}
       </section>}
 
-
+      {homeBlocks.fullWidthBanner.enabled && homeBlocks.fullWidthBanner.showMedia && fullWidthBannerImageUrl && (
+        <section className="homepage-full-banner homepage-managed-section" aria-label="Naffeez campaign banner" style={blockSectionStyle(homeBlocks.fullWidthBanner)}>
+          <Image
+            className="homepage-full-banner__image"
+            src={fullWidthBannerImageUrl}
+            alt={homeBlocks.fullWidthBanner.mediaAlt || "Naffeez fashion campaign"}
+            fill
+            unoptimized
+            sizes="100vw"
+          />
+          <span className="homepage-full-banner__shade" aria-hidden="true" />
+          {(homeBlocks.fullWidthBanner.showEyebrow && homeBlocks.fullWidthBanner.eyebrow
+            || homeBlocks.fullWidthBanner.showTitle && homeBlocks.fullWidthBanner.title
+            || homeBlocks.fullWidthBanner.showBody && homeBlocks.fullWidthBanner.body
+            || homeBlocks.fullWidthBanner.showCta && homeBlocks.fullWidthBanner.ctaLabel) && (
+            <div className="homepage-full-banner__content" style={blockCopyStyle(homeBlocks.fullWidthBanner)}>
+              {homeBlocks.fullWidthBanner.showEyebrow && homeBlocks.fullWidthBanner.eyebrow && <p className="eyebrow">{homeBlocks.fullWidthBanner.eyebrow}</p>}
+              {homeBlocks.fullWidthBanner.showTitle && homeBlocks.fullWidthBanner.title && <h2>{homeBlocks.fullWidthBanner.title}</h2>}
+              {homeBlocks.fullWidthBanner.showBody && homeBlocks.fullWidthBanner.body && <p>{homeBlocks.fullWidthBanner.body}</p>}
+              {homeBlocks.fullWidthBanner.showCta && homeBlocks.fullWidthBanner.ctaLabel && (
+                <Link className="homepage-full-banner__cta" href={blockHref(homeBlocks.fullWidthBanner.ctaHref, "/shop")}>
+                  {homeBlocks.fullWidthBanner.ctaLabel} <StoreIcon name="arrow-right" size={16} />
+                </Link>
+              )}
+            </div>
+          )}
+        </section>
+      )}
 
       {(homeBlocks.editorialLeft.enabled || homeBlocks.editorialRight.enabled) && <section className="container homepage-editorial-strip homepage-managed-section" aria-label="Naffeez editorial highlights" style={blockSectionStyle(homeBlocks.editorialLeft)}>
         {homeBlocks.editorialLeft.enabled && <>
