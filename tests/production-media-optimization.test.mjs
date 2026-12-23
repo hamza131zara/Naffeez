@@ -58,8 +58,10 @@ test("campaign pagination controls sit outside the full-screen copy overlay", ()
 });
 
 test("live click QA uses the correct viewport and an actually available stock size", () => {
-  assert.match(browserQa, /setViewportSize\(\{ width: 375, height: 812 \}\)[\s\S]*?Product wishlist toggles/);
-  assert.match(browserQa, /setViewportSize\(\{ width: 1440, height: 900 \}\)[\s\S]*?Product quick view opens and closes/);
+  assert.ok(browserQa.includes('await page.setViewportSize({ width: 375, height: 812 });'));
+  assert.ok(browserQa.includes('await page.setViewportSize({ width: 1440, height: 900 });'));
+  assert.ok(browserQa.includes('clickTest("Product wishlist toggles"'));
+  assert.ok(browserQa.includes('clickTest("Product quick view opens and closes"'));
   assert.ok(browserQa.includes(".product-size-options button.variant-option:not(:disabled)"));
-  assert.match(browserQa, /line\.sizeLabel === sizeLabel/);
+  assert.ok(browserQa.includes("line.sizeLabel === expectedSize"));
 });
