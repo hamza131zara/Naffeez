@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import sharp from "sharp";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { extractBearerToken, isSupportedImagePath } from "@/lib/media/optimization-guards.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ function isAuthorised(request: NextRequest): boolean {
   const expected = process.env.CRON_SECRET?.trim();
   if (!expected) return false;
   const supplied =
-    request.headers.get("authorization")?.replace(/^Bearer\\s+/i, "").trim() ||
+    extractBearerToken(request.headers.get("authorization")) ||
     request.headers.get("x-cron-secret")?.trim() ||
     "";
   const left = Buffer.from(expected);
@@ -39,7 +40,7 @@ function jsonError(message: string, status: number) {
 }
 
 function imageExtension(path: string): boolean {
-  return /\\.(?:png|jpe?g|webp|avif|tiff?)$/i.test(path);
+  return isSupportedImagePath(path);
 }
 
 function safeHomepagePath(value: string): string | null {

@@ -62,7 +62,7 @@ jobs:
               --request POST \
               --header "Authorization: Bearer $PRODUCTION_CRON_SECRET" \
               --header "Content-Type: application/json" \
-              --data '{"batchSize":1}' \
+              --data '{"batchSize":3}' \
               "$PRODUCTION_BASE_URL/api/internal/media-optimization")"
             echo "$response" | jq '{processed, remaining, remainingProductImages, remainingHomepageImages, done, results}'
             done_value="$(echo "$response" | jq -r '.done')"

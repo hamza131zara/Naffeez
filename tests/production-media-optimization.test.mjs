@@ -7,7 +7,7 @@ const workflow = readFileSync(new URL("../.github/workflows/production-media-opt
 
 test("Production image optimization is restricted to the authenticated Production deployment", () => {
   assert.match(route, /timingSafeEqual/);
-  assert.match(route, /process\.env\.CRON_SECRET/);
+  assert.match(route, /process\.env\.CRON_SECRET/);\n  assert.match(route, /extractBearerToken\(request\.headers\.get\("authorization"\)\)/);\n  assert.match(route, /return isSupportedImagePath\(path\)/);
   assert.match(route, /NAFFEEZ_DEPLOYMENT_ENV !== "production"/);
   assert.match(route, /export const runtime = "nodejs"/);
 });
