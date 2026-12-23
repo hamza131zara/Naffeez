@@ -69,7 +69,7 @@ test("live click QA uses the correct viewport and an actually available stock si
 
 
 test("decorative campaign media cannot intercept pagination controls", () => {
-  assert.match(styles, /\.campaign-carousel__media,\\s*\.campaign-carousel__media \\* \\{\\s*pointer-events:\\s*none;/);
+  assert.ok(styles.includes(".campaign-carousel__media,\\n.campaign-carousel__media * {\\n  pointer-events: none;"));
   assert.ok(browserQa.includes("isMobile: true"));
   assert.ok(browserQa.includes("hasTouch: true"));
   assert.ok(browserQa.includes('const mobilePage = await mobileContext.newPage();'));
