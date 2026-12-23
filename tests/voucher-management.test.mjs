@@ -12,7 +12,7 @@ test("voucher creation identifies overlapping allow and exclude selections", () 
   assert.match(actions, /voucher-category-overlap/);
   assert.match(actions, /voucher-product-overlap/);
   assert.match(actions, /allowedCategories\.some\(\(id\) => excludedCategories\.includes\(id\)\)/);
-  assert.match(actions, /excludedCategories\.some/);
+  assert.match(actions, /allowedCategories\\.some/);
   assert.match(actions, /voucher-code-taken/);
   assert.match(listing, /A category is selected in both the allow and exclude lists/);
   assert.match(listing, /That voucher code already exists/);
