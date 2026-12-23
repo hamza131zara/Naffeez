@@ -87,6 +87,13 @@ export async function createVoucher(formData: FormData) {
   const allowedCategories = parseUuidList(formData, "allowed_category_ids");
   const excludedCategories = parseUuidList(formData, "excluded_category_ids");
 
+  if (allowedProducts && excludedProducts && allowedProducts.some((id) => excludedProducts.includes(id))) {
+    redirect("/admin/promotions?error=voucher-product-overlap");
+  }
+  if (allowedCategories && excludedCategories && allowedCategories.some((id) => excludedCategories.includes(id))) {
+    redirect("/admin/promotions?error=voucher-category-overlap");
+  }
+
   if (!/^[A-Z0-9][A-Z0-9_-]{2,31}$/.test(code) || title.length < 2 || title.length > 120 ||
       description.length > 1000 || !category.success || !reward.success || minSubtotal === null ||
       (reward.data === "percentage" && ![5, 10, 15, 25, 30].includes(percent || 0)) ||
@@ -112,6 +119,11 @@ export async function createVoucher(formData: FormData) {
     validateIds(admin, environment, "categories", excludedCategories)
   ]);
   if (valid.some((result) => !result)) redirect("/admin/promotions?error=scope");
+
+  const { data: existingCode, error: existingCodeError } = await admin.from("promotion_vouchers")
+    .select("id").eq("deployment_environment", environment).eq("code", code).maybeSingle();
+  if (existingCodeError) redirect("/admin/promotions?error=voucher-check");
+  if (existingCode) redirect("/admin/promotions?error=voucher-code-taken");
 
   const { data, error } = await admin.from("promotion_vouchers").insert({
     deployment_environment: environment,
