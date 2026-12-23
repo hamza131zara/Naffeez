@@ -155,6 +155,7 @@ await clickTest("Mobile navigation opens and navigates to Shop", async () => {
 });
 
 await clickTest("Campaign pagination responds to click", async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
   const dots = page.locator(".campaign-carousel__dot");
   if (await dots.count() < 2) return { skipped: "Only one campaign is published." };
@@ -164,10 +165,12 @@ await clickTest("Campaign pagination responds to click", async () => {
 });
 
 await clickTest("Product wishlist toggles", async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
   const card = page.locator(".product-grid .product-card").first();
-  await card.scrollIntoViewIfNeeded();
   const button = card.locator(".product-card__wishlist");
+  await button.scrollIntoViewIfNeeded();
+  await button.waitFor({ state: "visible" });
   await button.click();
   const added = await button.getAttribute("aria-pressed");
   await button.click();
@@ -177,11 +180,14 @@ await clickTest("Product wishlist toggles", async () => {
 });
 
 await clickTest("Product quick view opens and closes", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
   const card = page.locator(".product-grid .product-card").first();
   await card.scrollIntoViewIfNeeded();
-  if (page.viewportSize()?.width > 767) await card.hover();
+  await card.hover();
   const quickView = card.locator('button[aria-label^="Quick view"]');
+  await quickView.scrollIntoViewIfNeeded();
+  await quickView.waitFor({ state: "visible" });
   await quickView.click();
   const dialog = page.locator(".quick-view[role='dialog']");
   await dialog.waitFor({ state: "visible" });
@@ -191,10 +197,12 @@ await clickTest("Product quick view opens and closes", async () => {
 });
 
 await clickTest("Product card opens the detail page and gallery controls work", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
   const card = page.locator(".product-grid .product-card").first();
-  await card.scrollIntoViewIfNeeded();
-  await card.locator(".product-card__title").click();
+  const title = card.locator(".product-card__title");
+  await title.scrollIntoViewIfNeeded();
+  await title.click();
   await page.waitForURL(/\/products\/[^/]+/);
   const tile = page.locator(".product-gallery__tile").first();
   if (await tile.count()) {
@@ -209,23 +217,25 @@ await clickTest("Product card opens the detail page and gallery controls work", 
 });
 
 await clickTest("Available size selection and Add to Bag respond", async () => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(baseUrl + "/products/navy-weave-pattern-shirt", { waitUntil: "domcontentloaded", timeout: 90000 });
-  const sizeM = page.locator(".product-size-options button.variant-option").filter({ hasText: /^M/ });
-  await sizeM.waitFor({ state: "visible" });
-  await sizeM.click();
-  if (await sizeM.getAttribute("aria-pressed") !== "true") throw new Error("Size M was not selected.");
+  const availableSize = page.locator(".product-size-options button.variant-option:not(:disabled)").first();
+  await availableSize.waitFor({ state: "visible" });
+  const sizeLabel = (await availableSize.locator("span").first().innerText()).trim();
+  await availableSize.click();
+  if (await availableSize.getAttribute("aria-pressed") !== "true") throw new Error("An available size was not selected.");
   const add = page.locator("button.add-to-bag");
   await add.waitFor({ state: "visible" });
   if (!(await add.isEnabled())) throw new Error("Add to Bag stayed disabled after selecting an in-stock size.");
   await add.click();
   await page.locator("#add-to-bag-feedback").getByText("Added to bag").waitFor({ state: "visible" });
-  const saved = await page.evaluate(() => {
+  const saved = await page.evaluate((expectedSize) => {
     const lines = JSON.parse(localStorage.getItem("naffeez-cart-v1") || "[]");
-    return Array.isArray(lines) && lines.some((line) => line.slug === "navy-weave-pattern-shirt" && line.sizeLabel === "M");
-  });
+    return Array.isArray(lines) && lines.some((line) => line.slug === "navy-weave-pattern-shirt" && line.sizeLabel === expectedSize);
+  }, sizeLabel);
   await page.evaluate(() => localStorage.removeItem("naffeez-cart-v1"));
   if (!saved) throw new Error("The cart line was not saved in browser storage.");
-  return { size: "M", cartSaved: saved };
+  return { size: sizeLabel, cartSaved: saved };
 });
 
 await clickTest("Support chat opens and closes", async () => {
