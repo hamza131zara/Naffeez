@@ -117,26 +117,28 @@ export default async function AdminPromotionsPage({ searchParams }: {
           {(products || []).map((product) => <label key={product.id}>
             <input type="checkbox" name="allowed_product_ids" value={product.id} />{product.title}
           </label>)}
-          <small>Leave all products unchecked to allow all eligible products.</small>
+          <small>Leave all products unchecked to allow all eligible products. A product cannot be both allowed and excluded.</small>
         </fieldset>
         <fieldset className="admin-field admin-field--wide admin-option-checks">
           <legend>Exclude products (optional)</legend>
           {(products || []).map((product) => <label key={product.id}>
             <input type="checkbox" name="excluded_product_ids" value={product.id} />{product.title}
           </label>)}
+          <small>Do not select a product that is already selected in the allow list.</small>
         </fieldset>
         <fieldset className="admin-field admin-field--wide admin-option-checks">
           <legend>Only allow selected categories (optional)</legend>
           {(categories || []).map((category) => <label key={category.id}>
             <input type="checkbox" name="allowed_category_ids" value={category.id} />{category.name}
           </label>)}
-          <small>Leave all categories unchecked to allow all active categories.</small>
+          <small>Leave all categories unchecked to allow all active categories. A category cannot be both allowed and excluded.</small>
         </fieldset>
         <fieldset className="admin-field admin-field--wide admin-option-checks">
           <legend>Exclude categories (optional)</legend>
           {(categories || []).map((category) => <label key={category.id}>
             <input type="checkbox" name="excluded_category_ids" value={category.id} />{category.name}
           </label>)}
+          <small>Do not select a category that is already selected in the allow list.</small>
         </fieldset>
         <label className="admin-checkbox"><input type="checkbox" name="is_active" /> Activate immediately</label>
         <p className="form-note admin-field--wide">
