@@ -43,6 +43,14 @@ const mobileContext = await browser.newContext({
 });
 const mobilePage = await mobileContext.newPage();
 mobilePage.setDefaultTimeout(10000);
+mobilePage.on("pageerror", (error) => report.pageErrors.push({ url: mobilePage.url(), message: error.message }));
+mobilePage.on("requestfailed", (request) => {
+  const reason = request.failure()?.errorText || "";
+  if (!reason.includes("ERR_ABORTED")) report.failedRequests.push({ url: request.url(), reason });
+});
+mobilePage.on("response", (response) => {
+  if (response.status() >= 500) report.serverErrors.push({ url: response.url(), status: response.status() });
+});
 await page.addInitScript(() => {
   window.__naffeezLcp = 0;
   try {
