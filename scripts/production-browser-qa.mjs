@@ -171,13 +171,13 @@ await clickTest("Mobile navigation opens and navigates to Shop", async () => {
   const before = await toggle.evaluate((button) => {
     const rect = button.getBoundingClientRect();
     const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    (window as any).__naffeezMenuTapEvents = { touchstart: 0, touchend: 0, pointerup: 0, click: 0 };
+    window.__naffeezMenuTapEvents = { touchstart: 0, touchend: 0, pointerup: 0, click: 0 };
     for (const type of ["touchstart", "touchend", "pointerup", "click"]) {
-      button.addEventListener(type, () => ((window as any).__naffeezMenuTapEvents[type] += 1));
+      button.addEventListener(type, () => (window.__naffeezMenuTapEvents[type] += 1));
     }
     return {
       rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height },
-      disabled: (button as HTMLButtonElement).disabled,
+      disabled: Boolean(button.disabled),
       pointerEvents: getComputedStyle(button).pointerEvents,
       targetClass: typeof target?.className === "string" ? target.className : target?.tagName
     };
@@ -192,7 +192,7 @@ await clickTest("Mobile navigation opens and navigates to Shop", async () => {
     const after = await mobilePage.evaluate(() => ({
       expanded: document.querySelector(".menu-toggle")?.getAttribute("aria-expanded"),
       menuMounted: Boolean(document.querySelector("#mobile-navigation")),
-      events: (window as any).__naffeezMenuTapEvents,
+      events: window.__naffeezMenuTapEvents,
       hitTarget: (() => {
         const button = document.querySelector(".menu-toggle");
         if (!button) return null;
@@ -210,7 +210,7 @@ await clickTest("Mobile navigation opens and navigates to Shop", async () => {
     url: mobilePage.url(),
     menuClosed: await toggle.getAttribute("aria-expanded") === "false",
     input: "touch",
-    events: await mobilePage.evaluate(() => (window as any).__naffeezMenuTapEvents)
+    events: await mobilePage.evaluate(() => window.__naffeezMenuTapEvents)
   };
 });
 
