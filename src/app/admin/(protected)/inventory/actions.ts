@@ -7,6 +7,19 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 
+function classifyInventoryAdjustmentError(message: string, code?: string | null): string {
+  const value = message.toLowerCase();
+  if (/reserved quantity|reserved units/.test(value)) return "reserved";
+  if (/ledger|purchase-volume|volume available|unreserved units|reconcile/.test(value)) return "ledger";
+  if (/permission|inventory management/.test(value)) return "permission";
+  if (/deployment environment|does not belong to this/.test(value)) return "environment";
+  if (/reason/.test(value)) return "reason";
+  if (/quantity|threshold|stock/.test(value)) return "quantity";
+  if (/variant/.test(value)) return "variant";
+  if (code === "PGRST202" || code === "42883") return "service";
+  return "adjustment";
+}
+
 export async function setInventoryLevel(formData: FormData) {
   const { user } = await requireAdminPermission("inventory.manage");
   const parsed = z.object({
@@ -33,8 +46,14 @@ export async function setInventoryLevel(formData: FormData) {
     p_reason: parsed.data.reason
   });
   if (error) {
-    const message = /reserved quantity/i.test(error.message) ? "reserved" : "adjustment";
-    redirect("/admin/inventory?error=" + message);
+    console.error("[inventory] Manual stock adjustment RPC failed", {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      variantId: parsed.data.variantId,
+      environment
+    });
+    redirect("/admin/inventory?error=" + classifyInventoryAdjustmentError(error.message, error.code));
   }
 
   revalidatePath("/admin/inventory");
@@ -107,9 +126,22 @@ export async function receiveInventoryVolume(formData: FormData) {
     p_items: lines
   });
   if (error || !data) {
+    console.error("[inventory] Purchase volume RPC failed", {
+      code: error?.code,
+      message: error?.message,
+      details: error?.details,
+      environment,
+      itemCount: lines.length
+    });
     const code = /already exists|duplicate key|unique constraint/i.test(error?.message || "")
       ? "volume-code"
-      : "save";
+      : /permission|inventory management/i.test(error?.message || "")
+        ? "permission"
+        : /environment|does not belong/i.test(error?.message || "")
+          ? "environment"
+          : /unit cost|purchase cost|quantity|variant/i.test(error?.message || "")
+            ? "lines"
+            : "save";
     redirect("/admin/inventory/volumes?error=" + code);
   }
 
