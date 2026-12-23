@@ -34,7 +34,7 @@ export default async function AdminOrdersPage({ searchParams }: {
   if (toDate) query = query.lt("created_at", new Date(Date.parse(toDate + "T00:00:00.000Z") + 86400000).toISOString());
   if (rawSearch) {
     const pattern = "%" + rawSearch + "%";
-    query = query.or("order_number.ilike." + pattern + ",customer_name_snapshot.ilike." + pattern + ",customer_phone_snapshot.ilike." + pattern);
+    query = query.or("order_number.ilike." + pattern + ",customer_name_snapshot.ilike." + pattern + ",customer_phone_snapshot.ilike." + pattern + ",customer_second_phone_snapshot.ilike." + pattern);
   }
   const { data: orders, error, count } = await query;
   const canCreate = hasAdminPermission(role, "orders.create");
