@@ -85,7 +85,11 @@ export default async function CheckoutPage({ searchParams }: {
         : "Your saved details are ready. Prices, stock, delivery and offers are confirmed by the server."}</p>
     </header>
     {params.error && <p className="auth-message auth-message--error" role="alert">
-      We could not place that order. Your order was not confirmed. Verify the quote and try again.
+      {params.error === "guest-session"
+        ? "We could not start a secure guest checkout session. Please refresh and try again, or contact Naffeez support."
+        : params.error === "details"
+          ? "Please complete your name, phone and delivery address before placing the order. Your order has not been submitted."
+          : "We could not place that order. Your order was not confirmed. Verify your details, bag and payment selection, then try again."}
     </p>}
     {!guestMode && !profile?.full_name && <p className="auth-message auth-message--error">
       Complete your name in <Link href="/account">account settings</Link> before checkout.
