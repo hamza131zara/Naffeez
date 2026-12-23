@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import {
   HOMEPAGE_BLOCK_IDS,
@@ -297,7 +298,7 @@ export function AdminHomepageExperienceManager({
                         ))}
                       </div>
                     )}
-                    <p className="admin-field-help">To create a new sub-category, rename one, or enable/disable it, open <a href="/admin/products#product-categories">Products → Catalogue structure ↗</a>. Only active categories can be selected here.</p>
+                    <p className="admin-field-help">To create a new sub-category, rename one, or enable/disable it, open <Link href="/admin/products#product-categories">Products → Catalogue structure ↗</Link>. Only active categories can be selected here.</p>
                   </div>
                 )}
 
