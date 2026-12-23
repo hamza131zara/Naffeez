@@ -12,6 +12,18 @@ import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 
 type CartItem = { variant_id: string; quantity: number };
+type GuestCheckoutDetails = {
+  recipientName: string;
+  phone: string;
+  secondPhone: string;
+  email: string;
+  addressLine1: string;
+  addressLine2: string;
+  city: string;
+  province: string;
+  postalCode: string;
+  note: string;
+};
 export type CheckoutQuote = {
   lines: Array<{
     product_id: string; variant_id: string; title: string; sku: string | null;
@@ -47,7 +59,7 @@ async function requireCustomer() {
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/account/login?reason=not-configured&next=/checkout");
   const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) redirect("/account/login?next=/checkout");
+  if (error || !data.user) redirect("/checkout?error=guest-session");
   return { user: data.user };
 }
 
@@ -66,23 +78,118 @@ function parseItems(value: string): CartItem[] | null {
   }
 }
 
+const phonePattern = /^[+0-9() .-]{7,24}$/;
+
+const guestCheckoutDetailsSchema = z.object({
+  recipientName: z.string().trim().min(2).max(120),
+  phone: z.string().trim().regex(phonePattern),
+  secondPhone: z.string().trim().max(24).refine((value) => !value || phonePattern.test(value)),
+  email: z.string().trim().max(254).refine((value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)),
+  addressLine1: z.string().trim().min(5).max(240),
+  addressLine2: z.string().trim().max(240),
+  city: z.string().trim().min(2).max(100),
+  province: z.string().trim().max(100),
+  postalCode: z.string().trim().max(24),
+  note: z.string().trim().max(500)
+});
+
 function parseCheckoutForm(formData: FormData) {
   const items = parseItems(field(formData, "items_json"));
+  const guestMode = field(formData, "guest_mode") === "1";
   const addressId = uuid.safeParse(field(formData, "address_id"));
   const payment = z.enum(["cod", "easypaisa", "bank_transfer"]).safeParse(field(formData, "payment_method_code"));
   const voucher = field(formData, "voucher_code").toUpperCase().slice(0, 32);
   const giftCard = field(formData, "gift_card_code").replace(/\s+/g, "").toUpperCase().slice(0, 64);
+  const guestDetails = guestMode ? guestCheckoutDetailsSchema.safeParse({
+    recipientName: field(formData, "recipient_name"),
+    phone: field(formData, "phone"),
+    secondPhone: field(formData, "second_phone"),
+    email: field(formData, "contact_email"),
+    addressLine1: field(formData, "address_line1"),
+    addressLine2: field(formData, "address_line2"),
+    city: field(formData, "city"),
+    province: field(formData, "province"),
+    postalCode: field(formData, "postal_code"),
+    note: field(formData, "delivery_note")
+  }) : null;
 
-  if (!items || !addressId.success || !payment.success ||
+  if (!items || !payment.success ||
+      (!guestMode && !addressId.success) ||
+      (guestMode && !guestDetails?.success) ||
       (giftCard && !/^[A-Z0-9-]{8,64}$/.test(giftCard))) return null;
 
   return {
     items,
-    addressId: addressId.data,
+    addressId: guestMode ? null : addressId.data,
+    guestDetails: guestMode && guestDetails?.success ? guestDetails.data : null,
     payment: payment.data,
     voucher: voucher || null,
     giftCardHash: hashGiftCard(giftCard)
   };
+}
+
+async function resolveCheckoutAddress(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  userId: string,
+  details: GuestCheckoutDetails | null
+): Promise<string | null> {
+  if (!details) return null;
+
+  const { error: profileError } = await admin.from("customer_profiles").upsert({
+    user_id: userId,
+    full_name: details.recipientName,
+    phone: details.phone
+  }, { onConflict: "user_id" });
+  if (profileError) {
+    console.error("[checkout] Guest customer profile could not be saved", {
+      code: profileError.code,
+      message: profileError.message
+    });
+    return null;
+  }
+
+  const { data: existingAddress, error: addressLookupError } = await admin.from("customer_addresses")
+    .select("id")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (addressLookupError) {
+    console.error("[checkout] Guest address lookup failed", {
+      code: addressLookupError.code,
+      message: addressLookupError.message
+    });
+    return null;
+  }
+
+  const address = {
+    label: "Checkout delivery",
+    recipient_name: details.recipientName,
+    phone: details.phone,
+    second_phone: details.secondPhone || null,
+    contact_email: details.email || null,
+    address_line1: details.addressLine1,
+    address_line2: details.addressLine2 || null,
+    city: details.city,
+    province: details.province || null,
+    postal_code: details.postalCode || null,
+    delivery_instructions: details.note || null,
+    is_default: true
+  };
+  const saved = existingAddress
+    ? await admin.from("customer_addresses").update(address)
+        .eq("id", existingAddress.id).eq("user_id", userId).select("id").single()
+    : await admin.from("customer_addresses").insert({ ...address, user_id: userId })
+        .select("id").single();
+
+  if (saved.error || !saved.data?.id) {
+    console.error("[checkout] Guest delivery details could not be saved", {
+      code: saved.error?.code,
+      message: saved.error?.message
+    });
+    return null;
+  }
+  return saved.data.id;
 }
 
 function publicCheckoutError(message: string | undefined) {
@@ -106,14 +213,24 @@ export async function previewCheckoutQuote(
 ): Promise<CheckoutActionState> {
   const { user } = await requireCustomer();
   const parsed = parseCheckoutForm(formData);
-  if (!parsed) return { status: "error", message: "Your bag, delivery address or payment selection is invalid." };
+  if (!parsed) return {
+    status: "error",
+    message: "Enter your full name, valid phone number, delivery address and city. The second phone, email, province, postal code and delivery note are optional."
+  };
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
+  const resolvedAddressId = parsed.guestDetails
+    ? await resolveCheckoutAddress(admin, user.id, parsed.guestDetails)
+    : parsed.addressId;
+  if (!resolvedAddressId) return {
+    status: "error",
+    message: "We could not save your delivery details. Please review the form and try again."
+  };
   const { data, error } = await admin.rpc("checkout_preview_quote", {
     p_user_id: user.id,
     p_environment: environment,
-    p_address_id: parsed.addressId,
+    p_address_id: resolvedAddressId,
     p_payment_method_code: parsed.payment,
     p_items: parsed.items as unknown as Json,
     p_voucher_code: parsed.voucher,
@@ -136,15 +253,19 @@ export async function createCustomerCheckoutOrder(formData: FormData) {
   const { user } = await requireCustomer();
   const parsed = parseCheckoutForm(formData);
   const idempotency = uuid.safeParse(field(formData, "idempotency_key"));
-  if (!parsed || !idempotency.success) redirect("/checkout?error=invalid");
+  if (!parsed || !idempotency.success) redirect("/checkout?error=details");
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
+  const resolvedAddressId = parsed.guestDetails
+    ? await resolveCheckoutAddress(admin, user.id, parsed.guestDetails)
+    : parsed.addressId;
+  if (!resolvedAddressId) redirect("/checkout?error=details");
   const { data, error } = await admin.rpc("checkout_create_order", {
     p_user_id: user.id,
     p_environment: environment,
     p_idempotency_key: idempotency.data,
-    p_address_id: parsed.addressId,
+    p_address_id: resolvedAddressId,
     p_payment_method_code: parsed.payment,
     p_items: parsed.items as unknown as Json,
     p_voucher_code: parsed.voucher,
