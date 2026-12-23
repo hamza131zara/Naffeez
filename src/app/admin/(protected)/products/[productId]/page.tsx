@@ -24,16 +24,35 @@ import {
 
 export const metadata = { title: "Edit Product" };
 
+const PRODUCT_FIELD_LABELS: Record<string, string> = {
+  title: "Product title",
+  slug: "URL slug",
+  price: "Sale price",
+  compareAtPrice: "Original price",
+  categoryId: "Sub-category",
+  productType: "Product type",
+  sizeGuideSlug: "Size chart",
+  material: "Material / fabric",
+  fit: "Fit",
+  season: "Season",
+  audience: "Audience",
+  status: "Publication status",
+  description: "Description"
+};
+
 type RouteParams = Promise<{ productId: string }>;
 
 export default async function AdminProductDetailPage({ params, searchParams }: {
   params: RouteParams;
-  searchParams: Promise<{ error?: string; mediaReason?: string; matrixReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "size-matrix-created"?: string; "media-added"?: string; "media-order-updated"?: string; "media-colour-updated"?: string }>;
+  searchParams: Promise<{ error?: string; fields?: string; mediaReason?: string; matrixReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "size-matrix-created"?: string; "media-added"?: string; "media-order-updated"?: string; "media-colour-updated"?: string }>;
 }) {
   const { productId } = await params;
   const { role } = await requireAdminPermission("products.view");
   const canManage = hasAdminPermission(role, "products.manage");
   const queryParams = await searchParams;
+  const invalidProductFields = (queryParams.fields || "").split(",").filter(Boolean)
+    .map((field) => PRODUCT_FIELD_LABELS[field] || field)
+    .filter((field, index, items) => items.indexOf(field) === index);
   if (!/^[0-9a-f-]{36}$/i.test(productId)) notFound();
 
   const environment = await getDeploymentEnvironment();
@@ -136,7 +155,12 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     </header>
 
     {queryParams.error && <p className="auth-message auth-message--error" role="alert">
-      {queryParams.error === "variant-size" ? "Enter one size per variant (for example M). To offer S, M, L and XL, create four separate variants and assign stock to each."
+      {queryParams.error === "product" ? invalidProductFields.length
+        ? "Product changes were not saved. Complete or correct: " + invalidProductFields.join(", ") + ". The title must contain at least 2 characters, and a sub-category must be selected."
+        : "Product details are incomplete or invalid. Check the title, slug, price and selected sub-category."
+        : queryParams.error === "compare-price" ? "Original price must be greater than the sale price."
+        : queryParams.error === "category-environment" ? "Choose an active sub-category belonging to TOPS or BOTTOMS in this deployment environment."
+        : queryParams.error === "variant-size" ? "Enter one size per variant (for example M). To offer S, M, L and XL, create four separate variants and assign stock to each."
         : queryParams.error === "size-matrix-duplicate" ? "The same size was selected more than once. Choose each size only once."
         : queryParams.error === "variant-exists" ? "That colour already has this size. The size was not duplicated. Update its stock in Inventory or choose another size/colour."
         : queryParams.error === "size-guide" ? "Choose an enabled size chart from Store Settings → Category size guides."
