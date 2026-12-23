@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 
 const route = readFileSync(new URL("../src/app/api/internal/media-optimization/route.ts", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../.github/workflows/production-media-optimization.yml", import.meta.url), "utf8");
+const gallery = readFileSync(new URL("../src/components/product-gallery.tsx", import.meta.url), "utf8");
+const recommendations = readFileSync(new URL("../src/components/product-feature-carousel.tsx", import.meta.url), "utf8");
 
 test("Production image optimization is restricted to the authenticated Production deployment", () => {
   assert.match(route, /timingSafeEqual/);
@@ -33,4 +35,13 @@ test("the existing Production GitHub secret runs bounded media compression and b
   assert.match(workflow, /api\/internal\/media-optimization/);
   assert.match(workflow, /scripts\/production-browser-qa\.mjs/);
   assert.ok(workflow.includes(`--data '{"batchSize":3}'`));
+});
+
+
+test("signed product gallery and recommendation images bypass the Next.js server optimizer", () => {
+  assert.ok(gallery.includes('<Image src={media.src} alt="" fill unoptimized sizes="80px" />'));
+  assert.ok(gallery.includes('<Image src={media.src} alt="" fill unoptimized sizes="74px" />'));
+  assert.ok(gallery.includes('<Image src={media.posterSrc} alt="" fill unoptimized sizes="80px" />'));
+  assert.ok(gallery.includes('<Image key={active.id} src={zoomed && active.zoomSrc ? active.zoomSrc : active.src} alt={active.alt || productName} fill unoptimized'));
+  assert.ok(recommendations.includes('<Image src={image.src} alt={image.alt || product.title} fill unoptimized'));
 });
