@@ -35,6 +35,7 @@ test("guest checkout collects required delivery details and optional contact inf
   assert.match(checkoutActions, /guestCheckoutDetailsSchema/);
   assert.match(checkoutActions, /phonePattern/);
   assert.match(checkoutActions, /resolveCheckoutAddress/);
+  assert.match(checkoutActions, /parsed\\.guestDetails && user\\.is_anonymous !== true/);
   assert.match(checkoutActions, /second_phone: details\.secondPhone/);
   assert.match(checkoutActions, /contact_email: details\.email/);
 });
