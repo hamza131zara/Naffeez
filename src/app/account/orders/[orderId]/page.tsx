@@ -139,9 +139,12 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
     <section className="account-panel customer-order-address">
       <p className="eyebrow">DELIVERY ADDRESS</p>
       <h2>{order.customer_name_snapshot}</h2>
-      <p>{order.customer_phone_snapshot}</p>
+      <p>Phone / WhatsApp: {order.customer_phone_snapshot}</p>
+      {order.customer_second_phone_snapshot && <p>Second phone: {order.customer_second_phone_snapshot}</p>}
+      {order.customer_email_snapshot && <p>Email: {order.customer_email_snapshot}</p>}
       <p>{order.address_line1_snapshot}{order.address_line2_snapshot ? ", " + order.address_line2_snapshot : ""}</p>
       <p>{order.city_snapshot}{order.province_snapshot ? ", " + order.province_snapshot : ""}{order.postal_code_snapshot ? " " + order.postal_code_snapshot : ""}, Pakistan</p>
+      {order.delivery_instructions_snapshot && <p>Delivery note: {order.delivery_instructions_snapshot}</p>}
     </section>
   </div>;
 }
