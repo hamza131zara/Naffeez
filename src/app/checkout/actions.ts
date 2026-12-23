@@ -79,11 +79,13 @@ function parseItems(value: string): CartItem[] | null {
 }
 
 const phonePattern = /^[+0-9() .-]{7,24}$/;
+const isValidGuestPhone = (value: string) =>
+  phonePattern.test(value) && value.replace(/\D/g, "").length >= 7;
 
 const guestCheckoutDetailsSchema = z.object({
   recipientName: z.string().trim().min(2).max(120),
-  phone: z.string().trim().regex(phonePattern),
-  secondPhone: z.string().trim().max(24).refine((value) => !value || phonePattern.test(value)),
+  phone: z.string().trim().refine(isValidGuestPhone, "Enter a valid phone number with at least 7 digits"),
+  secondPhone: z.string().trim().max(24).refine((value) => !value || isValidGuestPhone(value)),
   email: z.string().trim().max(254).refine((value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)),
   addressLine1: z.string().trim().min(5).max(240),
   addressLine2: z.string().trim().max(240),
