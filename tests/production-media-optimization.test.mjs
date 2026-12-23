@@ -7,7 +7,9 @@ const workflow = readFileSync(new URL("../.github/workflows/production-media-opt
 
 test("Production image optimization is restricted to the authenticated Production deployment", () => {
   assert.match(route, /timingSafeEqual/);
-  assert.match(route, /process\.env\.CRON_SECRET/);\n  assert.match(route, /extractBearerToken\(request\.headers\.get\("authorization"\)\)/);\n  assert.match(route, /return isSupportedImagePath\(path\)/);
+  assert.match(route, /process\.env\.CRON_SECRET/);
+  assert.match(route, /extractBearerToken\(request\.headers\.get\("authorization"\)\)/);
+  assert.match(route, /return isSupportedImagePath\(path\)/);
   assert.match(route, /NAFFEEZ_DEPLOYMENT_ENV !== "production"/);
   assert.match(route, /export const runtime = "nodejs"/);
 });
@@ -26,8 +28,9 @@ test("homepage image references are remapped while videos remain unchanged", () 
   assert.match(route, /remapHomepageValue/);
 });
 
-test("the existing Production GitHub secret runs media compression and browser QA automatically", () => {
+test("the existing Production GitHub secret runs bounded media compression and browser QA", () => {
   assert.match(workflow, /NAFFEEZ_PRODUCTION_CRON_SECRET/);
   assert.match(workflow, /api\/internal\/media-optimization/);
   assert.match(workflow, /scripts\/production-browser-qa\.mjs/);
+  assert.ok(workflow.includes(`--data '{"batchSize":3}'`));
 });
