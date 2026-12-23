@@ -13,6 +13,7 @@ export default async function CustomerOrdersPage() {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) redirect("/account/login?next=/account/orders");
 
+  const guestMode = data.user.is_anonymous === true;
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const { data: orders, error: orderError } = await admin.from("orders")
