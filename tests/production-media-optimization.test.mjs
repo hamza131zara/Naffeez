@@ -6,6 +6,8 @@ const route = readFileSync(new URL("../src/app/api/internal/media-optimization/r
 const workflow = readFileSync(new URL("../.github/workflows/production-media-optimization.yml", import.meta.url), "utf8");
 const gallery = readFileSync(new URL("../src/components/product-gallery.tsx", import.meta.url), "utf8");
 const recommendations = readFileSync(new URL("../src/components/product-feature-carousel.tsx", import.meta.url), "utf8");
+const hero = readFileSync(new URL("../src/components/hero-campaign-carousel.tsx", import.meta.url), "utf8");
+const browserQa = readFileSync(new URL("../scripts/production-browser-qa.mjs", import.meta.url), "utf8");
 
 test("Production image optimization is restricted to the authenticated Production deployment", () => {
   assert.match(route, /timingSafeEqual/);
@@ -44,4 +46,19 @@ test("signed product gallery and recommendation images bypass the Next.js server
   assert.ok(gallery.includes('<Image src={media.posterSrc} alt="" fill unoptimized sizes="80px" />'));
   assert.ok(gallery.includes('<Image key={active.id} src={zoomed && active.zoomSrc ? active.zoomSrc : active.src} alt={active.alt || productName} fill unoptimized'));
   assert.ok(recommendations.includes('<Image src={image.src} alt={image.alt || product.title} fill unoptimized'));
+});
+
+
+test("campaign pagination controls sit outside the full-screen copy overlay", () => {
+  const copyClose = hero.indexOf("</div>\\n\\n        {slides.length > 1 && (");
+  const controls = hero.indexOf('className="campaign-carousel__controls"');
+  const media = hero.indexOf('className="campaign-carousel__media"');
+  assert.ok(copyClose >= 0 && controls > copyClose && media > controls);
+});
+
+test("live click QA uses the correct viewport and an actually available stock size", () => {
+  assert.match(browserQa, /setViewportSize\(\{ width: 375, height: 812 \}\)[\s\S]*?Product wishlist toggles/);
+  assert.match(browserQa, /setViewportSize\(\{ width: 1440, height: 900 \}\)[\s\S]*?Product quick view opens and closes/);
+  assert.match(browserQa, /button\\.variant-option:not\\(:disabled\\)/);
+  assert.match(browserQa, /line\.sizeLabel === sizeLabel/);
 });
