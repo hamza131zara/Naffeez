@@ -139,11 +139,12 @@ export function CheckoutForm({
     [itemsJson, guestMode, guestDetailsFingerprint, addressId, paymentMethod, voucherCode, giftCardCode]
   );
 
-  const phonePattern = /^[+0-9() .-]{7,24}$/;
+  const isValidGuestPhone = (value: string) =>
+    /^[+0-9() .-]{7,24}$/.test(value) && value.replace(/\D/g, "").length >= 7;
   const guestDetailsValid = !guestMode || (
     guestDetails.recipientName.trim().length >= 2 &&
-    phonePattern.test(guestDetails.phone.trim()) &&
-    (!guestDetails.secondPhone.trim() || phonePattern.test(guestDetails.secondPhone.trim())) &&
+    isValidGuestPhone(guestDetails.phone.trim()) &&
+    (!guestDetails.secondPhone.trim() || isValidGuestPhone(guestDetails.secondPhone.trim())) &&
     (!guestDetails.email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestDetails.email.trim())) &&
     guestDetails.addressLine1.trim().length >= 5 &&
     guestDetails.city.trim().length >= 2 &&
