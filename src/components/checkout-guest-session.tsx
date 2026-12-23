@@ -21,7 +21,7 @@ export function CheckoutGuestSessionBootstrap() {
         return;
       }
 
-      const { data: current, error: currentError } = await supabase.auth.getUser();
+      const { data: current } = await supabase.auth.getUser();
       if (current.user) {
         router.refresh();
         return;
