@@ -19,6 +19,7 @@ const TITLES: Record<HomepageBlockId, string> = {
   giftFeature: "Gift feature — text and image",
   spotlights: "Three product spotlights",
   productStudio: "Product Studio feature",
+  fullWidthBanner: "Full-viewport homepage banner",
   ticker: "Between-section text ticker",
   editorialLeft: "Editorial strip — left image and text",
   editorialRight: "Editorial strip — right image and text",
@@ -27,10 +28,11 @@ const TITLES: Record<HomepageBlockId, string> = {
   journal: "Journal section"
 };
 
-const MEDIA_BLOCKS = new Set<HomepageBlockId>(["categories", "selectedPieces", "community", "giftFeature", "spotlights", "productStudio", "editorialLeft", "editorialRight", "customerGallery", "journal"]);
-const URL_BLOCKS = new Set<HomepageBlockId>(["community", "giftFeature", "productStudio", "editorialLeft", "editorialRight"]);
+const MEDIA_BLOCKS = new Set<HomepageBlockId>(["categories", "selectedPieces", "community", "giftFeature", "spotlights", "productStudio", "fullWidthBanner", "editorialLeft", "editorialRight", "customerGallery", "journal"]);
+const URL_BLOCKS = new Set<HomepageBlockId>(["community", "giftFeature", "productStudio", "fullWidthBanner", "editorialLeft", "editorialRight"]);
 
 type ProductOption = { slug: string; title: string };
+type CategoryOption = { id: string; name: string; slug: string; parentId: string | null; parentName: string | null };
 
 function cleanUnavailableProductReferences(blocks: HomepageBlockRecord, products: ProductOption[]): HomepageBlockRecord {
   const available = new Set(products.map((product) => product.slug));
@@ -51,6 +53,7 @@ type Props = {
   initialExperience: unknown;
   initialSections: unknown;
   products: ProductOption[];
+  categories: CategoryOption[];
   draftKey: string;
   clearDraft?: boolean;
 };
@@ -59,6 +62,7 @@ export function AdminHomepageExperienceManager({
   initialExperience,
   initialSections,
   products,
+  categories,
   draftKey,
   clearDraft = false
 }: Props) {
@@ -162,6 +166,26 @@ export function AdminHomepageExperienceManager({
     });
   }
 
+  function updateCategorySelection(slug: string, selected: boolean) {
+    setBlocks((current) => {
+      const categorySlugs = selected
+        ? [...current.categories.categorySlugs.filter((item) => item !== slug), slug].slice(0, 60)
+        : current.categories.categorySlugs.filter((item) => item !== slug);
+      return { ...current, categories: { ...current.categories, categorySlugs } };
+    });
+  }
+
+  function moveCategorySelection(slug: string, direction: -1 | 1) {
+    setBlocks((current) => {
+      const categorySlugs = [...current.categories.categorySlugs];
+      const index = categorySlugs.indexOf(slug);
+      const nextIndex = index + direction;
+      if (index < 0 || nextIndex < 0 || nextIndex >= categorySlugs.length) return current;
+      [categorySlugs[index], categorySlugs[nextIndex]] = [categorySlugs[nextIndex], categorySlugs[index]];
+      return { ...current, categories: { ...current.categories, categorySlugs } };
+    });
+  }
+
   const textInput = (id: HomepageBlockId, key: keyof HomepageBlock, label: string, multiline = false) => {
     const value = blocks[id][key];
     const stringValue = typeof value === "string" ? value : "";
@@ -193,6 +217,9 @@ export function AdminHomepageExperienceManager({
       <div className="homepage-editor-grid">
         {HOMEPAGE_BLOCK_IDS.map((id) => {
           const block = blocks[id];
+          const selectedCategoryItems = id === "categories"
+            ? block.categorySlugs.map((slug) => categories.find((category) => category.slug === slug)).filter((category): category is CategoryOption => Boolean(category))
+            : [];
           return (
             <details className="admin-settings-panel homepage-editor-card" key={id} open={id === "voucherBanner" || id === "giftFeature"}>
               <summary className="homepage-editor-card__summary">
@@ -234,6 +261,45 @@ export function AdminHomepageExperienceManager({
                     {textInput(id, "finePrint", "Fine print / note", true)}
                   </div>
                 </div>
+
+                {id === "categories" && (
+                  <div className="homepage-benefit-editor homepage-category-selection-editor">
+                    <div className="homepage-editor-card-row">
+                      <h4>Category tiles shown directly below the hero</h4>
+                      <span className="admin-status-pill">{block.categorySlugs.length || 2} selected</span>
+                    </div>
+                    <p className="form-note">Choose any active main category or sub-category and set the display order. Leave every option unchecked to keep the automatic TOPS and BOTTOMS tiles. The selection changes only this homepage area; the catalogue hierarchy stays organised under the two fixed main categories.</p>
+                    <div className="homepage-category-selection-editor__options">
+                      {categories.map((category) => (
+                        <label className={"admin-checkbox homepage-category-option" + (category.parentId ? " is-child" : "")} key={category.id}>
+                          <input
+                            type="checkbox"
+                            checked={block.categorySlugs.includes(category.slug)}
+                            onChange={(event) => updateCategorySelection(category.slug, event.target.checked)}
+                          />
+                          <span>{category.parentId ? "↳ " : ""}{category.name}{category.parentName ? " · " + category.parentName : category.parentId ? "" : " · Main category"}</span>
+                        </label>
+                      ))}
+                      {categories.length === 0 && <p className="form-note">No active categories are available. Add or enable categories in Products → Catalogue structure first.</p>}
+                    </div>
+                    {selectedCategoryItems.length > 0 && (
+                      <div className="homepage-category-selection-editor__order">
+                        <h4>Tile display order</h4>
+                        {selectedCategoryItems.map((category, index) => (
+                          <div className="homepage-category-selection-editor__order-row" key={category.id}>
+                            <strong>{index + 1}. {category.name}</strong>
+                            {category.parentName && <small>{category.parentName}</small>}
+                            <div>
+                              <button type="button" className="text-action" onClick={() => moveCategorySelection(category.slug, -1)} disabled={index === 0}>Move up</button>
+                              <button type="button" className="text-action" onClick={() => moveCategorySelection(category.slug, 1)} disabled={index === selectedCategoryItems.length - 1}>Move down</button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    <p className="admin-field-help">To create a new sub-category, rename one, or enable/disable it, open <a href="/admin/products#product-categories">Products → Catalogue structure ↗</a>. Only active categories can be selected here.</p>
+                  </div>
+                )}
 
                 {(id === "selectedPieces" || id === "spotlights") && (
                   <div className="homepage-benefit-editor">
