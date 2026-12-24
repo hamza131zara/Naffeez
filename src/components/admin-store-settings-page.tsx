@@ -5,7 +5,7 @@ import { AdminHeroCampaignManager, type HeroCampaignDraft } from "@/components/a
 import { AdminHomepageExperienceManager } from "@/components/admin-homepage-experience-manager";
 import { AdminSizeChartTable } from "@/components/admin-size-chart-table";
 import { AdminStoreNavigationManager } from "@/components/admin-store-navigation-manager";
-import { normalizeStoreNavigation } from "@/lib/storefront/navigation";
+import { normalizeStoreNavigationConfig } from "@/lib/storefront/navigation";
 import { getPublishedProducts } from "@/lib/catalog/queries";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -272,7 +272,8 @@ export async function AdminStoreSettingsPage({
   const sizeGuideSetting = content.category_size_guides?.value_json;
   const sizeGuides = value(sizeGuideSetting, "guides", {}) as Record<string, Record<string, unknown>>;
   const experience = content.homepage_experience?.value_json;
-  const navigationItems = normalizeStoreNavigation(content.store_navigation?.value_json);
+  const navigationConfig = normalizeStoreNavigationConfig(content.store_navigation?.value_json);
+  const navigationItems = navigationConfig.items;
   const [{ products: homepageProducts }, { data: allSizeGuideCategories }] = await Promise.all([
     getPublishedProducts({ limit: 100 }),
     admin.from("categories").select("id,name,slug,parent_id,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true })
@@ -323,7 +324,10 @@ export async function AdminStoreSettingsPage({
     <section className="admin-settings-panel" id="store-navigation">
       <div className="admin-panel-heading"><div><p className="eyebrow">STOREFRONT NAVBAR</p><h2>Customise the customer navigation</h2>
         <p>Control the visible link names, page destinations, order and visibility for desktop and mobile.</p></div></div>
-      <AdminStoreNavigationManager initialItems={navigationItems} />
+      <AdminStoreNavigationManager
+        initialItems={navigationItems}
+        initialAiStyleStudioEnabled={navigationConfig.aiStyleStudioEnabled}
+      />
     </section>
     )}
 
