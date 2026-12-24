@@ -10,6 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { dispatchNotificationOutbox } from "@/lib/notifications/dispatch";
 
 type CartItem = { variant_id: string; quantity: number };
 type GuestCheckoutDetails = {
@@ -86,12 +87,12 @@ const guestCheckoutDetailsSchema = z.object({
   recipientName: z.string().trim().min(2).max(120),
   phone: z.string().trim().refine(isValidGuestPhone, "Enter a valid phone number with at least 7 digits"),
   secondPhone: z.string().trim().max(24).refine((value) => !value || isValidGuestPhone(value)),
-  email: z.string().trim().max(254).refine((value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)),
+  email: z.string().trim().email().max(254),
   addressLine1: z.string().trim().min(5).max(240),
   addressLine2: z.string().trim().max(240),
   city: z.string().trim().min(2).max(100),
   province: z.string().trim().max(100),
-  postalCode: z.string().trim().max(24),
+  postalCode: z.string().trim().regex(/^\d{5}$/, "Enter a valid 5-digit postal code"),
   note: z.string().trim().max(500)
 });
 
@@ -194,6 +195,22 @@ async function resolveCheckoutAddress(
   return saved.data.id;
 }
 
+async function dispatchOrderEmails(environment: "staging" | "production") {
+  const origin = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!origin) return;
+  try {
+    const result = await dispatchNotificationOutbox(environment, origin, 5);
+    if (!result.configReady) {
+      console.warn("[checkout] Email provider is not configured; order emails remain queued.");
+    }
+  } catch (error) {
+    // Email delivery must never undo an order that has already been committed.
+    console.error("[checkout] Immediate transactional email dispatch failed", {
+      message: error instanceof Error ? error.message : "Unknown email dispatch error"
+    });
+  }
+}
+
 function publicCheckoutError(message: string | undefined) {
   if (!message) return "We could not verify this checkout. Please review your bag and try again.";
   const safePrefixes = [
@@ -217,7 +234,7 @@ export async function previewCheckoutQuote(
   const parsed = parseCheckoutForm(formData);
   if (!parsed) return {
     status: "error",
-    message: "Enter your full name, valid phone number, delivery address and city. The second phone, email, province, postal code and delivery note are optional."
+    message: "Enter your full name, valid phone number, email address, complete delivery address, city and 5-digit postal code. The second phone, province and delivery note are optional."
   };
   if (parsed.guestDetails && user.is_anonymous !== true) {
     return { status: "error", message: "Use a saved delivery address when signed in to your Naffeez account." };
@@ -399,9 +416,14 @@ export async function createCustomerCheckoutOrder(formData: FormData) {
     proofSubmitted = true;
   }
 
+  // The database order-created event has already queued the customer confirmation
+  // and admin alert. Attempt delivery now; the scheduled outbox worker remains
+  // responsible for retries when the provider is temporarily unavailable.
+  await dispatchOrderEmails(environment);
   revalidatePath("/account/orders");
   revalidatePath("/account/orders/" + orderId);
   revalidatePath("/admin/orders");
+  revalidatePath("/admin/notifications");
   revalidatePath("/admin/payments");
   redirect("/account/orders/" + orderId + (proofSubmitted ? "?created=1&proof=received" : "?created=1"));
 }
