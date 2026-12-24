@@ -107,7 +107,7 @@ test("receipt uploads are private, size-limited and have a post-order fallback o
   assert.match(checkoutActions, /image\/png/);
   assert.match(checkoutActions, /application\/pdf/);
   assert.match(checkoutActions, /\.storage\.from\("payment-proofs"\)\.remove/);
-  assert.match(paymentProof, /Upload this secure upload only if the original receipt upload needs to be completed or replaced/);
+  assert.match(paymentProof, /Use this secure upload only if the original receipt upload needs to be completed or replaced/);
 });
 
 test("guest checkout errors do not expose Supabase Auth setup instructions to customers", () => {
