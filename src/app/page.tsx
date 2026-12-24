@@ -97,17 +97,27 @@ export default async function HomePage() {
       ? { backgroundColor: block.backgroundColor }
       : {})
   } as CSSProperties);
-  const blockCopyStyle = (block: HomepageBlock): CSSProperties => ({
+  const blockCopyLayoutStyle = (block: HomepageBlock): CSSProperties => ({
     textAlign: block.textAlign,
     ...blockThemeStyle(block),
     alignItems: block.textAlign === "center" ? "center" : block.textAlign === "right" ? "flex-end" : "flex-start",
-    justifyItems: block.textAlign === "center" ? "center" : block.textAlign === "right" ? "end" : "start",
+    justifyItems: block.textAlign === "center" ? "center" : block.textAlign === "right" ? "end" : "start"
+  } as CSSProperties);
+  const blockCopyStyle = (block: HomepageBlock): CSSProperties => ({
+    ...blockCopyLayoutStyle(block),
     ...(block.backgroundEnabled && block.backgroundScope === "text"
       ? { backgroundColor: block.backgroundColor, padding: "clamp(18px, 2.2vw, 32px)", borderRadius: "12px" }
       : {})
   } as CSSProperties);
-  const renderBlockHeading = (block: HomepageBlock) => (
-    <div className="section-heading motion-text-reveal" style={blockCopyStyle(block)}>
+  const perksHeadingSectionStyle = (block: HomepageBlock): CSSProperties => ({
+    marginTop: block.marginTopPx + "px",
+    marginBottom: block.marginBottomPx + "px",
+    textAlign: block.textAlign,
+    ...blockThemeStyle(block),
+    ...(block.backgroundEnabled ? { backgroundColor: block.backgroundColor } : {})
+  } as CSSProperties);
+  const renderBlockHeading = (block: HomepageBlock, keepBackgroundInsideText = true) => (
+    <div className="section-heading motion-text-reveal" style={keepBackgroundInsideText ? blockCopyStyle(block) : blockCopyLayoutStyle(block)}>
       <div>
         {block.showEyebrow && block.eyebrow && <p className="eyebrow">{block.eyebrow}</p>}
         {block.showTitle && block.title && <h2>{block.title}</h2>}
@@ -267,6 +277,20 @@ export default async function HomePage() {
         )}
       </section>}
 
+      {homeBlocks.ticker.enabled && tickerItems.length > 0 && <section className="container homepage-ticker homepage-managed-section" aria-label="Naffeez highlights" style={blockSectionStyle(homeBlocks.ticker)}>
+        <div className="homepage-ticker__viewport">
+          <div className="homepage-ticker__track">
+            {[0, 1].map((copy) => <div className="homepage-ticker__group" aria-hidden={copy === 1} key={copy}>
+              {tickerItems.map((item, index) => (
+                <Link key={index} href={blockHref(item.href, "/shop")} tabIndex={copy === 1 ? -1 : undefined}>
+                  <span>{item.text}</span><span aria-hidden="true">✳</span>
+                </Link>
+              ))}
+            </div>)}
+          </div>
+        </div>
+      </section>}
+
       {homeBlocks.community.enabled && <section className={"container page-section homepage-community homepage-managed-section" + (homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) ? "" : " homepage-community--no-media")} style={blockSectionStyle(homeBlocks.community)}>
         {homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) && <div className="homepage-community__media">
           {communityVideoUrl ? (
@@ -292,23 +316,13 @@ export default async function HomePage() {
         </div>
       </section>}
 
-      {homeBlocks.ticker.enabled && tickerItems.length > 0 && <section className="container homepage-ticker homepage-managed-section" aria-label="Naffeez highlights" style={blockSectionStyle(homeBlocks.ticker)}>
-        <div className="homepage-ticker__viewport">
-          <div className="homepage-ticker__track">
-            {[0, 1].map((copy) => <div className="homepage-ticker__group" aria-hidden={copy === 1} key={copy}>
-              {tickerItems.map((item, index) => (
-                <Link key={index} href={blockHref(item.href, "/shop")} tabIndex={copy === 1 ? -1 : undefined}>
-                  <span>{item.text}</span><span aria-hidden="true">✳</span>
-                </Link>
-              ))}
-            </div>)}
-          </div>
-        </div>
-      </section>}
+
 
       {(homeBlocks.perksIntro.enabled || homeBlocks.voucherBanner.enabled || homeBlocks.giftFeature.enabled) && <div className="homepage-perks">
-        {homeBlocks.perksIntro.enabled && <section className="container homepage-perks__heading homepage-managed-section" style={blockSectionStyle(homeBlocks.perksIntro)}>
-          {renderBlockHeading(homeBlocks.perksIntro)}
+        {homeBlocks.perksIntro.enabled && <section className="homepage-perks__heading homepage-managed-section" style={perksHeadingSectionStyle(homeBlocks.perksIntro)}>
+          <div className="container homepage-perks__heading-inner">
+            {renderBlockHeading(homeBlocks.perksIntro, false)}
+          </div>
         </section>}
 
         {homeBlocks.voucherBanner.enabled && <section className="homepage-voucher-banner homepage-managed-section" style={blockSectionStyle(homeBlocks.voucherBanner)}>
