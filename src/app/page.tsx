@@ -278,6 +278,20 @@ export default async function HomePage() {
         )}
       </section>}
 
+      {homeBlocks.ticker.enabled && tickerItems.length > 0 && <section className="container homepage-ticker homepage-managed-section" aria-label="Naffeez highlights" style={blockSectionStyle(homeBlocks.ticker)}>
+        <div className="homepage-ticker__viewport">
+          <div className="homepage-ticker__track">
+            {[0, 1].map((copy) => <div className="homepage-ticker__group" aria-hidden={copy === 1} key={copy}>
+              {tickerItems.map((item, index) => (
+                <Link key={index} href={blockHref(item.href, "/shop")} tabIndex={copy === 1 ? -1 : undefined}>
+                  <span>{item.text}</span><span aria-hidden="true">✳</span>
+                </Link>
+              ))}
+            </div>)}
+          </div>
+        </div>
+      </section>}
+
       {homeBlocks.community.enabled && <section className={"container page-section homepage-community homepage-managed-section" + (homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) ? "" : " homepage-community--no-media")} style={blockSectionStyle(homeBlocks.community)}>
         {homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) && <div className="homepage-community__media">
           {communityVideoUrl ? (
@@ -303,19 +317,7 @@ export default async function HomePage() {
         </div>
       </section>}
 
-      {homeBlocks.ticker.enabled && tickerItems.length > 0 && <section className="container homepage-ticker homepage-managed-section" aria-label="Naffeez highlights" style={blockSectionStyle(homeBlocks.ticker)}>
-        <div className="homepage-ticker__viewport">
-          <div className="homepage-ticker__track">
-            {[0, 1].map((copy) => <div className="homepage-ticker__group" aria-hidden={copy === 1} key={copy}>
-              {tickerItems.map((item, index) => (
-                <Link key={index} href={blockHref(item.href, "/shop")} tabIndex={copy === 1 ? -1 : undefined}>
-                  <span>{item.text}</span><span aria-hidden="true">✳</span>
-                </Link>
-              ))}
-            </div>)}
-          </div>
-        </div>
-      </section>}
+
 
       {(homeBlocks.perksIntro.enabled || homeBlocks.voucherBanner.enabled || homeBlocks.giftFeature.enabled) && <div className="homepage-perks">
         {homeBlocks.perksIntro.enabled && <section className="container homepage-perks__heading homepage-managed-section" style={blockSectionStyle(homeBlocks.perksIntro)}>
