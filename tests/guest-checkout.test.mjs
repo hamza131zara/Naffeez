@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const cartView = read("src/components/cart-view.tsx");
 const guestSession = read("src/components/checkout-guest-session.tsx");
 const checkoutPage = read("src/app/checkout/page.tsx");
 const checkoutForm = read("src/components/checkout-form.tsx");
@@ -84,4 +85,25 @@ test("guest orders keep the existing payment proof flow bound to the temporary c
   assert.match(paymentProof, /userId \+ "\/" \+ orderId/);
   assert.match(paymentProof, /submitCheckoutPaymentProof/);
   assert.match(checkoutActions, /checkout_submit_payment_proof/);
+});
+
+test("cart promises guest checkout without incorrectly requiring customer sign-in", () => {
+  assert.match(cartView, /No account, sign-up or password is required/);
+  assert.doesNotMatch(cartView, /Sign in is required at checkout/);
+});
+
+test("checkout readiness blocks incomplete stores before creating a guest auth session", () => {
+  const readinessGate = checkoutPage.indexOf('if (settings?.checkout_enabled !== true || !readiness.ready)');
+  const authClient = checkoutPage.indexOf('const supabase = await createSupabaseServerClient()');
+  assert.ok(readinessGate >= 0, "checkout readiness gate is required");
+  assert.ok(authClient >= 0, "checkout server client is required once the store is ready");
+  assert.ok(readinessGate < authClient, "store readiness must be checked before guest session creation");
+  assert.match(checkoutPage, /getCheckoutReadiness/);
+  assert.match(checkoutPage, /Your bag is saved/);
+  assert.match(checkoutPage, /You do not need to create an account/);
+});
+
+test("guest session failures do not expose Supabase configuration details to shoppers", () => {
+  assert.doesNotMatch(guestSession, /Allow anonymous sign-ins/);
+  assert.match(guestSession, /We could not prepare guest checkout right now/);
 });
