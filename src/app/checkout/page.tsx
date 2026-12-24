@@ -6,6 +6,7 @@ import { CheckoutGuestSessionBootstrap } from "@/components/checkout-guest-sessi
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { getCheckoutReadiness } from "@/lib/checkout/readiness";
 
 export const metadata = { title: "Secure checkout" };
 export const dynamic = "force-dynamic";
@@ -17,17 +18,30 @@ export default async function CheckoutPage({ searchParams }: {
   // Disabled checkout must not provision an anonymous Supabase user.
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const { data: settings } = await admin.from("checkout_settings")
-    .select("checkout_enabled")
-    .eq("deployment_environment", environment)
-    .maybeSingle();
+  const [{ data: settings }, { data: zones }, { data: configuredMethods }] = await Promise.all([
+    admin.from("checkout_settings")
+      .select("checkout_enabled")
+      .eq("deployment_environment", environment)
+      .maybeSingle(),
+    admin.from("delivery_zones")
+      .select("id,zone_name,is_active,shipping_fee_minor,free_shipping_min_minor,cod_enabled,prepaid_enabled")
+      .eq("deployment_environment", environment),
+    admin.from("checkout_payment_methods")
+      .select("method_code,is_active")
+      .eq("deployment_environment", environment)
+  ]);
+  const readiness = getCheckoutReadiness(zones || [], configuredMethods || []);
 
-  if (settings?.checkout_enabled !== true) {
+  if (settings?.checkout_enabled !== true || !readiness.ready) {
     return <div className="container page-section--compact">
       <div className="empty-state">
         <p className="eyebrow">NAFFEEZ · SECURE CHECKOUT</p>
         <h1>Checkout is being prepared.</h1>
-        <p>Online ordering is not available in this environment yet. The store team is completing delivery coverage and payment setup. Your bag has not been submitted and no order has been created.</p>
+        <p>Online ordering is not available in this area yet. Your bag has not been submitted, no order has been created, and no guest account was created.</p>
+        {!readiness.ready && <div className="auth-message auth-message--error" role="alert">
+          <strong>Delivery or payment setup needs attention:</strong>
+          <ul>{readiness.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+        </div>}
         <Link className="button button--primary" href="/cart">Return to your bag</Link>
       </div>
     </div>;
