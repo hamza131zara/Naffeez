@@ -7,9 +7,10 @@ import { StoreIcon } from "./store-icon";
 import type { StoreNavigationItem } from "@/lib/storefront/navigation";
 import { DEFAULT_STORE_NAVIGATION } from "@/lib/storefront/navigation";
 
-export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_NAVIGATION }: {
+export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_NAVIGATION, aiStyleStudioEnabled = true }: {
   announcementText: string;
   navigationItems?: StoreNavigationItem[];
+  aiStyleStudioEnabled?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const visibleNavigation = navigationItems.filter((item) => item.enabled).sort((a, b) => a.sort_order - b.sort_order);
@@ -23,7 +24,7 @@ export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_
 
           <nav className="desktop-nav" aria-label="Main navigation">
             {visibleNavigation.map((item) => <Link href={item.href} key={item.id}>{item.label}</Link>)}
-            <span className="nav-coming-soon" aria-label="AI Style Studio coming soon">AI STYLE STUDIO <small>SOON</small></span>
+            {aiStyleStudioEnabled && <span className="nav-coming-soon" aria-label="AI Style Studio coming soon">AI STYLE STUDIO <small>SOON</small></span>}
           </nav>
 
           <div className="header-actions">
@@ -58,6 +59,7 @@ export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_
             {visibleNavigation.map((item) => (
               <Link href={item.href} key={item.id} onClick={() => setMenuOpen(false)}>{item.label}</Link>
             ))}
+            {aiStyleStudioEnabled && <span className="nav-coming-soon" aria-label="AI Style Studio coming soon">AI STYLE STUDIO <small>SOON</small></span>}
             <Link href="/account" onClick={() => setMenuOpen(false)}>Account</Link>
             <Link href="/wishlist" onClick={() => setMenuOpen(false)}>Wishlist</Link>
             <Link href="/compare" onClick={() => setMenuOpen(false)}>Compare</Link>
