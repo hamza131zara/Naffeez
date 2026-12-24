@@ -51,8 +51,8 @@ export function PaymentProofUpload({ userId, orderId }: { userId: string; orderI
 
   return <section className="payment-proof-panel">
     <p className="eyebrow">PAYMENT RECEIPT</p>
-    <h3>Upload your transfer proof</h3>
-    <p>Upload the receipt for the exact amount shown on this order. Files are stored in a private bucket and are visible only to you and authorized staff.</p>
+    <h3>Send your transfer proof</h3>
+    <p>Your screenshot is normally submitted with your order during checkout. Use this secure upload only if the original receipt upload needs to be completed or replaced. Files remain private and are visible only to authorized Naffeez staff.</p>
     <label className="checkout-field">
       <span>Receipt file · JPG, PNG or PDF · up to 5 MB</span>
       <input
