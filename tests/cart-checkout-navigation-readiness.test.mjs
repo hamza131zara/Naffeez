@@ -32,11 +32,16 @@ test("cart storage failures are visible and prevent checkout from losing the bag
   assert.match(cart, /role="alert"/);
 });
 
-test("checkout availability is checked before any guest session bootstrap", () => {
-  const settingsGate = checkoutPage.indexOf("if (settings?.checkout_enabled !== true)");
+test("checkout switch and real delivery/payment readiness are checked before any guest session bootstrap", () => {
+  const settingsQuery = checkoutPage.indexOf("from(\"checkout_settings\")");
+  const readinessCheck = checkoutPage.indexOf("if (settings?.checkout_enabled !== true || !readiness.ready)");
   const guestBootstrap = checkoutPage.indexOf("<CheckoutGuestSessionBootstrap />");
-  assert.ok(settingsGate >= 0, "environment checkout gate must exist");
-  assert.ok(guestBootstrap > settingsGate, "guest bootstrap must follow the checkout gate");
+  assert.ok(settingsQuery >= 0, "environment checkout switch must be queried");
+  assert.ok(checkoutPage.includes("getCheckoutReadiness(zones || [], configuredMethods || [])"));
+  assert.ok(readinessCheck > settingsQuery, "readiness must be checked after settings are loaded");
+  assert.ok(guestBootstrap > readinessCheck, "guest bootstrap must follow both availability checks");
+  assert.match(checkoutPage, /no guest account was created/);
+  assert.match(checkoutPage, /readiness\.warnings\.map/);
 });
 
 test("AI Style Studio visibility defaults to current visible behavior for old saved records", () => {
