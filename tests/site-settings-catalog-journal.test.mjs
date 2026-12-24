@@ -145,9 +145,12 @@ test("homepage highlights ticker follows Selected Pieces and precedes the Commun
   assert.ok(selectedPieces >= 0 && ticker > selectedPieces && community > ticker && perks > community);
 });
 
-test("Perks section heading uses a full-width section background and a constrained text container", () => {
-  assert.match(homePage, /<section className="homepage-perks__heading homepage-managed-section"/);
-  assert.match(homePage, /<div className="container homepage-perks__heading-inner">\s*\{renderBlockHeading\(homeBlocks\.perksIntro\)\}/);
+test("Perks section background always spans the viewport while its text remains container-aligned", () => {
+  assert.match(homePage, /const perksHeadingSectionStyle = \(block: HomepageBlock\): CSSProperties => \(\{/);
+  assert.match(homePage, /\.\.\.\(block\.backgroundEnabled \? \{ backgroundColor: block\.backgroundColor \} : \{\}\)/);
+  assert.match(homePage, /<section className="homepage-perks__heading homepage-managed-section" style=\{perksHeadingSectionStyle\(homeBlocks\.perksIntro\)\}>/);
+  assert.match(homePage, /<div className="container homepage-perks__heading-inner">\s*\{renderBlockHeading\(homeBlocks\.perksIntro, false\)\}/);
+  assert.match(homePage, /const blockCopyLayoutStyle = \(block: HomepageBlock\): CSSProperties/);
   assert.match(css, /\.homepage-perks__heading\s*\{\s*width:\s*100%;/);
   assert.match(css, /\.homepage-perks__heading \.section-heading\s*\{\s*margin-bottom:\s*0;/);
 });
