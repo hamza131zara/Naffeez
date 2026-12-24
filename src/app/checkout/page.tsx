@@ -6,6 +6,7 @@ import { CheckoutGuestSessionBootstrap } from "@/components/checkout-guest-sessi
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { getCheckoutReadiness } from "@/lib/checkout/readiness";
 
 export const metadata = { title: "Secure checkout" };
 export const dynamic = "force-dynamic";
@@ -13,6 +14,40 @@ export const dynamic = "force-dynamic";
 export default async function CheckoutPage({ searchParams }: {
   searchParams: Promise<{ error?: string }>;
 }) {
+  // Confirm store readiness before attempting to create an internal guest session.
+  // A disabled or incomplete checkout must not invoke Supabase Auth or confuse
+  // customers with an anonymous-sign-in setup error.
+  const environment = await getDeploymentEnvironment();
+  const admin = createSupabaseAdminClient();
+  const [{ data: settings }, { data: zones }, { data: configuredMethods }] = await Promise.all([
+    admin.from("checkout_settings")
+      .select("checkout_enabled")
+      .eq("deployment_environment", environment)
+      .maybeSingle(),
+    admin.from("delivery_zones")
+      .select("id,zone_name,is_active,shipping_fee_minor,free_shipping_min_minor,cod_enabled,prepaid_enabled")
+      .eq("deployment_environment", environment),
+    admin.from("checkout_payment_methods")
+      .select("method_code,is_active")
+      .eq("deployment_environment", environment)
+  ]);
+  const readiness = getCheckoutReadiness(zones || [], configuredMethods || []);
+
+  if (settings?.checkout_enabled !== true || !readiness.ready) {
+    return <div className="container page-section--compact">
+      <div className="empty-state">
+        <p className="eyebrow">NAFFEEZ · SECURE CHECKOUT</p>
+        <h1>Checkout is being prepared.</h1>
+        <p>Your bag is saved. Online ordering will open once the store team has enabled checkout and completed delivery and payment settings. You do not need to create an account.</p>
+        {!readiness.ready && <div className="auth-message auth-message--error" role="alert">
+          <strong>Store setup still needs attention:</strong>
+          <ul>{readiness.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+        </div>}
+        <Link className="button button--primary" href="/cart">Return to your bag</Link>
+      </div>
+    </div>;
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/account/login?reason=not-configured&next=/checkout");
   const { data: auth } = await supabase.auth.getUser();
@@ -29,9 +64,7 @@ export default async function CheckoutPage({ searchParams }: {
   }
 
   const guestMode = auth.user.is_anonymous === true;
-  const environment = await getDeploymentEnvironment();
-  const admin = createSupabaseAdminClient();
-  const [{ data: addresses }, { data: profile }, { data: settings }, { data: methodRows }, params] = await Promise.all([
+  const [{ data: addresses }, { data: profile }, { data: methodRows }, params] = await Promise.all([
     supabase.from("customer_addresses")
       .select("id,label,recipient_name,phone,address_line1,address_line2,city,province,postal_code")
       .eq("user_id", auth.user.id)
@@ -40,10 +73,6 @@ export default async function CheckoutPage({ searchParams }: {
     supabase.from("customer_profiles")
       .select("full_name")
       .eq("user_id", auth.user.id)
-      .maybeSingle(),
-    admin.from("checkout_settings")
-      .select("checkout_enabled")
-      .eq("deployment_environment", environment)
       .maybeSingle(),
     admin.from("checkout_payment_methods")
       .select("method_code,display_name,provider_name,account_title,account_reference,bank_name,instructions,qr_storage_path")
@@ -65,17 +94,6 @@ export default async function CheckoutPage({ searchParams }: {
       qrUrl
     };
   }));
-
-  if (!settings?.checkout_enabled) {
-    return <div className="container page-section--compact">
-      <div className="empty-state">
-        <p className="eyebrow">NAFFEEZ · SECURE CHECKOUT</p>
-        <h1>Checkout is being prepared.</h1>
-        <p>Online checkout is not enabled in this environment. The store team must configure delivery coverage, actual delivery charges and payment instructions first.</p>
-        <Link className="button button--primary" href="/cart">Return to your bag</Link>
-      </div>
-    </div>;
-  }
 
   return <div className="container page-section--compact checkout-page">
     <header className="page-intro">
