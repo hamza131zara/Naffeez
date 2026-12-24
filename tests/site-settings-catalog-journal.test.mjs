@@ -137,11 +137,19 @@ test("store navigation is allowed by the storefront content key constraint", () 
   assert.match(navigationMigration, /add constraint storefront_content_key_check/i);
 });
 
-test("homepage highlights ticker follows the About/community video section", () => {
-  const community = homePage.indexOf("homeBlocks.community.enabled");
+test("homepage highlights ticker follows Selected Pieces and precedes the Community section", () => {
+  const selectedPieces = homePage.indexOf("homeBlocks.selectedPieces.enabled");
   const ticker = homePage.indexOf("homeBlocks.ticker.enabled");
+  const community = homePage.indexOf("homeBlocks.community.enabled");
   const perks = homePage.indexOf("homeBlocks.perksIntro.enabled");
-  assert.ok(community >= 0 && ticker > community && perks > ticker);
+  assert.ok(selectedPieces >= 0 && ticker > selectedPieces && community > ticker && perks > community);
+});
+
+test("Perks section heading uses a full-width section background and a constrained text container", () => {
+  assert.match(homePage, /<section className="homepage-perks__heading homepage-managed-section"/);
+  assert.match(homePage, /<div className="container homepage-perks__heading-inner>\s*\{renderBlockHeading\(homeBlocks\.perksIntro\)\}/);
+  assert.match(css, /\.homepage-perks__heading\s*\{\s*width:\s*100%;/);
+  assert.match(css, /\.homepage-perks__heading \.section-heading\s*\{\s*margin-bottom:\s*0;/);
 });
 
 test("social icons have no misplaced hover caption and support links have a five-pixel gap", () => {
