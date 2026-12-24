@@ -4522,3 +4522,16 @@ video {
     padding: 10px;
   }
 }
+
+/* Perks heading: break out of any constrained parent and span the desktop viewport.
+   Its child .container keeps the heading text aligned with the site's content grid. */
+.homepage-perks__heading {
+  position: relative;
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: calc(50% - 50vw);
+  padding-block: clamp(18px, 2.8vw, 32px);
+}
+.homepage-perks__heading .section-heading {
+  margin-bottom: 0;
+}

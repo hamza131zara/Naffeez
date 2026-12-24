@@ -137,11 +137,22 @@ test("store navigation is allowed by the storefront content key constraint", () 
   assert.match(navigationMigration, /add constraint storefront_content_key_check/i);
 });
 
-test("homepage highlights ticker follows the About/community video section", () => {
-  const community = homePage.indexOf("homeBlocks.community.enabled");
+test("homepage highlights ticker follows Selected Pieces and precedes the Community section", () => {
+  const selectedPieces = homePage.indexOf("homeBlocks.selectedPieces.enabled");
   const ticker = homePage.indexOf("homeBlocks.ticker.enabled");
+  const community = homePage.indexOf("homeBlocks.community.enabled");
   const perks = homePage.indexOf("homeBlocks.perksIntro.enabled");
-  assert.ok(community >= 0 && ticker > community && perks > ticker);
+  assert.ok(selectedPieces >= 0 && ticker > selectedPieces && community > ticker && perks > community);
+});
+
+test("Perks section background always spans the viewport while its text remains container-aligned", () => {
+  assert.match(homePage, /const perksHeadingSectionStyle = \(block: HomepageBlock\): CSSProperties => \(\{/);
+  assert.match(homePage, /\.\.\.\(block\.backgroundEnabled \? \{ backgroundColor: block\.backgroundColor \} : \{\}\)/);
+  assert.match(homePage, /<section className="homepage-perks__heading homepage-managed-section" style=\{perksHeadingSectionStyle\(homeBlocks\.perksIntro\)\}>/);
+  assert.match(homePage, /<div className="container homepage-perks__heading-inner">\s*\{renderBlockHeading\(homeBlocks\.perksIntro, false\)\}/);
+  assert.match(homePage, /const blockCopyLayoutStyle = \(block: HomepageBlock\): CSSProperties/);
+  assert.match(css, /\.homepage-perks__heading\s*\{\s*position:\s*relative;\s*width:\s*100vw;\s*max-width:\s*100vw;\s*margin-left:\s*calc\(50% - 50vw\);/);
+  assert.match(css, /\.homepage-perks__heading \.section-heading\s*\{\s*margin-bottom:\s*0;/);
 });
 
 test("social icons have no misplaced hover caption and support links have a five-pixel gap", () => {
