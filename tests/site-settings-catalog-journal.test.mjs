@@ -147,7 +147,7 @@ test("homepage highlights ticker follows Selected Pieces and precedes the Commun
 
 test("Perks section heading uses a full-width section background and a constrained text container", () => {
   assert.match(homePage, /<section className="homepage-perks__heading homepage-managed-section"/);
-  assert.match(homePage, /<div className="container homepage-perks__heading-inner>\s*\{renderBlockHeading\(homeBlocks\.perksIntro\)\}/);
+  assert.match(homePage, /<div className="container homepage-perks__heading-inner">\s*\{renderBlockHeading\(homeBlocks\.perksIntro\)\}/);
   assert.match(css, /\.homepage-perks__heading\s*\{\s*width:\s*100%;/);
   assert.match(css, /\.homepage-perks__heading \.section-heading\s*\{\s*margin-bottom:\s*0;/);
 });
