@@ -4215,3 +4215,14 @@ video {
   width: 100%;
   margin-bottom: 0;
 }
+
+/* Category image tiles use their own text palette, separate from the section heading.
+   This overrides the legacy hard-coded white and translucent tile text colors. */
+:root:not([data-theme="dark"]) .homepage-managed-section[style*="--homepage-category-tile-text-light"] .category-tile strong,
+:root:not([data-theme="dark"]) .homepage-managed-section[style*="--homepage-category-tile-text-light"] .category-tile .category-tile__group {
+  color: var(--homepage-category-tile-text-light, #ffffff) !important;
+}
+:root[data-theme="dark"] .homepage-managed-section[style*="--homepage-category-tile-text-dark"] .category-tile strong,
+:root[data-theme="dark"] .homepage-managed-section[style*="--homepage-category-tile-text-dark"] .category-tile .category-tile__group {
+  color: var(--homepage-category-tile-text-dark, #ffffff) !important;
+}
