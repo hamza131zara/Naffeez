@@ -75,10 +75,8 @@ export async function StoreFooter() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={"Naffeez on " + social.label}
-                  title={social.label}
                 >
                   <StoreIcon name={social.icon} size={19} />
-                  <span>{social.label}</span>
                 </a>
               ))}
             </nav>

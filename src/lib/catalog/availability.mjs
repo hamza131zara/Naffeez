@@ -26,5 +26,5 @@ export function getVariantOptionStockLabel(availableQuantity) {
   if (!Number.isInteger(availableQuantity) || availableQuantity < 0) {
     throw new RangeError("Available quantity must be a non-negative integer.");
   }
-  return availableQuantity === 0 ? "Out of stock" : `${availableQuantity} left`;
+  return availableQuantity === 0 ? "Sold out" : `${availableQuantity} left`;
 }

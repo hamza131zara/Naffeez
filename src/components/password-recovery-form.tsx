@@ -63,8 +63,14 @@ export function PasswordUpdateForm() {
       if (userError || !userData.user) throw new Error("This reset link is missing or has expired. Request a new one.");
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
-      setMessage("Your password has been updated. You can now continue to your account.");
-      window.setTimeout(() => { router.replace("/account"); router.refresh(); }, 700);
+      try {
+        await fetch("/api/account/recovery/complete", { method: "POST", cache: "no-store" });
+      } catch {
+        // Password update is complete; support can reconcile an unavailable ticket update.
+      }
+      await supabase.auth.signOut({ scope: "global" });
+      setMessage("Your password has been updated and other active sessions have been signed out. Please sign in again.");
+      window.setTimeout(() => { router.replace("/account/login?reset=complete"); router.refresh(); }, 900);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "We could not update the password.");
     } finally { setBusy(false); }

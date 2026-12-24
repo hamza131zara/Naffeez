@@ -8,6 +8,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { importPublicMediaUrl } from "@/lib/media/import";
 
 const slugSchema = z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 function field(data: FormData, name: string) { return String(data.get(name) ?? "").trim(); }
@@ -142,6 +143,67 @@ export async function uploadJournalCover(formData: FormData) {
   }
   if (article.cover_storage_path && !article.cover_storage_path.startsWith("https://")) await admin.storage.from("journal-media").remove([article.cover_storage_path]);
   await recordAdminAudit({ actorId: user.id, action: "journal_article.cover_upload", entityType: "journal_article", entityId: articleId, after: data });
+  refresh(article.slug);
+  redirect("/admin/journal/" + articleId + "?cover-updated=1");
+}
+
+export async function importJournalCoverFromUrl(formData: FormData) {
+  const { user } = await requireAdminPermission("journal.manage");
+  const articleId = field(formData, "articleId");
+  const altText = field(formData, "cover_alt_text") || "Naffeez Journal cover";
+  const rawUrl = field(formData, "cover_url");
+  if (!z.string().uuid().safeParse(articleId).success || !rawUrl) {
+    redirect("/admin/journal/" + articleId + "?error=cover-link");
+  }
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: article } = await admin.from("journal_articles")
+    .select("id,slug,cover_storage_path")
+    .eq("id", articleId)
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  if (!article) redirect("/admin/journal?error=missing");
+
+  let media;
+  try {
+    media = await importPublicMediaUrl(rawUrl, "image");
+  } catch (error) {
+    const raw = error instanceof Error ? error.message : "The image could not be imported.";
+    const reason = raw.replace(/https?:\/\/\S+/gi, "the supplied image link").replace(/[\r\n]+/g, " ").trim().slice(0, 220);
+    redirect("/admin/journal/" + articleId + "?error=cover-import&mediaReason=" + encodeURIComponent(reason));
+  }
+
+  const storagePath = articleId + "/" + randomUUID() + "." + media.extension;
+  const { error: uploadError } = await admin.storage.from("journal-media").upload(storagePath, media.bytes, {
+    contentType: media.mimeType,
+    upsert: false,
+    cacheControl: "31536000"
+  });
+  if (uploadError) redirect("/admin/journal/" + articleId + "?error=cover-upload");
+
+  const { data, error } = await admin.from("journal_articles").update({
+    cover_storage_path: storagePath,
+    cover_alt_text: altText,
+    updated_by: user.id,
+    updated_at: new Date().toISOString()
+  }).eq("id", articleId).eq("deployment_environment", environment)
+    .select("id,cover_storage_path,cover_alt_text").single();
+
+  if (error || !data) {
+    await admin.storage.from("journal-media").remove([storagePath]);
+    redirect("/admin/journal/" + articleId + "?error=cover-save");
+  }
+  if (article.cover_storage_path && !article.cover_storage_path.startsWith("https://")) {
+    await admin.storage.from("journal-media").remove([article.cover_storage_path]);
+  }
+  await recordAdminAudit({
+    actorId: user.id,
+    action: "journal_article.cover_import",
+    entityType: "journal_article",
+    entityId: articleId,
+    after: data
+  });
   refresh(article.slug);
   redirect("/admin/journal/" + articleId + "?cover-updated=1");
 }

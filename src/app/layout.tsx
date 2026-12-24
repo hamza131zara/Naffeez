@@ -4,12 +4,14 @@ import { StoreFooter } from "@/components/store-footer";
 import { NoticeRegion } from "@/components/notice-region";
 import { SupportChatWidget } from "@/components/support-chat-widget";
 import "./globals.css";
+import "./auth-security.css";
 import { getPublishedStorefrontContent } from "@/lib/storefront/content";
+import { normalizeStoreNavigationConfig } from "@/lib/storefront/navigation";
 
 export const metadata: Metadata = {
   title: { default: "Naffeez — Modern Menswear", template: "%s | Naffeez" },
   description: "Discover your style. Explore every detail. Shop with confidence.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://naffeez.com"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://naffeezz.com"),
   applicationName: "Naffeez",
   robots: { index: true, follow: true }
 };
@@ -33,10 +35,17 @@ const themeBootstrap = `(() => {
 })();`;
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const announcement = await getPublishedStorefrontContent("announcement", {
-    text: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
-    enabled: true
-  });
+  const [announcement, navigationSetting] = await Promise.all([
+    getPublishedStorefrontContent("announcement", {
+      text: "THE NAFFEEZ EDIT · MODERN MENSWEAR",
+      enabled: true
+    }),
+    getPublishedStorefrontContent("store_navigation", {
+      items: []
+    })
+  ]);
+  const navigationConfig = normalizeStoreNavigationConfig(navigationSetting);
+  const navigationItems = navigationConfig.items;
   const announcementText = announcement.enabled === false
     ? ""
     : typeof announcement.text === "string" && announcement.text.trim()
@@ -53,7 +62,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <StoreHeader announcementText={announcementText} />
+        <StoreHeader
+          announcementText={announcementText}
+          navigationItems={navigationItems}
+          aiStyleStudioEnabled={navigationConfig.aiStyleStudioEnabled}
+        />
         <main id="main-content">{children}</main>
         <StoreFooter />
         <NoticeRegion />

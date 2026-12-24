@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type HeroCampaignDraft = {
   id: string;
@@ -118,20 +118,112 @@ function newCampaign(index: number): HeroCampaignDraft {
   };
 }
 
-export function AdminHeroCampaignManager({ initialSlides }: { initialSlides: HeroCampaignDraft[] }) {
+export function AdminHeroCampaignManager({
+  initialSlides,
+  draftKey,
+  clearDraft = false
+}: {
+  initialSlides: HeroCampaignDraft[];
+  draftKey: string;
+  clearDraft?: boolean;
+}) {
   const [slides, setSlides] = useState(initialSlides);
+  const [draftFields, setDraftFields] = useState<Record<string, string> | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (clearDraft) {
+      window.sessionStorage.removeItem(draftKey);
+      return;
+    }
+    const restoreTimer = window.setTimeout(() => {
+      try {
+        const raw = window.sessionStorage.getItem(draftKey);
+        if (!raw) return;
+        const saved = JSON.parse(raw) as Record<string, string>;
+        const savedIds = JSON.parse(saved.slide_ids || "[]") as unknown;
+        if (Array.isArray(savedIds) && savedIds.length > 0 && savedIds.length <= 12
+          && savedIds.every((id) => typeof id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(id))) {
+          setSlides((current) => savedIds.map((id, index) => {
+            const existing = current.find((slide) => slide.id === id);
+            return existing ?? { ...newCampaign(index), id };
+          }));
+        }
+        setDraftFields(saved);
+      } catch {
+        window.sessionStorage.removeItem(draftKey);
+      }
+    }, 0);
+    return () => window.clearTimeout(restoreTimer);
+  }, [clearDraft, draftKey]);
+
+  useEffect(() => {
+    if (!draftFields) return;
+    const form = rootRef.current?.closest("form");
+    if (!form) {
+      setDraftFields(null);
+      return;
+    }
+    for (const [name, value] of Object.entries(draftFields)) {
+      if (name === "slide_ids") continue;
+      const controls = Array.from(form.elements).filter((element) =>
+        "name" in element && element.name === name
+      );
+      for (const control of controls) {
+        if (control instanceof HTMLInputElement && control.type === "file") {
+          continue;
+        }
+        if (control instanceof HTMLInputElement && control.type === "checkbox") {
+          control.checked = value === "on";
+        } else if (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement || control instanceof HTMLSelectElement) {
+          control.value = value;
+        }
+      }
+    }
+    setDraftFields(null);
+  }, [slides, draftFields]);
+
+  function saveDraft() {
+    if (typeof window === "undefined") return;
+    const form = rootRef.current?.closest("form");
+    if (!form) return;
+    const fields: Record<string, string> = {};
+    for (const element of Array.from(form.elements)) {
+      if (!("name" in element) || !element.name) continue;
+      if (element instanceof HTMLInputElement && element.type === "file") continue;
+      if (element instanceof HTMLInputElement && element.type === "checkbox") {
+        fields[element.name] = element.checked ? "on" : "";
+      } else if (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) {
+        fields[element.name] = element.value;
+      }
+    }
+    try {
+      window.sessionStorage.setItem(draftKey, JSON.stringify(fields));
+    } catch {
+      // The editor remains usable when browser storage is unavailable.
+    }
+  }
 
   function addCampaign() {
     setSlides((current) => current.length >= 12 ? current : [...current, newCampaign(current.length)]);
+    window.setTimeout(saveDraft, 0);
   }
 
   function removeCampaign(id: string) {
     setSlides((current) => current.length <= 1 ? current : current.filter((slide) => slide.id !== id));
+    window.setTimeout(saveDraft, 0);
   }
 
   return (
-    <div className="admin-campaign-manager__body">
+    <div
+      ref={rootRef}
+      className="admin-campaign-manager__body"
+      onInput={saveDraft}
+      onChange={saveDraft}
+    >
       <input type="hidden" name="slide_ids" value={JSON.stringify(slides.map((slide) => slide.id))} />
+      <p className="form-note">Campaign edits are kept in this browser session when a save fails, so you can correct the issue and retry without re-entering your media links.</p>
       {slides.map((campaign, index) => {
         const prefix = "slide_" + campaign.id + "_";
         return (
@@ -182,9 +274,12 @@ export function AdminHeroCampaignManager({ initialSlides }: { initialSlides: Her
               <TextField label="Primary internal link" name={prefix + "primary_cta_href"} defaultValue={campaign.primary_cta_href} help="Use an internal path such as /shop or /collections." />
               <TextField label="Secondary button label" name={prefix + "secondary_cta_label"} defaultValue={campaign.secondary_cta_label} />
               <TextField label="Secondary internal link" name={prefix + "secondary_cta_href"} defaultValue={campaign.secondary_cta_href} />
-              <TextField label="Hero video URL (direct MP4/WebM file)" name={prefix + "hero_video_url"} type="url" defaultValue={campaign.hero_video_url} help="Direct HTTPS file URL ending in .mp4 or .webm. Preview webpages from Pexels/Pixabay cannot play." />
-              <TextField label="Hero image URL" name={prefix + "hero_image_url"} type="url" defaultValue={campaign.hero_image_url} help="Used for image campaigns and as a video fallback." />
-              <TextField label="Video poster URL" name={prefix + "hero_poster_url"} type="url" defaultValue={campaign.hero_poster_url} help="Optional when a hero image URL is already set." />
+              <TextField label="Hero video URL or public video link" name={prefix + "hero_video_url"} type="url" defaultValue={campaign.hero_video_url} help="Use a direct, publicly downloadable MP4/WebM URL or an individual Google Drive file link shared as Anyone with the link · Viewer. Pexels/Pixabay pages work only when they expose a downloadable file. If a provider returns 403, upload the file below or use its direct CDN file URL." />
+              <label className="admin-field"><span>Or upload hero video from your device</span><input name={prefix + "hero_video_file"} type="file" accept="video/mp4,video/webm" /><small>MP4/WebM · up to 25 MiB. A video needs a poster image or a hero image fallback.</small></label>
+              <TextField label="Hero image URL or public image link" name={prefix + "hero_image_url"} type="url" defaultValue={campaign.hero_image_url} help="Use a direct, publicly downloadable JPEG/PNG/WebP/AVIF file URL or an individual Google Drive file link shared as Anyone with the link · Viewer. Pixabay download endpoints may return 403; use a direct cdn.pixabay.com file URL or upload the file below." />
+              <label className="admin-field"><span>Or upload hero image from your device</span><input name={prefix + "hero_image_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB.</small></label>
+              <TextField label="Video poster URL or public image link" name={prefix + "hero_poster_url"} type="url" defaultValue={campaign.hero_poster_url} help="Optional when a hero image is already set. Use a direct image file URL or a public individual Google Drive image link." />
+              <label className="admin-field"><span>Or upload video poster from your device</span><input name={prefix + "hero_poster_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB.</small></label>
               <TextField label="Media alt text" name={prefix + "hero_media_alt"} defaultValue={campaign.hero_media_alt} />
               <div className="admin-campaign-visibility admin-field--wide">
                 <p className="admin-form-heading">Typography and word highlights</p>

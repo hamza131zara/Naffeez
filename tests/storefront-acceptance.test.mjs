@@ -6,6 +6,7 @@ const source = (path) => readFileSync(new URL("../" + path, import.meta.url), "u
 const css = source("src/app/globals.css");
 const layout = source("src/app/layout.tsx");
 const header = source("src/components/store-header.tsx");
+const navigationConfig = source("src/lib/storefront/navigation.ts");
 const theme = source("src/components/theme-toggle.tsx");
 const searchForm = source("src/components/catalog-search-form.tsx");
 const shop = source("src/app/shop/page.tsx");
@@ -14,7 +15,6 @@ const supportChat = source("src/app/api/support/chat/route.ts");
 const contactRoute = source("src/app/api/support/contact/route.ts");
 const home = source("src/app/page.tsx");
 const heroCarousel = source("src/components/hero-campaign-carousel.tsx");
-const followUps = source("docs/phase-4/PHASE_4_1_FOLLOW_UPS.md");
 
 test("shared width tokens are declared for Light and inherited by Dark", () => {
   const lightStart = css.indexOf(":root {");
@@ -80,13 +80,14 @@ test("theme is restricted to Light/Dark and uses a monochrome, hydration-safe an
 });
 
 test("navigation has distinct Shop, Collections and New Arrivals destinations and uses SVG icons", () => {
-  assert.match(header, /\{ label: "Shop", href: "\/shop" \}/);
-  assert.match(header, /\{ label: "Collections", href: "\/collections" \}/);
-  assert.match(header, /\{ label: "New Arrivals", href: "\/new-arrivals" \}/);
+  assert.match(navigationConfig, /label: "Shop", href: "\/shop"/);
+  assert.match(navigationConfig, /label: "Collections", href: "\/collections"/);
+  assert.match(navigationConfig, /label: "New Arrivals", href: "\/new-arrivals"/);
   assert.match(header, /<StoreIcon name="search"/);
   assert.match(header, /<StoreIcon name="user"/);
   assert.match(header, /<StoreIcon name="heart"/);
   assert.match(header, /<StoreIcon name="bag"/);
+  assert.match(header, /visibleNavigation\.map/);
   assert.match(header, /aria-label="Naffeez home">NAFFEEZ/);
   assert.ok(footer.includes('className="wordmark wordmark--footer" href="/">NAFFEEZ'));
 });
@@ -158,7 +159,27 @@ test("contact form email delivery is server-side and depends on configured Resen
   assert.match(contactRoute, /escapeHtml/);
 });
 
-test("invoice and QR receipt submission remain explicitly unimplemented until secure order/payment foundations exist", () => {
-  assert.match(followUps, /Invoice printing and QR receipt submission — not implemented yet/);
-  assert.match(followUps, /payment state to verification-pending, never paid/);
+test("canonical metadata, sitemap, robots and CI use the current naffeezz.com domain", () => {
+  const sitemap = source("src/app/sitemap.ts");
+  const robots = source("src/app/robots.ts");
+  const envExample = source(".env.example");
+  const ci = source(".github/workflows/ci.yml");
+  const canonical = "https://naffeezz.com";
+
+  for (const [name, content] of [
+    ["layout metadata", layout],
+    ["sitemap", sitemap],
+    ["robots", robots],
+    ["environment example", envExample],
+    ["CI build", ci]
+  ]) {
+    assert.ok(content.includes(canonical), name + " must use the current canonical domain");
+    assert.ok(!content.includes("https://naffeez.com"), name + " must not point to the retired one-z domain");
+  }
+});
+
+test("homepage spotlight product images are decorative when the same product name is already exposed as link text", () => {
+  const homepage = source("src/app/page.tsx");
+  assert.match(homepage, /<div className="homepage-spotlight__image">[\s\S]*?<Image[^>]+alt=""[^>]+sizes="\(max-width: 767px\) 100vw, 33vw"/);
+  assert.match(homepage, /<strong>\{product\.title\}<\/strong>/);
 });

@@ -7,23 +7,21 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
-import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { HOMEPAGE_BLOCK_IDS } from "@/lib/storefront/homepage-experience";
+import {
+  importStorefrontMediaBatch,
+  type StorefrontMediaBatchEntry,
+  type StorefrontMediaBatchResult
+} from "@/lib/media/import";
 
 const optionalHttpsUrl = z.string().trim().max(2048).refine((value) => {
   if (!value) return true;
   try { return new URL(value).protocol === "https:"; } catch { return false; }
 }, "Use a valid HTTPS URL or leave this field empty.");
 
-const optionalDirectVideoUrl = optionalHttpsUrl.refine((value) => {
-  if (!value) return true;
-  try {
-    const path = new URL(value).pathname.toLowerCase();
-    return path.endsWith(".mp4") || path.endsWith(".webm");
-  } catch {
-    return false;
-  }
-}, "Use a direct HTTPS video file ending in .mp4 or .webm. A Pexels/Pixabay webpage URL cannot play in the hero.");
+// Public Drive/Pixabay/Pexels links are imported server-side and verified by file signature.
+// The raw input must be HTTPS; the importer rejects unsafe hosts and unsupported file types.
+const optionalDirectVideoUrl = optionalHttpsUrl;
 const internalPath = z.string().trim().max(160).refine((value) => value.startsWith("/") && !value.startsWith("//"), "Use a path within the Naffeez website.");
 
 function text(formData: FormData, key: string) {
@@ -33,9 +31,15 @@ function checkbox(formData: FormData, key: string) {
   return formData.get(key) === "on";
 }
 
+function safeMediaImportReason(error: unknown): string {
+  const raw = error instanceof Error ? error.message : "The media file could not be imported.";
+  const safe = raw.replace(/https?:\/\/\S+/gi, "the supplied media link").replace(/[\r\n]+/g, " ").trim();
+  return safe.slice(0, 220) || "The media file could not be imported. Check its sharing permissions, format and size.";
+}
+
 async function savePublicContent(
   actorId: string,
-  key: "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides" | "homepage_experience",
+  key: "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides" | "homepage_experience" | "store_navigation",
   value: Record<string, unknown>,
   published: boolean
 ) {
@@ -55,7 +59,10 @@ async function savePublicContent(
     updated_by: actorId,
     updated_at: new Date().toISOString()
   }, { onConflict: "key,deployment_environment" });
-  if (error) throw new Error("The storefront setting could not be saved.");
+  if (error) {
+    console.error("[storefront/settings] Content upsert failed", { key, code: error.code });
+    throw new Error("The storefront setting could not be saved.");
+  }
 
   await recordAdminAudit({
     actorId,
@@ -65,7 +72,47 @@ async function savePublicContent(
     after: { value_json: value, is_published: published }
   });
   revalidatePath("/", "layout");
+  const settingsRoute = key === "store_navigation" ? "/admin/store-settings/navigation"
+    : key === "homepage_experience" ? "/admin/store-settings/homepage-sections"
+      : key === "category_size_guides" ? "/admin/store-settings/size-guides"
+        : "/admin/store-settings";
+  revalidatePath(settingsRoute);
   revalidatePath("/admin/store-settings");
+}
+
+export async function saveStoreNavigation(formData: FormData) {
+  const { user } = await requireAdminPermission("storefront.manage");
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("navigation_json") ?? "[]"));
+  } catch {
+    redirect("/admin/store-settings/navigation?error=navigation");
+  }
+  const schema = z.array(z.object({
+    id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/),
+    label: z.string().trim().min(1).max(48),
+    href: internalPath,
+    enabled: z.boolean(),
+    sort_order: z.number().int().min(0).max(1000)
+  })).min(1).max(8);
+  const parsed = schema.safeParse(raw);
+  const aiStyleStudioEnabled = z.enum(["true", "false"]).safeParse(
+    String(formData.get("ai_style_studio_enabled") ?? "true")
+  );
+  if (!parsed.success || !aiStyleStudioEnabled.success
+    || new Set(parsed.data.map((item) => item.id)).size !== parsed.data.length
+    || !parsed.data.some((item) => item.enabled)) {
+    redirect("/admin/store-settings/navigation?error=navigation");
+  }
+  try {
+    await savePublicContent(user.id, "store_navigation", {
+      items: parsed.data.map((item, index) => ({ ...item, sort_order: (index + 1) * 10 })),
+      ai_style_studio_enabled: aiStyleStudioEnabled.data === "true"
+    }, true);
+  } catch {
+    redirect("/admin/store-settings/navigation?error=save");
+  }
+  redirect("/admin/store-settings/navigation?updated=navigation");
 }
 
 export async function saveAnnouncement(formData: FormData) {
@@ -172,6 +219,19 @@ export async function saveHomepageCampaign(formData: FormData) {
     };
   });
 
+  const campaignFiles = idsResult.data.map((id) => {
+    const fieldName = (key: string) => "slide_" + id + "_" + key;
+    const readFile = (key: string) => {
+      const value = formData.get(fieldName(key));
+      return value instanceof File && value.size > 0 ? value : undefined;
+    };
+    return {
+      image: readFile("hero_image_file"),
+      video: readFile("hero_video_file"),
+      poster: readFile("hero_poster_file")
+    };
+  });
+
   const parsed = z.array(campaignSlideSchema).min(1).max(12).safeParse(slides);
   if (!parsed.success) {
     const invalidVideoUrl = parsed.error.issues.some((issue) => issue.path[issue.path.length - 1] === "hero_video_url");
@@ -179,16 +239,71 @@ export async function saveHomepageCampaign(formData: FormData) {
   }
 
   const enabledSlides = parsed.data.filter((slide) => slide.enabled);
-  if (enabledSlides.length === 0 || enabledSlides.some((slide) => !slide.hero_video_url && !slide.hero_image_url && !slide.hero_poster_url)) {
-    redirect("/admin/store-settings?error=campaign-media");
+  if (enabledSlides.length === 0) {
+    redirect("/admin/store-settings?error=campaign-none-enabled");
   }
-  if (enabledSlides.some((slide) => slide.hero_video_url && !slide.hero_poster_url && !slide.hero_image_url)) {
-    redirect("/admin/store-settings?error=campaign-poster");
+  const missingMediaIndex = parsed.data.findIndex((slide, index) => slide.enabled
+    && !slide.hero_video_url && !slide.hero_image_url
+    && !campaignFiles[index].video && !campaignFiles[index].image);
+  if (missingMediaIndex >= 0) {
+    redirect("/admin/store-settings?error=campaign-media&campaign=" + String(missingMediaIndex + 1));
+  }
+  const missingPosterIndex = parsed.data.findIndex((slide, index) => slide.enabled
+    && (slide.hero_video_url || campaignFiles[index].video)
+    && !slide.hero_poster_url && !slide.hero_image_url
+    && !campaignFiles[index].poster && !campaignFiles[index].image);
+  if (missingPosterIndex >= 0) {
+    redirect("/admin/store-settings?error=campaign-poster&campaign=" + String(missingPosterIndex + 1));
+  }
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const campaignMediaEntries: StorefrontMediaBatchEntry[] = [];
+  parsed.data.forEach((slide, index) => {
+    const campaignNumber = index + 1;
+    const files = campaignFiles[index];
+    if (slide.hero_video_url || files.video) campaignMediaEntries.push({
+      key: String(index) + ":video",
+      label: "Campaign " + campaignNumber + " · Hero video",
+      url: slide.hero_video_url,
+      file: files.video,
+      expected: "video"
+    });
+    if (slide.hero_image_url || files.image) campaignMediaEntries.push({
+      key: String(index) + ":image",
+      label: "Campaign " + campaignNumber + " · Hero image",
+      url: slide.hero_image_url,
+      file: files.image,
+      expected: "image"
+    });
+    if (slide.hero_poster_url || files.poster) campaignMediaEntries.push({
+      key: String(index) + ":poster",
+      label: "Campaign " + campaignNumber + " · Video poster",
+      url: slide.hero_poster_url,
+      file: files.poster,
+      expected: "image"
+    });
+  });
+
+  let importedMediaBatch: StorefrontMediaBatchResult | null = null;
+  let importedSlides: typeof parsed.data;
+  try {
+    importedMediaBatch = await importStorefrontMediaBatch(admin, campaignMediaEntries, environment);
+    importedSlides = parsed.data.map((slide, index) => ({
+      ...slide,
+      hero_video_url: importedMediaBatch?.urls.get(String(index) + ":video") ?? "",
+      hero_image_url: importedMediaBatch?.urls.get(String(index) + ":image") ?? "",
+      hero_poster_url: importedMediaBatch?.urls.get(String(index) + ":poster") ?? ""
+    }));
+  } catch (error) {
+    const reason = safeMediaImportReason(error);
+    redirect("/admin/store-settings?error=campaign-media-import&mediaReason=" + encodeURIComponent(reason));
   }
 
   try {
-    await savePublicContent(user.id, "homepage_campaign", { slides: parsed.data }, checkbox(formData, "published"));
+    await savePublicContent(user.id, "homepage_campaign", { slides: importedSlides }, checkbox(formData, "published"));
   } catch {
+    await importedMediaBatch?.cleanup().catch(() => undefined);
     redirect("/admin/store-settings?error=save");
   }
   redirect("/admin/store-settings?updated=campaign");
@@ -201,7 +316,7 @@ export async function saveHomepageExperience(formData: FormData) {
   try {
     rawBlocks = JSON.parse(String(formData.get("homepage_blocks_json") ?? "{}"));
   } catch {
-    redirect("/admin/store-settings?error=homepage-experience");
+    redirect("/admin/store-settings/homepage-sections?error=homepage-experience");
   }
 
   const benefitItemSchema = z.object({
@@ -240,6 +355,7 @@ export async function saveHomepageExperience(formData: FormData) {
     videoUrl: optionalDirectVideoUrl,
     posterUrl: optionalHttpsUrl,
     productSlug: z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    productSlugs: z.array(z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(8),
     mark: z.string().trim().max(12),
     code: z.string().trim().max(32).regex(/^[A-Za-z0-9_-]*$/),
     finePrint: z.string().trim().max(240),
@@ -251,6 +367,8 @@ export async function saveHomepageExperience(formData: FormData) {
     textColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     textColorLight: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     textColorDark: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    categoryTileTextColorLight: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    categoryTileTextColorDark: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     buttonBgLight: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     buttonTextLight: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     buttonBgDark: z.string().regex(/^#[0-9a-fA-F]{6}$/),
@@ -271,28 +389,151 @@ export async function saveHomepageExperience(formData: FormData) {
   const expectedKeys = [...HOMEPAGE_BLOCK_IDS].sort();
   const completeBlockSet = keys.length === expectedKeys.length && keys.every((key, index) => key === expectedKeys[index]);
 
-  const featuredSlugs = String(formData.get("featured_product_slugs") ?? "")
-    .split(/[\r\n,]+/)
-    .map((slug) => slug.trim())
-    .filter(Boolean);
+  const featuredSlugs = parsed.success && completeBlockSet
+    ? parsed.data.spotlights.productSlugs.filter(Boolean)
+    : [];
   const validSlugs = z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(3).safeParse(featuredSlugs);
+  const validProductPlacements = parsed.success && completeBlockSet && Object.entries(parsed.data).every(([id, block]) => {
+    const selected = block.productSlugs.filter(Boolean);
+    const limit = id === "selectedPieces" ? 8 : id === "spotlights" ? 3 : 0;
+    return selected.length <= limit && new Set(selected).size === selected.length;
+  });
 
-  if (!parsed.success || !completeBlockSet || !validSlugs.success || new Set(featuredSlugs).size !== featuredSlugs.length) {
-    redirect("/admin/store-settings?error=homepage-experience");
+  if (!parsed.success || !completeBlockSet || !validSlugs.success || !validProductPlacements) {
+    redirect("/admin/store-settings/homepage-sections?error=homepage-experience");
   }
 
-  const value = { blocks: parsed.data, featured_product_slugs: validSlugs.data };
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const requestedProductSlugs = Array.from(new Set(
+    Object.values(parsed.data).flatMap((block) => [...block.productSlugs, block.productSlug].filter(Boolean))
+  ));
+  let validProductSlugs = new Set<string>();
+  let cleanedProductReferences = false;
+  if (requestedProductSlugs.length) {
+    const { data: availableProducts, error: productError } = await admin
+      .from("products")
+      .select("slug,product_media(storage_path)")
+      .eq("deployment_environment", environment)
+      .eq("status", "published")
+      .not("slug", "like", "sample-%")
+      .in("slug", requestedProductSlugs);
+    if (productError) redirect("/admin/store-settings/homepage-sections?error=homepage-products-query");
+    validProductSlugs = new Set((availableProducts || [])
+      .filter((product) => Array.isArray(product.product_media) && product.product_media.some((media) => {
+        const path = typeof media.storage_path === "string" ? media.storage_path : "";
+        if (!path) return false;
+        if (!path.startsWith("https://")) return true;
+        try {
+          const host = new URL(path).hostname.toLowerCase();
+          return !["unsplash.com", "pixabay.com", "pexels.com"].some((domain) => host === domain || host.endsWith("." + domain));
+        } catch {
+          return false;
+        }
+      }))
+      .map((product) => product.slug));
+    cleanedProductReferences = requestedProductSlugs.some((slug) => !validProductSlugs.has(slug));
+  }
+  // Keep valid placements and clear only stale, unpublished or media-less product references.
+  const cleanedBlocks = Object.fromEntries(Object.entries(parsed.data).map(([id, block]) => [
+    id,
+    {
+      ...block,
+      productSlug: block.productSlug && validProductSlugs.has(block.productSlug) ? block.productSlug : "",
+      productSlugs: block.productSlugs.map((slug) => slug && validProductSlugs.has(slug) ? slug : "")
+    }
+  ])) as typeof parsed.data;
+
+  const homepageMediaEntries: StorefrontMediaBatchEntry[] = [];
+  const readMediaFile = (name: string) => {
+    const value = formData.get(name);
+    return value instanceof File && value.size > 0 ? value : undefined;
+  };
+  for (const [id, block] of Object.entries(cleanedBlocks)) {
+    const mediaFile = readMediaFile("homepage_" + id + "_media_file");
+    if (block.mediaUrl || mediaFile) homepageMediaEntries.push({
+      key: id + ":media",
+      label: "Homepage section " + id + " · image",
+      url: block.mediaUrl,
+      file: mediaFile,
+      expected: "image"
+    });
+    const videoFile = readMediaFile("homepage_" + id + "_video_file");
+    if (block.videoUrl || videoFile) homepageMediaEntries.push({
+      key: id + ":video",
+      label: "Homepage section " + id + " · video",
+      url: block.videoUrl,
+      file: videoFile,
+      expected: "video"
+    });
+    const posterFile = readMediaFile("homepage_" + id + "_poster_file");
+    if (block.posterUrl || posterFile) homepageMediaEntries.push({
+      key: id + ":poster",
+      label: "Homepage section " + id + " · video poster",
+      url: block.posterUrl,
+      file: posterFile,
+      expected: "image"
+    });
+    block.cards.forEach((card, index) => {
+      const cardFile = readMediaFile("homepage_" + id + "_card_" + String(index) + "_image_file");
+      if (card.imageUrl || cardFile) homepageMediaEntries.push({
+        key: id + ":card:" + String(index) + ":image",
+        label: "Homepage section " + id + " · card " + String(index + 1) + " image",
+        url: card.imageUrl,
+        file: cardFile,
+        expected: "image"
+      });
+    });
+  }
+
+  let homepageMediaBatch: StorefrontMediaBatchResult | null = null;
+  let importedBlocks: typeof parsed.data;
+  try {
+    homepageMediaBatch = await importStorefrontMediaBatch(admin, homepageMediaEntries, environment);
+    importedBlocks = Object.fromEntries(Object.entries(cleanedBlocks).map(([id, block]) => [
+      id,
+      {
+        ...block,
+        mediaUrl: homepageMediaBatch?.urls.get(id + ":media") ?? "",
+        videoUrl: homepageMediaBatch?.urls.get(id + ":video") ?? "",
+        posterUrl: homepageMediaBatch?.urls.get(id + ":poster") ?? "",
+        cards: block.cards.map((card, index) => ({
+          ...card,
+          imageUrl: homepageMediaBatch?.urls.get(id + ":card:" + String(index) + ":image") ?? ""
+        }))
+      }
+    ])) as typeof parsed.data;
+  } catch (error) {
+    const reason = safeMediaImportReason(error);
+    redirect("/admin/store-settings/homepage-sections?error=homepage-media-import&mediaReason=" + encodeURIComponent(reason));
+  }
+
+  const normalizedBlocks = Object.fromEntries(Object.entries(importedBlocks).map(([id, block]) => [
+    id,
+    { ...block, productSlugs: block.productSlugs.filter(Boolean) }
+  ]));
+  const value = { blocks: normalizedBlocks, featured_product_slugs: cleanedBlocks.spotlights.productSlugs.filter(Boolean) };
   try {
     await savePublicContent(user.id, "homepage_experience", value, checkbox(formData, "published"));
   } catch {
-    redirect("/admin/store-settings?error=save");
+    await homepageMediaBatch?.cleanup().catch(() => undefined);
+    redirect("/admin/store-settings/homepage-sections?error=save");
   }
-  redirect("/admin/store-settings?updated=homepage-experience");
+  redirect("/admin/store-settings/homepage-sections?updated=homepage-experience" + (cleanedProductReferences ? "&products-cleaned=1" : ""));
 }
 
 export async function saveCategorySizeGuides(formData: FormData) {
   const { user } = await requireAdminPermission("storefront.manage");
-  const rows = LAUNCH_CATEGORIES.map((category) => ({
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: categories } = await admin.from("categories")
+    .select("id,name,slug,parent_id")
+    .eq("deployment_environment", environment)
+    .not("parent_id", "is", null)
+    .order("sort_order", { ascending: true });
+  if (!categories?.length) redirect("/admin/store-settings/size-guides?error=size-guide");
+
+  const rows = categories.map((category) => ({
     slug: category.slug,
     enabled: checkbox(formData, "guide_" + category.slug + "_enabled"),
     title: text(formData, "guide_" + category.slug + "_title"),
@@ -311,18 +552,163 @@ export async function saveCategorySizeGuides(formData: FormData) {
     diagram_url: optionalHttpsUrl,
     measurement_guide: z.string().max(2000),
     is_sample: z.boolean()
-  })).length(LAUNCH_CATEGORIES.length);
+  })).max(100);
   const parsed = schema.safeParse(rows);
-  if (!parsed.success || parsed.data.some((guide) => guide.enabled && guide.chart.split(/\r?\n/).filter((line) => line.trim()).length < 2)) {
-    redirect("/admin/store-settings?error=size-guide");
+  const hasCompleteChart = (chart: string) => {
+    const rows = chart.split(/\r?\n/).map((line) => line.split("|").map((cell) => cell.trim())).filter((row) => row.some(Boolean));
+    if (rows.length < 2 || rows[0].length < 2) return false;
+    const columnCount = rows[0].length;
+    return rows.slice(1).every((row) => row.length === columnCount && row.every((cell) => cell.length > 0));
+  };
+  if (!parsed.success || parsed.data.some((guide) => guide.enabled && !hasCompleteChart(guide.chart))) {
+    redirect("/admin/store-settings/size-guides?error=size-guide");
   }
-  const guides = Object.fromEntries(parsed.data.map(({ slug, ...guide }) => [slug, guide]));
+
+  const guideMediaEntries: StorefrontMediaBatchEntry[] = parsed.data.flatMap((guide) => {
+    const value = formData.get("guide_" + guide.slug + "_diagram_file");
+    const file = value instanceof File && value.size > 0 ? value : undefined;
+    if (!guide.diagram_url && !file) return [];
+    return [{
+      key: guide.slug + ":diagram",
+      label: "Size guide " + guide.slug + " · measurement diagram",
+      url: guide.diagram_url,
+      file,
+      expected: "image" as const
+    }];
+  });
+
+  const { data: previousContent } = await admin.from("storefront_content")
+    .select("value_json")
+    .eq("key", "category_size_guides")
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  const previousValue = previousContent?.value_json && typeof previousContent.value_json === "object"
+    && !Array.isArray(previousContent.value_json)
+    ? previousContent.value_json as Record<string, unknown>
+    : {};
+  const previousGuides = previousValue.guides && typeof previousValue.guides === "object"
+    && !Array.isArray(previousValue.guides)
+    ? previousValue.guides as Record<string, unknown>
+    : {};
+  let guideMediaBatch: StorefrontMediaBatchResult | null = null;
+  let importedGuides: typeof parsed.data;
+  try {
+    guideMediaBatch = await importStorefrontMediaBatch(admin, guideMediaEntries, environment, "size-guides");
+    importedGuides = parsed.data.map((guide) => ({
+      ...guide,
+      diagram_url: guideMediaBatch?.urls.get(guide.slug + ":diagram") ?? ""
+    }));
+  } catch (error) {
+    const reason = safeMediaImportReason(error);
+    redirect("/admin/store-settings/size-guides?error=size-guide-media&mediaReason=" + encodeURIComponent(reason));
+  }
+
+  const guides = {
+    ...previousGuides,
+    ...Object.fromEntries(importedGuides.map(({ slug, ...guide }) => [slug, guide]))
+  };
   try {
     await savePublicContent(user.id, "category_size_guides", { guides }, true);
   } catch {
-    redirect("/admin/store-settings?error=save");
+    await guideMediaBatch?.cleanup().catch(() => undefined);
+    redirect("/admin/store-settings/size-guides?error=save");
   }
-  redirect("/admin/store-settings?updated=size-guides");
+  redirect("/admin/store-settings/size-guides?updated=size-guides");
+}
+
+export async function saveCustomSizeGuide(formData: FormData) {
+  const { user } = await requireAdminPermission("storefront.manage");
+  const slug = text(formData, "custom_slug");
+  const title = text(formData, "custom_title");
+  const group = text(formData, "custom_group");
+  const note = text(formData, "custom_note");
+  const chart = String(formData.get("custom_chart") ?? "").trim();
+  const diagramUrl = text(formData, "custom_diagram_url");
+  const measurementGuide = text(formData, "custom_measurement_guide");
+  const enabled = checkbox(formData, "custom_enabled");
+  const isSample = checkbox(formData, "custom_sample");
+  const parsed = z.object({
+    slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).min(2).max(120),
+    title: z.string().trim().min(2).max(120),
+    group: z.enum(["tops", "bottoms", "custom"]),
+    note: z.string().max(500),
+    chart: z.string().min(1).max(6000),
+    diagramUrl: optionalHttpsUrl,
+    measurementGuide: z.string().max(2000),
+    enabled: z.boolean(),
+    isSample: z.boolean()
+  }).safeParse({ slug, title, group, note, chart, diagramUrl, measurementGuide, enabled, isSample });
+  const hasCompleteChart = (value: string) => {
+    const rows = value.split(/\r?\n/).map((line) => line.split("|").map((cell) => cell.trim())).filter((row) => row.some(Boolean));
+    if (rows.length < 2 || rows[0].length < 2) return false;
+    const width = rows[0].length;
+    return rows.slice(1).every((row) => row.length === width && row.every((cell) => cell.length > 0));
+  };
+  if (!parsed.success || !hasCompleteChart(chart)) {
+    redirect("/admin/store-settings/size-guides?error=custom-size-guide");
+  }
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const [{ data: category }, { data: previousContent }] = await Promise.all([
+    admin.from("categories").select("id").eq("slug", parsed.data.slug)
+      .eq("deployment_environment", environment).maybeSingle(),
+    admin.from("storefront_content").select("value_json").eq("key", "category_size_guides")
+      .eq("deployment_environment", environment).maybeSingle()
+  ]);
+  if (category) redirect("/admin/store-settings/size-guides?error=custom-size-guide-slug");
+
+  const previousValue = previousContent?.value_json && typeof previousContent.value_json === "object"
+    && !Array.isArray(previousContent.value_json) ? previousContent.value_json as Record<string, unknown> : {};
+  const previousGuides = previousValue.guides && typeof previousValue.guides === "object"
+    && !Array.isArray(previousValue.guides) ? previousValue.guides as Record<string, unknown> : {};
+
+  const fileValue = formData.get("custom_diagram_file");
+  const file = fileValue instanceof File && fileValue.size > 0 ? fileValue : undefined;
+  const mediaEntries: StorefrontMediaBatchEntry[] = parsed.data.diagramUrl || file ? [{
+    key: parsed.data.slug + ":diagram",
+    label: "Custom size guide " + parsed.data.slug + " · measurement diagram",
+    url: parsed.data.diagramUrl,
+    file,
+    expected: "image"
+  }] : [];
+  let mediaBatch: StorefrontMediaBatchResult | null = null;
+  let diagram_url = parsed.data.diagramUrl;
+  try {
+    mediaBatch = await importStorefrontMediaBatch(admin, mediaEntries, environment, "size-guides");
+    diagram_url = mediaBatch.urls.get(parsed.data.slug + ":diagram") ?? "";
+  } catch (error) {
+    const reason = safeMediaImportReason(error);
+    redirect("/admin/store-settings/size-guides?error=size-guide-media&mediaReason=" + encodeURIComponent(reason) + "");
+  }
+
+  const guide = {
+    title: parsed.data.title,
+    group: parsed.data.group,
+    enabled: parsed.data.enabled,
+    note: parsed.data.note,
+    chart: parsed.data.chart,
+    diagram_url,
+    measurement_guide: parsed.data.measurementGuide,
+    is_sample: parsed.data.isSample,
+    custom: true
+  };
+  try {
+    await savePublicContent(user.id, "category_size_guides", {
+      ...previousValue,
+      guides: { ...previousGuides, [parsed.data.slug]: guide }
+    }, true);
+  } catch {
+    await mediaBatch?.cleanup().catch(() => undefined);
+    redirect("/admin/store-settings/size-guides?error=save");
+  }
+  await recordAdminAudit({
+    actorId: user.id,
+    action: "storefront_content.custom_size_guide",
+    entityType: "category_size_guides",
+    after: { slug: parsed.data.slug, ...guide }
+  });
+  redirect("/admin/store-settings/size-guides?updated=custom-size-guide");
 }
 
 export async function saveSocialLinks(formData: FormData) {
@@ -377,7 +763,11 @@ export async function savePrivateStoreProfile(formData: FormData) {
     whatsapp_number: z.string().trim().max(30),
     address: z.string().trim().max(500),
     maps_url: optionalHttpsUrl,
-    opening_hours: z.string().trim().max(1000)
+    opening_hours: z.string().trim().max(1000),
+    legal_business_name: z.string().trim().max(160),
+    business_registration_number: z.string().trim().max(100),
+    tax_registration_number: z.string().trim().max(100),
+    invoice_prefix: z.string().trim().toUpperCase().regex(/^[A-Z0-9-]{1,16}$/)
   });
   const parsed = schema.safeParse({
     store_name: text(formData, "store_name"),
@@ -386,9 +776,13 @@ export async function savePrivateStoreProfile(formData: FormData) {
     whatsapp_number: text(formData, "whatsapp_number"),
     address: text(formData, "address"),
     maps_url: text(formData, "maps_url"),
-    opening_hours: text(formData, "opening_hours")
+    opening_hours: text(formData, "opening_hours"),
+    legal_business_name: text(formData, "legal_business_name"),
+    business_registration_number: text(formData, "business_registration_number"),
+    tax_registration_number: text(formData, "tax_registration_number"),
+    invoice_prefix: text(formData, "invoice_prefix") || "NAF"
   });
-  if (!parsed.success) redirect("/admin/store-settings?error=profile");
+  if (!parsed.success) redirect("/admin/store-settings/identity?error=profile");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { error } = await admin.rpc("admin_upsert_private_store_setting_for_environment", {
@@ -397,9 +791,9 @@ export async function savePrivateStoreProfile(formData: FormData) {
     p_key: "store_profile",
     p_value: parsed.data
   });
-  if (error) redirect("/admin/store-settings?error=private");
-  revalidatePath("/admin/store-settings");
-  redirect("/admin/store-settings?updated=private-profile");
+  if (error) redirect("/admin/store-settings/identity?error=private");
+  revalidatePath("/admin/store-settings/identity");
+  redirect("/admin/store-settings/identity?updated=private-profile");
 }
 
 export async function savePrivateDeliveryPolicies(formData: FormData) {
@@ -421,7 +815,7 @@ export async function savePrivateDeliveryPolicies(formData: FormData) {
     exchange_return_policy: text(formData, "exchange_return_policy"),
     cod_rules: text(formData, "cod_rules")
   });
-  if (!parsed.success) redirect("/admin/store-settings?error=policies");
+  if (!parsed.success) redirect("/admin/store-settings/delivery?error=policies");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { error } = await admin.rpc("admin_upsert_private_store_setting_for_environment", {
@@ -430,9 +824,9 @@ export async function savePrivateDeliveryPolicies(formData: FormData) {
     p_key: "delivery_policies",
     p_value: parsed.data
   });
-  if (error) redirect("/admin/store-settings?error=private");
-  revalidatePath("/admin/store-settings");
-  redirect("/admin/store-settings?updated=policies");
+  if (error) redirect("/admin/store-settings/delivery?error=private");
+  revalidatePath("/admin/store-settings/delivery");
+  redirect("/admin/store-settings/delivery?updated=policies");
 }
 
 export async function savePrivatePaymentInstructions(formData: FormData) {
@@ -454,7 +848,7 @@ export async function savePrivatePaymentInstructions(formData: FormData) {
     easypaisa_number: text(formData, "easypaisa_number"),
     payment_instructions: text(formData, "payment_instructions")
   });
-  if (!parsed.success) redirect("/admin/store-settings?error=payments");
+  if (!parsed.success) redirect("/admin/store-settings/payments?error=payments");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { error } = await admin.rpc("admin_upsert_private_store_setting_for_environment", {
@@ -463,7 +857,7 @@ export async function savePrivatePaymentInstructions(formData: FormData) {
     p_key: "payment_instructions",
     p_value: parsed.data
   });
-  if (error) redirect("/admin/store-settings?error=private");
-  revalidatePath("/admin/store-settings");
-  redirect("/admin/store-settings?updated=payments");
+  if (error) redirect("/admin/store-settings/payments?error=private");
+  revalidatePath("/admin/store-settings/payments");
+  redirect("/admin/store-settings/payments?updated=payments");
 }

@@ -54,6 +54,7 @@ export type HomepageBlock = {
   videoUrl: string;
   posterUrl: string;
   productSlug: string;
+  productSlugs: string[];
   mark: string;
   code: string;
   finePrint: string;
@@ -65,6 +66,8 @@ export type HomepageBlock = {
   textColor: string;
   textColorLight: string;
   textColorDark: string;
+  categoryTileTextColorLight: string;
+  categoryTileTextColorDark: string;
   buttonBgLight: string;
   buttonTextLight: string;
   buttonBgDark: string;
@@ -121,26 +124,26 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     marginTopPx: 28, marginBottomPx: 28, items: []
   },
   perksIntro: {
-    enabled: true, showEyebrow: true, eyebrow: "THE NAFFEEZ EXPERIENCE", showTitle: true, title: "Perks, just for you.",
-    showBody: true, body: "Thoughtful extras and future offers, presented with clarity.", showCta: false, ctaLabel: "", ctaHref: "/shop",
+    enabled: false, showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+    showBody: false, body: "", showCta: false, ctaLabel: "", ctaHref: "/shop",
     showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "",
     showFinePrint: false, textAlign: "left", backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5",
     textColor: "#111111", marginTopPx: 10, marginBottomPx: 12, items: []
   },
   voucherBanner: {
-    enabled: true, showEyebrow: true, eyebrow: "A THANK-YOU FROM NAFFEEZ", showTitle: true, title: "Get an offer on your next purchase.",
-    showBody: true, body: "A special thank-you for customers returning to the Naffeez edit.",
-    showCta: true, ctaLabel: "Explore offers", ctaHref: "/shop", showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
-    productSlug: "", mark: "N", code: "NAFFEEZ10", finePrint: "Preview only · Voucher redemption is not connected to checkout.",
-    showFinePrint: true, textAlign: "left", backgroundEnabled: true, backgroundScope: "section", backgroundColor: "#075f4a",
-    textColor: "#ffffff", marginTopPx: 0, marginBottomPx: 0, items: []
+    enabled: false, showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+    showBody: false, body: "", showCta: false, ctaLabel: "", ctaHref: "/shop",
+    showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false,
+    textAlign: "left", backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5",
+    textColor: "#111111", marginTopPx: 0, marginBottomPx: 0, items: []
   },
   giftFeature: {
-    enabled: true, showEyebrow: true, eyebrow: "A THOUGHTFUL EXTRA", showTitle: true, title: "A thoughtful extra.",
-    showBody: true, body: "A future gift could be complimentary delivery, a percentage off or a small surprise with your order.",
-    showCta: true, ctaLabel: "See what is new", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "A Naffeez gift or featured product",
-    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "Preview only · No gift or delivery benefit is currently applied.",
-    showFinePrint: true, textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4",
+    enabled: false, showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+    showBody: false, body: "", showCta: false, ctaLabel: "", ctaHref: "/shop",
+    showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false,
+    textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4",
     textColor: "#111111", marginTopPx: 0, marginBottomPx: 18, items: []
   },
   spotlights: {
@@ -162,7 +165,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     enabled: true, showEyebrow: true, eyebrow: "THE EVERYDAY EDIT", showTitle: true, title: "Made for the everyday",
     showBody: true, body: "Versatile pieces, considered details and a comfortable fit for the rhythm of daily life.",
     showCta: true, ctaLabel: "Explore the edit", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "Everyday Naffeez menswear",
-    videoUrl: "", posterUrl: "", productSlug: "sample-core-pullover-hoodie", mark: "", code: "", finePrint: "", showFinePrint: false,
+    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false,
     textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4", textColor: "#111111",
     marginTopPx: 18, marginBottomPx: 18, items: []
   },
@@ -170,7 +173,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     enabled: true, showEyebrow: true, eyebrow: "DETAILS THAT MATTER", showTitle: true, title: "Details worth noticing",
     showBody: true, body: "Explore fabric, finish and the small design choices that make a piece your own.",
     showCta: true, ctaLabel: "View the product", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "Naffeez product details",
-    videoUrl: "", posterUrl: "", productSlug: "sample-oxford-button-shirt", mark: "", code: "", finePrint: "", showFinePrint: false,
+    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false,
     textAlign: "left", backgroundEnabled: false, backgroundScope: "text", backgroundColor: "#f4f4f4", textColor: "#111111",
     marginTopPx: 24, marginBottomPx: 24, items: []
   },
@@ -187,17 +190,17 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     ]
   },
   reviews: {
-    enabled: true, showEyebrow: true, eyebrow: "REAL WORDS, REAL EXPERIENCES", showTitle: true, title: "What customers say",
-    showBody: true, body: "Customer feedback will appear here after it is supplied and approved.",
-    showCta: false, ctaLabel: "", ctaHref: "/contact", showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    enabled: false, showEyebrow: true, eyebrow: "REAL WORDS, REAL EXPERIENCES", showTitle: true, title: "What customers say",
+    showBody: false, body: "", showCta: false, ctaLabel: "", ctaHref: "/contact",
+    showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
     productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
     backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
     marginTopPx: 24, marginBottomPx: 16, items: [], cards: []
   },
   customerGallery: {
-    enabled: true, showEyebrow: true, eyebrow: "THE NAFFEEZ COMMUNITY", showTitle: true, title: "Worn by you",
-    showBody: true, body: "Customer style photographs shared with permission.",
-    showCta: false, ctaLabel: "", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    enabled: false, showEyebrow: true, eyebrow: "THE NAFFEEZ COMMUNITY", showTitle: true, title: "Worn by you",
+    showBody: false, body: "", showCta: false, ctaLabel: "", ctaHref: "/shop",
+    showMedia: true, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
     productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
     backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
     marginTopPx: 16, marginBottomPx: 24, items: [], cards: []
@@ -360,6 +363,14 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       videoUrl: textValue(merged.videoUrl, base.videoUrl),
       posterUrl: textValue(merged.posterUrl, base.posterUrl),
       productSlug: textValue(merged.productSlug, base.productSlug),
+      productSlugs: Array.from(new Set(
+        (Array.isArray(merged.productSlugs)
+          ? merged.productSlugs
+          : id === "spotlights" && Array.isArray(experience.featured_product_slugs)
+            ? experience.featured_product_slugs
+            : [])
+          .filter((value): value is string => typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))
+      )).slice(0, id === "spotlights" ? 3 : 8),
       mark: textValue(merged.mark, base.mark),
       code: textValue(merged.code, base.code),
       finePrint: textValue(merged.finePrint, base.finePrint),
@@ -371,6 +382,8 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       textColor: colorValue(merged.textColor, base.textColor),
       textColorLight,
       textColorDark,
+      categoryTileTextColorLight: colorValue(merged.categoryTileTextColorLight, "#ffffff"),
+      categoryTileTextColorDark: colorValue(merged.categoryTileTextColorDark, "#ffffff"),
       buttonBgLight,
       buttonTextLight,
       buttonBgDark,
@@ -402,6 +415,53 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
         };
       }),
       items
+    };
+  }
+
+  // Clean known launch-preview copy from older saved pages without touching real media or customer content.
+  const communityPlaceholder = "Our story film and narration will appear here when the final video is added.";
+  output.community.body = output.community.body.replace(communityPlaceholder, "").trim();
+
+  const voucherCopy = [output.voucherBanner.body, output.voucherBanner.finePrint].join(" ");
+  if (output.voucherBanner.code.trim().toUpperCase() === "NAFFEEZ10"
+    || /preview only|voucher redemption is not connected to checkout/i.test(voucherCopy)) {
+    output.voucherBanner = {
+      ...output.voucherBanner,
+      enabled: false, showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+      showBody: false, body: "", showCta: false, ctaLabel: "", showFinePrint: false,
+      finePrint: "", code: "", mark: "", productSlug: ""
+    };
+  }
+  const giftCopy = [output.giftFeature.body, output.giftFeature.finePrint].join(" ");
+  if (/future gift could be|preview only|no gift or delivery benefit is currently applied/i.test(giftCopy)) {
+    output.giftFeature = {
+      ...output.giftFeature,
+      enabled: false, showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+      showBody: false, body: "", showCta: false, ctaLabel: "", showFinePrint: false,
+      finePrint: "", code: "", mark: "", productSlug: ""
+    };
+  }
+  const perksCopy = [output.perksIntro.title, output.perksIntro.body].join(" ");
+  if (/future offers|thoughtful extras/i.test(perksCopy)
+    && !output.voucherBanner.enabled && !output.giftFeature.enabled) {
+    output.perksIntro = {
+      ...output.perksIntro, enabled: false,
+      showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+      showBody: false, body: "", showCta: false, ctaLabel: ""
+    };
+  }
+  if (!output.reviews.cards.some((card) => card.enabled && card.title.trim() && card.body.trim())) {
+    output.reviews = {
+      ...output.reviews, enabled: false,
+      showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+      showBody: false, body: "", showCta: false, ctaLabel: ""
+    };
+  }
+  if (!output.customerGallery.cards.some((card) => card.enabled && card.imageUrl.trim())) {
+    output.customerGallery = {
+      ...output.customerGallery, enabled: false,
+      showEyebrow: false, eyebrow: "", showTitle: false, title: "",
+      showBody: false, body: "", showCta: false, ctaLabel: ""
     };
   }
   return output;

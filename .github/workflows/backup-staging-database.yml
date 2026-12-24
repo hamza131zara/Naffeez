@@ -1,0 +1,109 @@
+name: Naffeez Staging encrypted logical backup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Require owner-managed Staging backup secrets
+        env:
+          DATABASE_URL: ${{ secrets.NAFFEEZ_STAGING_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE }}
+          SUPABASE_URL: ${{ secrets.NAFFEEZ_STAGING_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NAFFEEZ_STAGING_SUPABASE_SERVICE_KEY }}
+        run: |
+          test -n "$DATABASE_URL" || { echo "Missing NAFFEEZ_STAGING_DB_URL."; exit 1; }
+          test -n "$BACKUP_PASSPHRASE" || { echo "Missing NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE."; exit 1; }
+          test -n "$SUPABASE_URL" || { echo "Missing NAFFEEZ_STAGING_SUPABASE_URL."; exit 1; }
+          test -n "$SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing NAFFEEZ_STAGING_SUPABASE_SERVICE_KEY."; exit 1; }
+          case "$DATABASE_URL" in *tglnolhzjapcbkzdwybe*) echo "Verified intended Naffeez Supabase source."; ;; *) echo "Database URL does not identify the Naffeez Supabase project."; exit 1;; esac
+
+      - name: Export roles, schema and application data with Supabase CLI
+        env:
+          DATABASE_URL: ${{ secrets.NAFFEEZ_STAGING_DB_URL }}
+        run: |
+          mkdir -p backup
+          supabase db dump --remote="$DATABASE_URL" -f backup/roles.sql --role-only
+          supabase db dump --remote="$DATABASE_URL" -f backup/schema.sql
+          supabase db dump --remote="$DATABASE_URL" -f backup/data.sql --data-only --use-copy -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          test -s backup/roles.sql
+          test -s backup/schema.sql
+          test -s backup/data.sql
+
+      - name: Export Auth user identities and custom Storage access policies
+        env:
+          DATABASE_URL: ${{ secrets.NAFFEEZ_STAGING_DB_URL }}
+        run: |
+          docker run --rm -e DATABASE_URL -v "$PWD/backup:/backup" postgres:17-alpine sh -ec '
+            pg_dump --data-only --no-owner --no-privileges --table=auth.users "$DATABASE_URL" > /backup/auth-users.sql
+            pg_dump --data-only --no-owner --no-privileges --table=auth.identities "$DATABASE_URL" > /backup/auth-identities.sql
+            psql "$DATABASE_URL" -X -A -t -v ON_ERROR_STOP=1 -c "
+              select format(
+                'DROP POLICY IF EXISTS %I ON %I.%I; CREATE POLICY %I ON %I.%I AS %s FOR %s TO %s%s%s;',
+                policyname, schemaname, tablename,
+                policyname, schemaname, tablename,
+                permissive,
+                cmd,
+                coalesce((select string_agg(quote_ident(role_name), ', ') from unnest(roles) as role_name), 'PUBLIC'),
+                case when qual is null then '' else ' USING (' || qual || ')' end,
+                case when with_check is null then '' else ' WITH CHECK (' || with_check || ')' end
+              )
+              from pg_policies
+              where schemaname = 'storage' and tablename in ('objects', 'buckets')
+              order by tablename, policyname
+            " > /backup/storage-policies.sql
+          '
+          test -s backup/auth-users.sql
+          test -s backup/auth-identities.sql
+          test -f backup/storage-policies.sql
+
+      - name: Back up actual Storage buckets and objects
+        env:
+          SUPABASE_URL: ${{ secrets.NAFFEEZ_STAGING_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NAFFEEZ_STAGING_SUPABASE_SERVICE_KEY }}
+          STORAGE_BACKUP_DIR: backup/storage
+          STORAGE_BACKUP_MANIFEST: backup/storage-manifest.json
+        run: node scripts/backup-supabase-storage.mjs
+
+      - name: Assemble application database and Storage objects
+        run: |
+          test -s backup/storage-manifest.json
+          tar -cf backup/naffeez-staging-logical.tar -C backup roles.sql schema.sql auth-users.sql auth-identities.sql storage-policies.sql data.sql storage storage-manifest.json
+
+      - name: Encrypt and verify the logical archive
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE }}
+        run: |
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt             -pass env:BACKUP_PASSPHRASE             -in backup/naffeez-staging-logical.tar             -out backup/naffeez-staging-logical.tar.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000             -pass env:BACKUP_PASSPHRASE             -in backup/naffeez-staging-logical.tar.enc             -out backup/restore-check.tar
+          tar -tf backup/restore-check.tar | grep -qx "roles.sql"
+          tar -tf backup/restore-check.tar | grep -qx "schema.sql"
+          tar -tf backup/restore-check.tar | grep -qx "auth-users.sql"
+          tar -tf backup/restore-check.tar | grep -qx "auth-identities.sql"
+          tar -tf backup/restore-check.tar | grep -qx "storage-policies.sql"
+          tar -tf backup/restore-check.tar | grep -qx "data.sql"
+          tar -tf backup/restore-check.tar | grep -qx "storage-manifest.json"
+          sha256sum backup/naffeez-staging-logical.tar.enc > backup/SHA256SUMS
+          rm -f backup/roles.sql backup/schema.sql backup/auth-users.sql backup/auth-identities.sql backup/storage-policies.sql backup/data.sql backup/naffeez-staging-logical.tar backup/restore-check.tar
+
+      - name: Upload encrypted logical archive only
+        uses: actions/upload-artifact@v4
+        with:
+          name: naffeez-staging-encrypted-logical-backup
+          path: |
+            backup/naffeez-staging-logical.tar.enc
+            backup/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30

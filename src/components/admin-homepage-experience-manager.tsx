@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   HOMEPAGE_BLOCK_IDS,
   normalizeHomepageBlocks,
@@ -30,13 +30,79 @@ const TITLES: Record<HomepageBlockId, string> = {
 const MEDIA_BLOCKS = new Set<HomepageBlockId>(["categories", "selectedPieces", "community", "giftFeature", "spotlights", "productStudio", "editorialLeft", "editorialRight", "customerGallery", "journal"]);
 const URL_BLOCKS = new Set<HomepageBlockId>(["community", "giftFeature", "productStudio", "editorialLeft", "editorialRight"]);
 
+type ProductOption = { slug: string; title: string };
+
+function cleanUnavailableProductReferences(blocks: HomepageBlockRecord, products: ProductOption[]): HomepageBlockRecord {
+  const available = new Set(products.map((product) => product.slug));
+  return Object.fromEntries(HOMEPAGE_BLOCK_IDS.map((id) => {
+    const block = blocks[id];
+    const supportsOrderedProducts = id === "selectedPieces" || id === "spotlights";
+    return [id, {
+      ...block,
+      productSlug: block.productSlug && available.has(block.productSlug) ? block.productSlug : "",
+      productSlugs: supportsOrderedProducts
+        ? block.productSlugs.map((slug) => slug && available.has(slug) ? slug : "")
+        : []
+    }];
+  })) as HomepageBlockRecord;
+}
+
 type Props = {
   initialExperience: unknown;
   initialSections: unknown;
+  products: ProductOption[];
+  draftKey: string;
+  clearDraft?: boolean;
 };
 
-export function AdminHomepageExperienceManager({ initialExperience, initialSections }: Props) {
-  const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => normalizeHomepageBlocks(initialExperience, initialSections));
+export function AdminHomepageExperienceManager({
+  initialExperience,
+  initialSections,
+  products,
+  draftKey,
+  clearDraft = false
+}: Props) {
+  const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => cleanUnavailableProductReferences(normalizeHomepageBlocks(initialExperience, initialSections), products));
+  const [draftReady, setDraftReady] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (clearDraft) {
+      window.sessionStorage.removeItem(draftKey);
+      const readyTimer = window.setTimeout(() => setDraftReady(true), 0);
+      return () => window.clearTimeout(readyTimer);
+    }
+
+    const restoreTimer = window.setTimeout(() => {
+      try {
+        const raw = window.sessionStorage.getItem(draftKey);
+        if (raw) {
+          const saved = JSON.parse(raw) as unknown;
+          if (saved && typeof saved === "object" && !Array.isArray(saved)
+            && HOMEPAGE_BLOCK_IDS.every((id) => {
+              const block = (saved as Record<string, unknown>)[id];
+              return block && typeof block === "object" && !Array.isArray(block);
+            })) {
+            setBlocks(cleanUnavailableProductReferences(normalizeHomepageBlocks({ blocks: saved }, initialSections), products));
+          }
+        }
+      } catch {
+        window.sessionStorage.removeItem(draftKey);
+      }
+      setDraftReady(true);
+    }, 0);
+
+    return () => window.clearTimeout(restoreTimer);
+  }, [clearDraft, draftKey, initialSections, products]);
+
+  useEffect(() => {
+    if (!draftReady || typeof window === "undefined") return;
+    try {
+      window.sessionStorage.setItem(draftKey, JSON.stringify(blocks));
+    } catch {
+      // The editor remains usable if browser session storage is unavailable.
+    }
+  }, [blocks, draftKey, draftReady]);
 
   function update(id: HomepageBlockId, patch: Partial<HomepageBlock>) {
     setBlocks((current) => ({ ...current, [id]: { ...current[id], ...patch } }));
@@ -86,6 +152,16 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
     }));
   }
 
+  function updateProductSlot(id: HomepageBlockId, index: number, slug: string) {
+    setBlocks((current) => {
+      const limit = id === "spotlights" ? 3 : 8;
+      const selected = Array.from({ length: limit }, (_, slot) => current[id].productSlugs[slot] ?? "");
+      if (slug && selected.some((value, slot) => slot !== index && value === slug)) return current;
+      selected[index] = slug;
+      return { ...current, [id]: { ...current[id], productSlugs: selected } };
+    });
+  }
+
   const textInput = (id: HomepageBlockId, key: keyof HomepageBlock, label: string, multiline = false) => {
     const value = blocks[id][key];
     const stringValue = typeof value === "string" ? value : "";
@@ -112,7 +188,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
     <>
       <input type="hidden" name="homepage_blocks_json" value={JSON.stringify(blocks)} />
       <div className="homepage-editor-intro">
-        <p>Every block below has its own visibility switch, editable copy, text alignment, background controls, responsive typography and spacing. Light and Dark text/button palettes are checked for readable contrast. Staging shows clearly labelled layout previews until genuine customer reviews and customer photos are supplied.</p>
+        <p>Every block below has its own visibility switch, editable copy, text alignment, background controls, responsive typography and spacing. Assign published products to each homepage location in display order. Old selections that are no longer published with a valid gallery are cleared automatically. Light and Dark text/button palettes are checked for readable contrast.</p>
       </div>
       <div className="homepage-editor-grid">
         {HOMEPAGE_BLOCK_IDS.map((id) => {
@@ -159,15 +235,63 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
                   </div>
                 </div>
 
+                {(id === "selectedPieces" || id === "spotlights") && (
+                  <div className="homepage-benefit-editor">
+                    <div className="homepage-editor-card-row">
+                      <h4>{id === "selectedPieces" ? "Products in the Selected Pieces carousel" : "Products in the three homepage spotlights"}</h4>
+                    </div>
+                    <p className="form-note">
+                      {id === "selectedPieces"
+                        ? "Choose up to eight published products in display order. Leave all positions empty to show the latest published products automatically."
+                        : "Choose up to three published products in display order. Leave all positions empty to show the latest published products automatically."}
+                    </p>
+                    <div className="admin-form-grid">
+                      {Array.from({ length: id === "selectedPieces" ? 8 : 3 }, (_, index) => {
+                        const selectedSlug = block.productSlugs[index] ?? "";
+                        return (
+                          <label className="admin-field" key={index}>
+                            <span>{id === "selectedPieces" ? "Carousel position" : "Spotlight position"} {index + 1}</span>
+                            <select value={selectedSlug} onChange={(event) => updateProductSlot(id, index, event.target.value)}>
+                              <option value="">Automatic / no manual selection</option>
+                              {products.map((product) => (
+                                <option
+                                  key={product.slug}
+                                  value={product.slug}
+                                  disabled={block.productSlugs.some((slug, slot) => slot !== index && slug === product.slug)}
+                                >
+                                  {product.title}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {products.length === 0 && <p className="form-note">No published products with real gallery images are available. Publish a product with photography first.</p>}
+                  </div>
+                )}
+
                 {URL_BLOCKS.has(id) && (
                   <div className="admin-form-grid">
-                    {textInput(id, "mediaUrl", "Image URL (optional override)")}
+                    {textInput(id, "mediaUrl", "Image URL / Google Drive / Pixabay / Pexels link (optional)")}
                     {textInput(id, "mediaAlt", "Image alternative text")}
+                    <label className="admin-field"><span>Or upload section image from your device</span><input name={"homepage_" + id + "_media_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Choose a file or use the URL field, not both.</small></label>
+                    <p className="admin-field-help">Use a direct, downloadable HTTPS image file URL or an individual Google Drive file link shared as Anyone with the link · Viewer. Pixabay/Pexels pages are supported only when they expose a downloadable asset. If a provider returns 403, use its direct CDN file URL or upload the file above. Drive folders are not supported.</p>
                     {id === "community" && <>
-                      {textInput(id, "videoUrl", "Narrated MP4/WebM video URL")}
-                      {textInput(id, "posterUrl", "Video poster image URL")}
+                      {textInput(id, "videoUrl", "Video URL / Google Drive / Pixabay / Pexels link")}
+                      <label className="admin-field"><span>Or upload section video from your device</span><input name={"homepage_" + id + "_video_file"} type="file" accept="video/mp4,video/webm" /><small>MP4/WebM · up to 25 MiB. Choose a file or use the URL field, not both.</small></label>
+                      {textInput(id, "posterUrl", "Video poster image URL / Google Drive link")}
+                      <label className="admin-field"><span>Or upload video poster from your device</span><input name={"homepage_" + id + "_poster_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB.</small></label>
                     </>}
-                    {id === "editorialLeft" || id === "editorialRight" ? textInput(id, "productSlug", "Fallback product slug") : null}
+                    {(id === "productStudio" || id === "editorialLeft" || id === "editorialRight") && (
+                      <label className="admin-field">
+                        <span>{id === "productStudio" ? "Product Studio featured product" : id === "editorialLeft" ? "Editorial left product" : "Editorial right product"}</span>
+                        <select value={block.productSlug} onChange={(event) => update(id, { productSlug: event.target.value })}>
+                          <option value="">Automatic product selection</option>
+                          {products.map((product) => <option key={product.slug} value={product.slug}>{product.title}</option>)}
+                        </select>
+                      </label>
+                    )}
                   </div>
                 )}
 
@@ -201,7 +325,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
                       <h4>{id === "reviews" ? "Customer review cards" : "Customer wearing images"}</h4>
                       <button className="button button--secondary" type="button" onClick={() => addCard(id)} disabled={block.cards.length >= 10}>Add card</button>
                     </div>
-                    <p className="form-note">{id === "reviews" ? "Only add genuine customer feedback you have permission to publish. Add the customer name as the title, their actual comment as the body, and optional context in the meta field." : "Add customer outfit photographs only with the customer's permission. Use an HTTPS image URL, descriptive alt text and an optional product page link."}</p>
+                    <p className="form-note">{id === "reviews" ? "Only add genuine customer feedback you have permission to publish. Add the customer name as the title, their actual comment as the body, and optional context in the meta field." : "Add customer outfit photographs only with the customer's permission. Use a public HTTPS image URL, an individual Google Drive file shared as Anyone with the link, or a Pixabay/Pexels photo page that exposes a downloadable image. Imported images are copied into Naffeez storage."}</p>
                     {block.cards.map((card, index) => (
                       <div className="homepage-content-card-editor" key={index}>
                         <label className="admin-checkbox"><input type="checkbox" checked={card.enabled} onChange={(event) => updateCard(id, index, { enabled: event.target.checked })} /> Publish card {index + 1}</label>
@@ -210,7 +334,8 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
                           <label className="admin-field"><span>Supporting label / context</span><input value={card.meta} maxLength={100} onChange={(event) => updateCard(id, index, { meta: event.target.value })} /></label>
                           {id === "reviews" && <label className="admin-field homepage-editor-field--wide"><span>Customer comment (genuine review)</span><textarea rows={3} value={card.body} maxLength={1200} onChange={(event) => updateCard(id, index, { body: event.target.value })} /></label>}
                           {id === "customerGallery" && <>
-                            <label className="admin-field homepage-editor-field--wide"><span>Customer image URL (HTTPS)</span><input value={card.imageUrl} maxLength={2048} onChange={(event) => updateCard(id, index, { imageUrl: event.target.value })} /></label>
+                            <label className="admin-field homepage-editor-field--wide"><span>Customer image URL / Google Drive / Pixabay / Pexels link</span><input value={card.imageUrl} maxLength={2048} onChange={(event) => updateCard(id, index, { imageUrl: event.target.value })} /></label>
+                            <label className="admin-field homepage-editor-field--wide"><span>Or upload customer image from your device</span><input name={"homepage_" + id + "_card_" + String(index) + "_image_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Choose a file or use the URL field, not both.</small></label>
                             <label className="admin-field"><span>Image alternative text</span><input value={card.imageAlt} maxLength={240} onChange={(event) => updateCard(id, index, { imageAlt: event.target.value })} /></label>
                             <label className="admin-field"><span>Product link (optional internal path)</span><input value={card.href} maxLength={160} onChange={(event) => updateCard(id, index, { href: event.target.value })} /></label>
                           </>}
@@ -284,6 +409,19 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
                       <span>Text color · Dark theme</span>
                       <input type="color" value={block.textColorDark} onChange={(event) => update(id, { textColorDark: event.target.value })} />
                     </label>
+                    {id === "categories" && <>
+                      <label className="admin-field">
+                        <span>Category tile text · Light theme</span>
+                        <input type="color" value={block.categoryTileTextColorLight} onChange={(event) => update(id, { categoryTileTextColorLight: event.target.value })} />
+                        <small>Controls both the category name and the smaller label over each image.</small>
+                      </label>
+                      <label className="admin-field">
+                        <span>Category tile text · Dark theme</span>
+                        <input type="color" value={block.categoryTileTextColorDark} onChange={(event) => update(id, { categoryTileTextColorDark: event.target.value })} />
+                        <small>Choose a color that contrasts with the dark image overlay.</small>
+                      </label>
+                      <p className="form-note admin-field--wide">These tile colors are preserved exactly as selected; they are separate from the section heading colors above.</p>
+                    </>}
                     <label className="admin-field">
                       <span>Button background · Light theme</span>
                       <input type="color" value={block.buttonBgLight} onChange={(event) => update(id, { buttonBgLight: event.target.value })} />

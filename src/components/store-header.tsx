@@ -4,27 +4,27 @@ import Link from "next/link";
 import { useState } from "react";
 import { ThemeToggle } from "./theme-toggle";
 import { StoreIcon } from "./store-icon";
+import type { StoreNavigationItem } from "@/lib/storefront/navigation";
+import { DEFAULT_STORE_NAVIGATION } from "@/lib/storefront/navigation";
 
-const NAV_ITEMS = [
-  { label: "Shop", href: "/shop" },
-  { label: "Collections", href: "/collections" },
-  { label: "New Arrivals", href: "/new-arrivals" },
-  { label: "Journal", href: "/journal" }
-];
-
-export function StoreHeader({ announcementText }: { announcementText: string }) {
+export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_NAVIGATION, aiStyleStudioEnabled = true }: {
+  announcementText: string;
+  navigationItems?: StoreNavigationItem[];
+  aiStyleStudioEnabled?: boolean;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const visibleNavigation = navigationItems.filter((item) => item.enabled).sort((a, b) => a.sort_order - b.sort_order);
 
   return (
     <>
-      {announcementText && <div className="announcement-bar"><span className="announcement-bar__content">{announcementText}</span></div>}
+      {announcementText && <aside className="announcement-bar" aria-label="Store announcement"><span className="announcement-bar__content">{announcementText}</span></aside>}
       <header className="site-header">
         <div className="site-header__inner container">
           <Link className="wordmark" href="/" aria-label="Naffeez home">NAFFEEZ</Link>
 
           <nav className="desktop-nav" aria-label="Main navigation">
-            {NAV_ITEMS.map((item) => <Link href={item.href} key={item.label}>{item.label}</Link>)}
-            <span className="nav-coming-soon" aria-label="AI Style Studio coming soon">AI STYLE STUDIO <small>SOON</small></span>
+            {visibleNavigation.map((item) => <Link href={item.href} key={item.id}>{item.label}</Link>)}
+            {aiStyleStudioEnabled && <span className="nav-coming-soon" aria-label="AI Style Studio coming soon">AI STYLE STUDIO <small>SOON</small></span>}
           </nav>
 
           <div className="header-actions">
@@ -56,9 +56,10 @@ export function StoreHeader({ announcementText }: { announcementText: string }) 
 
         {menuOpen && (
           <nav className="mobile-nav container" id="mobile-navigation" aria-label="Mobile navigation">
-            {NAV_ITEMS.map((item) => (
-              <Link href={item.href} key={item.label} onClick={() => setMenuOpen(false)}>{item.label}</Link>
+            {visibleNavigation.map((item) => (
+              <Link href={item.href} key={item.id} onClick={() => setMenuOpen(false)}>{item.label}</Link>
             ))}
+            {aiStyleStudioEnabled && <span className="nav-coming-soon" aria-label="AI Style Studio coming soon">AI STYLE STUDIO <small>SOON</small></span>}
             <Link href="/account" onClick={() => setMenuOpen(false)}>Account</Link>
             <Link href="/wishlist" onClick={() => setMenuOpen(false)}>Wishlist</Link>
             <Link href="/compare" onClick={() => setMenuOpen(false)}>Compare</Link>

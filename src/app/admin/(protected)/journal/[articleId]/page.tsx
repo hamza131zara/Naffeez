@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
-import { deleteJournalArticle, updateJournalArticle, uploadJournalCover } from "../actions";
+import { deleteJournalArticle, importJournalCoverFromUrl, updateJournalArticle, uploadJournalCover } from "../actions";
 
 export const metadata = { title: "Edit Journal Article" };
 
 export default async function AdminJournalArticlePage({ params, searchParams }: {
   params: Promise<{ articleId: string }>;
-  searchParams: Promise<{ error?: string; updated?: string; created?: string; "cover-updated"?: string }>;
+  searchParams: Promise<{ error?: string; mediaReason?: string; updated?: string; created?: string; "cover-updated"?: string }>;
 }) {
   await requireAdminPermission("journal.manage");
   const { articleId } = await params;
@@ -36,7 +36,12 @@ export default async function AdminJournalArticlePage({ params, searchParams }: 
     <header className="admin-page-heading"><div><p className="eyebrow">JOURNAL / EDIT</p><h1>{article.title}</h1>
       <p>Preview and publish article content.</p></div>
       <Link className="button button--secondary" href="/admin/journal">Back to Journal</Link></header>
-    {messages.error && <p className="auth-message auth-message--error" role="alert">The article operation failed ({messages.error}).</p>}
+    {messages.error && <p className="auth-message auth-message--error" role="alert">
+      {messages.error === "cover-import" ? <><span>The public cover image could not be imported.</span><br /><strong>Import details:</strong> {messages.mediaReason || "Use a publicly downloadable image URL or upload the file from your device."}</>
+        : messages.error === "cover-link" ? "Paste an individual public HTTPS image URL."
+        : messages.error === "cover-upload" ? "The cover was downloaded but could not be saved to journal storage."
+        : "The article operation failed (" + messages.error + ")."}
+    </p>}
     {(messages.updated || messages.created || messages["cover-updated"]) && <p className="auth-message auth-message--success" role="status">Article changes saved.</p>}
 
     <section className="admin-settings-panel">
@@ -65,6 +70,13 @@ export default async function AdminJournalArticlePage({ params, searchParams }: 
         <label className="admin-field"><span>Choose cover image</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" required /></label>
         <label className="admin-field"><span>Accessible alt text</span><input name="cover_alt_text" maxLength={240} defaultValue={article.cover_alt_text || article.title} /></label>
         <button className="button button--secondary" type="submit">Upload cover</button>
+      </form>
+      <form action={importJournalCoverFromUrl} className="admin-form-grid">
+        <input type="hidden" name="articleId" value={article.id} />
+        <label className="admin-field admin-field--wide"><span>Or import from a public URL / Google Drive / Pixabay / Pexels</span><input name="cover_url" type="url" maxLength={2048} placeholder="https://drive.google.com/file/d/…/view" required /></label>
+        <label className="admin-field"><span>Accessible alt text</span><input name="cover_alt_text" maxLength={240} defaultValue={article.cover_alt_text || article.title} /></label>
+        <p className="admin-field-help">Use a direct, downloadable JPEG/PNG/WebP/AVIF file URL, an individual Google Drive file shared as Anyone with the link · Viewer, or a Pixabay/Pexels page that exposes a downloadable image. If a provider returns 403, use its direct CDN file URL or the device-upload form above.</p>
+        <button className="button button--secondary" type="submit">Import public cover</button>
       </form>
     </section>
 

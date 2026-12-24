@@ -1,0 +1,112 @@
+name: Naffeez Staging disposable logical restore drill
+
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run_id:
+        description: GitHub Actions run ID that produced the encrypted Staging backup artifact
+        required: true
+        type: string
+      confirm_target:
+        description: Type RESTORE-TO-DISPOSABLE-STAGING to confirm the target is a blank disposable Supabase project
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  restore-drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Install PostgreSQL client for psql restore
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Require explicit disposable-target confirmation and secrets
+        env:
+          CONFIRM_TARGET: ${{ inputs.confirm_target }}
+          SOURCE_DATABASE_URL: ${{ secrets.NAFFEEZ_STAGING_DB_URL }}
+          RESTORE_DATABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE }}
+          SOURCE_SUPABASE_URL: ${{ secrets.NAFFEEZ_STAGING_SUPABASE_URL }}
+          RESTORE_SUPABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_SUPABASE_URL }}
+          RESTORE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NAFFEEZ_RESTORE_SUPABASE_SERVICE_KEY }}
+        run: |
+          test "$CONFIRM_TARGET" = "RESTORE-TO-DISPOSABLE-STAGING" || { echo "Explicit disposable-target confirmation is required."; exit 1; }
+          test -n "$SOURCE_DATABASE_URL" || { echo "Missing Staging source database URL."; exit 1; }
+          test -n "$RESTORE_DATABASE_URL" || { echo "Missing disposable restore target URL."; exit 1; }
+          test -n "$BACKUP_PASSPHRASE" || { echo "Missing backup decryption passphrase."; exit 1; }
+          test -n "$SOURCE_SUPABASE_URL" || { echo "Missing source Supabase API URL."; exit 1; }
+          test -n "$RESTORE_SUPABASE_URL" || { echo "Missing disposable restore Supabase API URL."; exit 1; }
+          test -n "$RESTORE_SUPABASE_SERVICE_ROLE_KEY" || { echo "Missing disposable target service key."; exit 1; }
+          python3 - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          source = urlparse(os.environ["SOURCE_DATABASE_URL"])
+          target = urlparse(os.environ["RESTORE_DATABASE_URL"])
+          source_api = urlparse(os.environ["SOURCE_SUPABASE_URL"])
+          target_api = urlparse(os.environ["RESTORE_SUPABASE_URL"])
+          if not source_api.hostname or not target_api.hostname or source_api.hostname == target_api.hostname:
+              raise SystemExit("Storage restore target must be a different Supabase project host.")
+          if not source.hostname or not target.hostname or source.hostname == target.hostname:
+              raise SystemExit("Restore target must be a different database host; refusing to restore over the source.")
+          if "tglnolhzjapcbkzdwybe" in (target.hostname or ""):
+              raise SystemExit("Restore target must not be the live Naffeez Staging project.")
+          print("Restore target host is separate from the live source project.")
+          PY
+
+      - name: Download the selected encrypted Staging backup
+        uses: actions/download-artifact@v4
+        with:
+          name: naffeez-staging-encrypted-logical-backup
+          run-id: ${{ inputs.backup_run_id }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: backup
+
+      - name: Verify, decrypt and restore to the disposable Supabase project
+        env:
+          RESTORE_DATABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.NAFFEEZ_BACKUP_ENCRYPTION_PASSPHRASE }}
+          SUPABASE_URL: ${{ secrets.NAFFEEZ_RESTORE_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.NAFFEEZ_RESTORE_SUPABASE_SERVICE_KEY }}
+        run: |
+          cd backup
+          sha256sum --check SHA256SUMS
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000             -pass env:BACKUP_PASSPHRASE             -in naffeez-staging-logical.tar.enc             -out naffeez-staging-logical.tar
+          tar -xf naffeez-staging-logical.tar
+          cat > restore-default-privileges.sql <<'SQL'
+          CREATE SCHEMA IF NOT EXISTS private;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE ALL ON TABLES FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE ALL ON FUNCTIONS FROM anon, authenticated;
+          ALTER DEFAULT PRIVILEGES IN SCHEMA private REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+          SQL
+          docker run --rm -e RESTORE_DATABASE_URL -v "$PWD:/backup" postgres:17-alpine sh -ec '
+            psql "$RESTORE_DATABASE_URL" --single-transaction --variable ON_ERROR_STOP=1 \
+              --file /backup/roles.sql \
+              --file /backup/restore-default-privileges.sql \
+              --file /backup/schema.sql \
+              --file /backup/storage-policies.sql \
+              --file /backup/auth-users.sql \
+              --file /backup/auth-identities.sql \
+              --command "SET session_replication_role = replica" \
+              --file /backup/data.sql
+          '
+          docker run --rm -e RESTORE_DATABASE_URL postgres:17-alpine sh -ec '
+            psql "$RESTORE_DATABASE_URL" -v ON_ERROR_STOP=1 -c "select count(*) as products from public.products; select count(*) as variants from public.product_variants; select count(*) as orders from public.orders;"
+          '
+          cd ..
+          node scripts/restore-supabase-storage.mjs backup/storage-manifest.json backup/storage
+          echo "Application-schema and Supabase Storage logical restore completed on the separately configured disposable target."

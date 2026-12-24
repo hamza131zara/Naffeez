@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { Buffer } from "node:buffer";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -8,6 +9,10 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { detectMediaFile, importPublicMediaUrl, type ImportedMedia } from "@/lib/media/import";
+import { normalizeHomepageBlocks, type HomepageBlockRecord } from "@/lib/storefront/homepage-experience";
+import { isSingleVariantSizeLabel } from "@/lib/cart/cart-helpers.mjs";
+import type { Json } from "@/lib/supabase/database.types";
 
 const slugSchema = z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 const productSchema = z.object({
@@ -16,16 +21,19 @@ const productSchema = z.object({
   description: z.string().trim().max(12000),
   price: z.coerce.number().finite().min(0).max(10000000),
   compareAtPrice: z.string().trim().max(16).refine((value) => value === "" || /^\d+(?:\.\d{1,2})?$/.test(value)),
-  categoryId: z.string().uuid().or(z.literal("")),
+  categoryId: z.string().uuid(),
+  productType: z.enum(["stuff", "styles", "variant"]),
+  sizeGuideSlug: z.string().trim().max(120),
   material: z.string().trim().max(120),
   fit: z.string().trim().max(120),
   season: z.string().trim().max(120),
+  audience: z.enum(["men", "unisex", "women", "kids", "all"]),
   status: z.enum(["draft", "published", "archived"])
 });
 const variantSchema = z.object({
   productId: z.string().uuid(),
   sku: z.string().trim().max(80),
-  sizeLabel: z.string().trim().max(40),
+  sizeLabel: z.string().trim().min(1).max(40).refine(isSingleVariantSizeLabel, "Enter one size per variant. Do not combine sizes with commas."),
   colorName: z.string().trim().max(80),
   colorCode: z.string().trim().max(16).regex(/^$|^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/),
   priceOverride: z.string().trim(),
@@ -37,11 +45,150 @@ function field(data: FormData, name: string) {
   return String(data.get(name) ?? "").trim();
 }
 
+function safeMediaError(error: unknown): string {
+  const raw = error instanceof Error ? error.message : "The media file could not be imported.";
+  return raw.replaceAll("\n", " ").replaceAll("\r", " ").trim().slice(0, 220);
+}
+
+async function hasEnabledSizeGuide(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  environment: string,
+  slug: string
+): Promise<boolean> {
+  if (!slug) return true;
+  const { data } = await admin.from("storefront_content")
+    .select("value_json")
+    .eq("key", "category_size_guides")
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  const value = data?.value_json;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const guides = (value as Record<string, unknown>).guides;
+  if (!guides || typeof guides !== "object" || Array.isArray(guides)) return false;
+  const guide = (guides as Record<string, unknown>)[slug];
+  return Boolean(guide && typeof guide === "object" && !Array.isArray(guide)
+    && (guide as Record<string, unknown>).enabled === true);
+}
+
 function revalidateCatalog() {
   revalidatePath("/admin/products");
   revalidatePath("/admin/inventory");
   revalidatePath("/shop");
   revalidatePath("/");
+}
+
+export async function updateProductHomepagePlacements(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  if (!uuidSchema.safeParse(productId).success) redirect("/admin/products?error=product");
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const [{ data: product }, { data: currentContent }] = await Promise.all([
+    admin.from("products").select("id,slug,status").eq("id", productId).eq("deployment_environment", environment).maybeSingle(),
+    admin.from("storefront_content").select("value_json,is_published").eq("key", "homepage_experience").eq("deployment_environment", environment).maybeSingle()
+  ]);
+  if (!product) redirect("/admin/products?error=missing");
+
+  const requested = {
+    selectedPieces: field(formData, "selectedPiecesPosition"),
+    spotlights: field(formData, "spotlightsPosition"),
+    productStudio: field(formData, "productStudioEnabled") === "on",
+    editorialLeft: field(formData, "editorialLeftEnabled") === "on",
+    editorialRight: field(formData, "editorialRightEnabled") === "on"
+  };
+  const hasPlacement = Boolean(
+    requested.selectedPieces || requested.spotlights ||
+    requested.productStudio || requested.editorialLeft || requested.editorialRight
+  );
+  if (product.status !== "published" && hasPlacement) {
+    redirect("/admin/products/" + productId + "?placement-error=publish-first#homepage-placements");
+  }
+
+  const beforeValue = currentContent?.value_json && typeof currentContent.value_json === "object"
+    && !Array.isArray(currentContent.value_json)
+    ? currentContent.value_json as Record<string, unknown>
+    : {};
+  const blocks = normalizeHomepageBlocks(beforeValue);
+  const nextBlocks: HomepageBlockRecord = { ...blocks };
+
+  const updateOrderedSlot = (blockId: "selectedPieces" | "spotlights", rawPosition: string, capacity: number) => {
+    const current = Array.from({ length: capacity }, (_, index) => blocks[blockId].productSlugs[index] || "");
+    const position = rawPosition ? Number(rawPosition) : 0;
+    if (!Number.isInteger(position) || position < 0 || position > capacity) return false;
+    const occupant = position > 0 ? current[position - 1] : "";
+    if (occupant && occupant !== product.slug) return false;
+    const updated = current.map((slug) => slug === product.slug ? "" : slug);
+    if (position > 0) updated[position - 1] = product.slug;
+    nextBlocks[blockId] = { ...blocks[blockId], productSlugs: updated };
+    return true;
+  };
+
+  if (!updateOrderedSlot("selectedPieces", requested.selectedPieces, 8)
+    || !updateOrderedSlot("spotlights", requested.spotlights, 3)) {
+    redirect("/admin/products/" + productId + "?placement-error=occupied#homepage-placements");
+  }
+
+  const updateSingle = (blockId: "productStudio" | "editorialLeft" | "editorialRight", enabled: boolean) => {
+    const current = blocks[blockId].productSlug;
+    if (enabled && current && current !== product.slug) return false;
+    nextBlocks[blockId] = {
+      ...blocks[blockId],
+      productSlug: enabled ? product.slug : current === product.slug ? "" : current
+    };
+    return true;
+  };
+
+  if (!updateSingle("productStudio", requested.productStudio)
+    || !updateSingle("editorialLeft", requested.editorialLeft)
+    || !updateSingle("editorialRight", requested.editorialRight)) {
+    redirect("/admin/products/" + productId + "?placement-error=occupied#homepage-placements");
+  }
+
+  const nextValue = { ...beforeValue, blocks: nextBlocks };
+  const { error } = await admin.from("storefront_content").upsert({
+    key: "homepage_experience",
+    deployment_environment: environment,
+    value_json: nextValue,
+    is_published: currentContent?.is_published ?? true,
+    updated_by: user.id,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "key,deployment_environment" });
+  if (error) redirect("/admin/products/" + productId + "?placement-error=save#homepage-placements");
+
+  await recordAdminAudit({
+    actorId: user.id,
+    action: "product.homepage_placements.update",
+    entityType: "product",
+    entityId: productId,
+    before: beforeValue,
+    after: nextValue
+  });
+  revalidatePath("/");
+  revalidatePath("/admin/store-settings");
+  revalidatePath("/admin/products/" + productId);
+  redirect("/admin/products/" + productId + "?placements-updated=1#homepage-placements");
+}
+
+
+async function isAllowedCatalogueSubcategory(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  environment: string,
+  categoryId: string,
+  requireActive = true
+): Promise<boolean> {
+  const { data: category } = await admin.from("categories")
+    .select("id,parent_id,is_active")
+    .eq("id", categoryId)
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  if (!category || !category.parent_id || (requireActive && !category.is_active)) return false;
+  const { data: parent } = await admin.from("categories")
+    .select("id,slug,parent_id,is_active")
+    .eq("id", category.parent_id)
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  return Boolean(parent && !parent.parent_id && parent.is_active && ["tops", "bottoms"].includes(parent.slug));
 }
 
 export async function createProduct(formData: FormData) {
@@ -53,9 +200,12 @@ export async function createProduct(formData: FormData) {
     price: field(formData, "price"),
     compareAtPrice: field(formData, "compareAtPrice"),
     categoryId: field(formData, "categoryId"),
+    productType: field(formData, "productType") || "styles",
+    sizeGuideSlug: field(formData, "sizeGuideSlug"),
     material: field(formData, "material"),
     fit: field(formData, "fit"),
     season: field(formData, "season"),
+    audience: field(formData, "audience") || "men",
     status: field(formData, "status") || "draft"
   });
   if (!parsed.success) redirect("/admin/products?error=product");
@@ -64,9 +214,11 @@ export async function createProduct(formData: FormData) {
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
-  if (parsed.data.categoryId) {
-    const { data: category } = await admin.from("categories").select("id").eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
-    if (!category) redirect("/admin/products?error=category-environment");
+  if (!(await isAllowedCatalogueSubcategory(admin, environment, parsed.data.categoryId, true))) {
+    redirect("/admin/products?error=category-environment");
+  }
+  if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))) {
+    redirect("/admin/products?error=size-guide");
   }
   const now = new Date().toISOString();
   const { data, error } = await admin.from("products").insert({
@@ -77,9 +229,12 @@ export async function createProduct(formData: FormData) {
     base_price_minor: Math.round(parsed.data.price * 100),
     compare_at_price_minor: compareAtMinor,
     category_id: parsed.data.categoryId || null,
+    product_type: parsed.data.productType,
+    size_guide_slug: parsed.data.sizeGuideSlug || null,
     material: parsed.data.material || null,
     fit: parsed.data.fit || null,
     season: parsed.data.season || null,
+    audience: parsed.data.audience,
     status: parsed.data.status,
     published_at: parsed.data.status === "published" ? now : null
   }).select("id,title,slug,status,base_price_minor").single();
@@ -107,9 +262,12 @@ export async function updateProduct(formData: FormData) {
     price: field(formData, "price"),
     compareAtPrice: field(formData, "compareAtPrice"),
     categoryId: field(formData, "categoryId"),
+    productType: field(formData, "productType") || "styles",
+    sizeGuideSlug: field(formData, "sizeGuideSlug"),
     material: field(formData, "material"),
     fit: field(formData, "fit"),
     season: field(formData, "season"),
+    audience: field(formData, "audience") || "men",
     status: field(formData, "status")
   });
   if (!parsed.success) redirect("/admin/products/" + productId + "?error=product");
@@ -120,9 +278,14 @@ export async function updateProduct(formData: FormData) {
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("products").select("*").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/products?error=missing");
-  if (parsed.data.categoryId) {
-    const { data: category } = await admin.from("categories").select("id").eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
-    if (!category) redirect("/admin/products/" + productId + "?error=category-environment");
+  if (!(await isAllowedCatalogueSubcategory(
+    admin, environment, parsed.data.categoryId, parsed.data.categoryId !== before.category_id
+  ))) {
+    redirect("/admin/products/" + productId + "?error=category-environment");
+  }
+  if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))
+    && parsed.data.sizeGuideSlug !== before.size_guide_slug) {
+    redirect("/admin/products/" + productId + "?error=size-guide");
   }
 
   const now = new Date().toISOString();
@@ -133,9 +296,12 @@ export async function updateProduct(formData: FormData) {
     base_price_minor: Math.round(parsed.data.price * 100),
     compare_at_price_minor: compareAtMinor,
     category_id: parsed.data.categoryId || null,
+    product_type: parsed.data.productType,
+    size_guide_slug: parsed.data.sizeGuideSlug || null,
     material: parsed.data.material || null,
     fit: parsed.data.fit || null,
     season: parsed.data.season || null,
+    audience: parsed.data.audience,
     status: parsed.data.status,
     published_at: parsed.data.status === "published" ? (before.published_at || now) : null,
     updated_at: now
@@ -175,8 +341,8 @@ export async function deleteProduct(formData: FormData) {
   }
 
   const { data: media } = await admin.from("product_media")
-    .select("storage_path,zoom_storage_path").eq("product_id", productId);
-  const paths = (media || []).flatMap((item) => [item.storage_path, item.zoom_storage_path].filter((path): path is string => Boolean(path) && !path.startsWith("https://")));
+    .select("storage_path,zoom_storage_path,poster_storage_path").eq("product_id", productId);
+  const paths = (media || []).flatMap((item) => [item.storage_path, item.zoom_storage_path, item.poster_storage_path].filter((path): path is string => Boolean(path) && !path.startsWith("https://")));
   if (paths.length) await admin.storage.from("product-media").remove(paths);
 
   const { error } = await admin.from("products").delete().eq("id", productId).eq("deployment_environment", environment);
@@ -192,19 +358,27 @@ export async function createCategory(formData: FormData) {
     name: z.string().trim().min(2).max(80),
     slug: slugSchema,
     description: z.string().trim().max(600),
-    sortOrder: z.coerce.number().int().min(0).max(10000)
+    sortOrder: z.coerce.number().int().min(0).max(10000),
+    parentId: z.string().uuid()
   });
   const parsed = schema.safeParse({
     name: field(formData, "name"),
     slug: field(formData, "slug"),
     description: field(formData, "description"),
-    sortOrder: field(formData, "sortOrder") || "0"
+    sortOrder: field(formData, "sortOrder") || "0",
+    parentId: field(formData, "parentId")
   });
   if (!parsed.success) redirect("/admin/products?error=category");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
+  const { data: parent } = await admin.from("categories").select("id,slug,parent_id,is_active")
+    .eq("id", parsed.data.parentId).eq("deployment_environment", environment).maybeSingle();
+  if (!parent || parent.parent_id || !parent.is_active || !["tops", "bottoms"].includes(parent.slug)) {
+    redirect("/admin/products?error=category-parent");
+  }
   const { data, error } = await admin.from("categories").insert({
     deployment_environment: environment,
+    parent_id: parsed.data.parentId,
     name: parsed.data.name,
     slug: parsed.data.slug,
     description: parsed.data.description || null,
@@ -225,6 +399,7 @@ export async function setCategoryActive(formData: FormData) {
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("categories").select("*").eq("id", id).eq("deployment_environment", environment).maybeSingle();
+  if (!before || !before.parent_id) redirect("/admin/products?error=category-root");
   const { data, error } = await admin.from("categories").update({ is_active: active, updated_at: new Date().toISOString() })
     .eq("id", id).eq("deployment_environment", environment).select("id,name,is_active").single();
   if (error || !data) redirect("/admin/products?error=category-save");
@@ -244,7 +419,11 @@ export async function createProductVariant(formData: FormData) {
     priceOverride: field(formData, "priceOverride"),
     initialStock: field(formData, "initialStock") || "0"
   });
-  if (!parsed.success) redirect("/admin/products?error=variant");
+  if (!isSingleVariantSizeLabel(field(formData, "sizeLabel"))) {
+    redirect("/admin/products/" + field(formData, "productId") + "?error=variant-size");
+  }
+  if (!parsed.success) redirect("/admin/products/" + field(formData, "productId") + "?error=variant");
+  if (parsed.data.initialStock > 0) await requireAdminPermission("inventory.manage");
   let priceOverrideMinor: number | null = null;
   if (parsed.data.priceOverride) {
     const price = Number(parsed.data.priceOverride);
@@ -269,7 +448,7 @@ export async function createProductVariant(formData: FormData) {
 
   const { error: stockError } = await admin.from("inventory_levels").insert({
     variant_id: variant.id,
-    quantity_on_hand: parsed.data.initialStock,
+    quantity_on_hand: 0,
     quantity_reserved: 0,
     low_stock_threshold: 0
   });
@@ -278,18 +457,111 @@ export async function createProductVariant(formData: FormData) {
     redirect("/admin/products/" + parsed.data.productId + "?error=variant-stock");
   }
   if (parsed.data.initialStock > 0) {
-    const { error: movementError } = await admin.from("inventory_movements").insert({
-      variant_id: variant.id,
-      movement_type: "opening_stock",
-      quantity_delta: parsed.data.initialStock,
-      reason: "Opening stock when the variant was created",
-      actor_id: user.id
+    const openingCode = "OPEN-" + variant.id.slice(0, 8).toUpperCase();
+    const { error: volumeError } = await admin.rpc("admin_receive_inventory_volume", {
+      p_actor_id: user.id,
+      p_environment: environment,
+      p_volume_code: openingCode,
+      p_volume_label: "Opening stock — " + (parsed.data.sku || variant.id.slice(0, 8)),
+      p_volume_type: "opening",
+      p_supplier_name: null,
+      p_received_on: new Date().toISOString().slice(0, 10),
+      p_notes: "Opening quantity entered while creating this product variant. Acquisition cost was not recorded.",
+      p_items: [{ variant_id: variant.id, quantity: parsed.data.initialStock, unit_cost_minor: null }]
     });
-    if (movementError) redirect("/admin/products/" + parsed.data.productId + "?error=variant-stock");
+    if (volumeError) {
+      await admin.from("inventory_levels").delete().eq("variant_id", variant.id);
+      await admin.from("product_variants").delete().eq("id", variant.id);
+      redirect("/admin/products/" + parsed.data.productId + "?error=variant-stock");
+    }
   }
   await recordAdminAudit({ actorId: user.id, action: "product_variant.create", entityType: "product_variant", entityId: variant.id, after: variant });
   revalidateCatalog();
   redirect("/admin/products/" + parsed.data.productId + "?variant-created=1");
+}
+
+export async function createProductSizeMatrix(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  const sourceVariantId = field(formData, "sourceVariantId");
+  const colorName = field(formData, "colorName");
+  const colorCode = field(formData, "colorCode");
+  const skuPrefix = field(formData, "skuPrefix");
+  const rawPriceOverride = field(formData, "priceOverride");
+
+  if (!uuidSchema.safeParse(productId).success ||
+      (sourceVariantId && !uuidSchema.safeParse(sourceVariantId).success)) {
+    redirect("/admin/products?error=variant");
+  }
+
+  let rawSizes: unknown;
+  try {
+    rawSizes = JSON.parse(field(formData, "sizes_json"));
+  } catch {
+    redirect("/admin/products/" + productId + "?error=size-matrix");
+  }
+
+  const sizeMatrixSchema = z.array(z.object({
+    size_label: z.string().trim().min(1).max(40).refine(
+      isSingleVariantSizeLabel,
+      "Enter one size per row."
+    ),
+    quantity: z.number().int().min(0).max(1000000)
+  })).min(1).max(20);
+  const parsedSizes = sizeMatrixSchema.safeParse(rawSizes);
+  if (!parsedSizes.success || !colorName.trim() || colorName.length > 80 ||
+      (colorCode && !/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(colorCode)) ||
+      skuPrefix.length > 20) {
+    redirect("/admin/products/" + productId + "?error=size-matrix");
+  }
+
+  if (new Set(parsedSizes.data.map((item) => item.size_label.toLowerCase())).size !== parsedSizes.data.length) {
+    redirect("/admin/products/" + productId + "?error=size-matrix-duplicate");
+  }
+
+  let priceOverrideMinor: number | null = null;
+  if (rawPriceOverride) {
+    if (!/^\d+(?:\.\d{1,2})?$/.test(rawPriceOverride)) {
+      redirect("/admin/products/" + productId + "?error=size-matrix");
+    }
+    const price = Number(rawPriceOverride);
+    if (!Number.isFinite(price) || price < 0 || price > 10000000) {
+      redirect("/admin/products/" + productId + "?error=size-matrix");
+    }
+    priceOverrideMinor = Math.round(price * 100);
+  }
+
+  const needsInventoryPermission = Boolean(
+    sourceVariantId || parsedSizes.data.some((item) => item.quantity > 0)
+  );
+  if (needsInventoryPermission) await requireAdminPermission("inventory.manage");
+
+  const environment = await getDeploymentEnvironment();
+  const admin = createSupabaseAdminClient();
+  const { error } = await admin.rpc("admin_create_product_size_matrix", {
+    p_actor_id: user.id,
+    p_environment: environment,
+    p_product_id: productId,
+    p_color_name: colorName,
+    p_color_code: colorCode || null,
+    p_sku_prefix: skuPrefix || null,
+    p_price_override_minor: priceOverrideMinor,
+    p_items: parsedSizes.data as Json,
+    p_source_variant_id: sourceVariantId || null
+  });
+
+  if (error) {
+    const message = String(error.message || "Check the selected sizes, quantities and stock source.")
+      .replaceAll("\\n", " ").replaceAll("\\r", " ").slice(0, 180);
+    if (/A variant already exists for size/i.test(message)) {
+      redirect("/admin/products/" + productId + "?error=variant-exists&matrixReason=" + encodeURIComponent(message));
+    }
+    const reason = encodeURIComponent(message);
+    redirect("/admin/products/" + productId + "?error=size-matrix&matrixReason=" + reason);
+  }
+
+  revalidateCatalog();
+  redirect("/admin/products/" + productId + "?size-matrix-created=1");
 }
 
 export async function updateProductVariant(formData: FormData) {
@@ -299,7 +571,7 @@ export async function updateProductVariant(formData: FormData) {
   if (!uuidSchema.safeParse(variantId).success || !uuidSchema.safeParse(productId).success) redirect("/admin/products");
   const schema = z.object({
     sku: z.string().trim().max(80),
-    sizeLabel: z.string().trim().max(40),
+    sizeLabel: z.string().trim().min(1).max(40).refine(isSingleVariantSizeLabel, "Enter one size per variant. Do not combine sizes with commas."),
     colorName: z.string().trim().max(80),
     colorCode: z.string().trim().max(16).regex(/^$|^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/),
     priceOverride: z.string().trim()
@@ -311,6 +583,9 @@ export async function updateProductVariant(formData: FormData) {
     colorCode: field(formData, "colorCode"),
     priceOverride: field(formData, "priceOverride")
   });
+  if (!isSingleVariantSizeLabel(field(formData, "sizeLabel"))) {
+    redirect("/admin/products/" + productId + "?error=variant-size");
+  }
   if (!parsed.success) redirect("/admin/products/" + productId + "?error=variant");
   let priceOverrideMinor: number | null = null;
   if (parsed.data.priceOverride) {
@@ -353,39 +628,228 @@ export async function setProductVariantActive(formData: FormData) {
   redirect("/admin/products/" + productId + "?variant-updated=1");
 }
 
+type ProductMediaPayload = ImportedMedia;
+
+const MEDIA_BATCH_LIMIT_BYTES = 40 * 1024 * 1024;
+const MEDIA_BATCH_LIMIT = 10;
+const MEDIA_IMAGE_LIMIT_BYTES = 8 * 1024 * 1024;
+const MEDIA_VIDEO_LIMIT_BYTES = 25 * 1024 * 1024;
+
+async function persistProductMediaBatch(args: {
+  admin: ReturnType<typeof createSupabaseAdminClient>;
+  productId: string;
+  productTitle: string;
+  altText: string;
+  actorId: string;
+  variantId: string | null;
+  images: ProductMediaPayload[];
+}) {
+  const { admin, productId, productTitle, altText, actorId, variantId, images } = args;
+  const { data: lastMedia } = await admin.from("product_media")
+    .select("sort_order")
+    .eq("product_id", productId)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  let nextOrder = (lastMedia?.sort_order ?? -1) + 1;
+  const paths: string[] = [];
+  const rows: Array<{ product_id: string; variant_id: string | null; storage_path: string; alt_text: string; sort_order: number; media_role: string; media_type: string; source_provider: string; poster_storage_path: null }> = [];
+
+  for (const image of images) {
+    const storagePath = productId + "/" + randomUUID() + "." + image.extension;
+    const { error } = await admin.storage.from("product-media").upload(storagePath, image.bytes, {
+      contentType: image.mimeType,
+      upsert: false
+    });
+    if (error) {
+      if (paths.length) await admin.storage.from("product-media").remove(paths);
+      return { ok: false as const };
+    }
+    paths.push(storagePath);
+    rows.push({
+      product_id: productId,
+      variant_id: variantId,
+      storage_path: storagePath,
+      alt_text: altText || productTitle,
+      sort_order: nextOrder++,
+      media_role: "gallery",
+      media_type: image.mediaType,
+      source_provider: image.sourceProvider,
+      poster_storage_path: null
+    });
+  }
+
+  const { data: inserted, error: insertError } = await admin.from("product_media")
+    .insert(rows)
+    .select("id,storage_path");
+  if (insertError || !inserted || inserted.length !== rows.length) {
+    await admin.storage.from("product-media").remove(paths);
+    return { ok: false as const };
+  }
+
+  for (const item of inserted) {
+    await recordAdminAudit({
+      actorId,
+      action: "product_media.bulk_upload",
+      entityType: "product_media",
+      entityId: item.id,
+      after: { product_id: productId, storage_path: item.storage_path }
+    });
+  }
+  return { ok: true as const, count: inserted.length };
+}
+
 export async function uploadProductMedia(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const productId = field(formData, "productId");
-  const file = formData.get("file");
   const altText = field(formData, "altText");
-  if (!uuidSchema.safeParse(productId).success || !(file instanceof File)) redirect("/admin/products?error=media");
-  const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
-  if (!allowed.has(file.type) || file.size < 1 || file.size > 8 * 1024 * 1024) redirect("/admin/products/" + productId + "?error=media-type");
+  const variantId = field(formData, "variantId");
+  const files = formData.getAll("files").filter((entry): entry is File => entry instanceof File && entry.size > 0);
+  if (!uuidSchema.safeParse(productId).success || files.length < 1 || files.length > MEDIA_BATCH_LIMIT) {
+    redirect("/admin/products/" + productId + "?error=media");
+  }
+
+  let totalBytes = 0;
+  const images: ProductMediaPayload[] = [];
+  for (const file of files) {
+    totalBytes += file.size;
+    if (totalBytes > MEDIA_BATCH_LIMIT_BYTES) redirect("/admin/products/" + productId + "?error=media-size");
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const detected = detectMediaFile(bytes);
+    if (!detected) redirect("/admin/products/" + productId + "?error=media-type");
+    const limit = detected.mediaType === "video" ? MEDIA_VIDEO_LIMIT_BYTES : MEDIA_IMAGE_LIMIT_BYTES;
+    if (bytes.length > limit) redirect("/admin/products/" + productId + "?error=media-size");
+    images.push({ bytes, ...detected, sourceProvider: "upload" });
+  }
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
-  const { data: product } = await admin.from("products").select("id,title").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  const { data: product } = await admin.from("products").select("id,title")
+    .eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!product) redirect("/admin/products?error=missing");
-  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-  const storagePath = productId + "/" + randomUUID() + "." + extension;
-  const { error: uploadError } = await admin.storage.from("product-media").upload(storagePath, Buffer.from(await file.arrayBuffer()), {
-    contentType: file.type, upsert: false
-  });
-  if (uploadError) redirect("/admin/products/" + productId + "?error=upload");
-  const { data: media, error } = await admin.from("product_media").insert({
-    product_id: productId,
-    storage_path: storagePath,
-    alt_text: altText || product.title,
-    sort_order: 0,
-    media_role: "gallery"
-  }).select("id,storage_path").single();
-  if (error || !media) {
-    await admin.storage.from("product-media").remove([storagePath]);
-    redirect("/admin/products/" + productId + "?error=media-save");
+  if (variantId) {
+    const { data: variant } = await admin.from("product_variants").select("id")
+      .eq("id", variantId).eq("product_id", productId).eq("deployment_environment", environment).maybeSingle();
+    if (!variant) redirect("/admin/products/" + productId + "?error=media-colour");
   }
-  await recordAdminAudit({ actorId: user.id, action: "product_media.upload", entityType: "product_media", entityId: media.id, after: { product_id: productId, storage_path: storagePath } });
+
+  const result = await persistProductMediaBatch({
+    admin, productId, productTitle: product.title, altText, actorId: user.id,
+    variantId: variantId || null, images
+  });
+  if (!result.ok) redirect("/admin/products/" + productId + "?error=media-save");
   revalidateCatalog();
-  redirect("/admin/products/" + productId + "?media-added=1");
+  redirect("/admin/products/" + productId + "?media-added=" + result.count);
+}
+
+export async function importProductMediaFromUrls(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  const altText = field(formData, "altText");
+  const variantId = field(formData, "variantId");
+  const urls = field(formData, "urls").split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
+  if (!uuidSchema.safeParse(productId).success || urls.length < 1 || urls.length > MEDIA_BATCH_LIMIT) {
+    redirect("/admin/products/" + productId + "?error=media-links");
+  }
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: product } = await admin.from("products").select("id,title")
+    .eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  if (!product) redirect("/admin/products?error=missing");
+  if (variantId) {
+    const { data: variant } = await admin.from("product_variants").select("id")
+      .eq("id", variantId).eq("product_id", productId).eq("deployment_environment", environment).maybeSingle();
+    if (!variant) redirect("/admin/products/" + productId + "?error=media-colour");
+  }
+
+  let images: ProductMediaPayload[];
+  try {
+    images = [];
+    let totalBytes = 0;
+    for (const [index, url] of urls.entries()) {
+      try {
+        const media = await importPublicMediaUrl(url);
+        totalBytes += media.bytes.length;
+        if (totalBytes > MEDIA_BATCH_LIMIT_BYTES) throw new Error("The total media batch must not exceed 40 MB.");
+        images.push(media);
+      } catch (error) {
+        throw new Error("URL " + String(index + 1) + ": " + safeMediaError(error));
+      }
+    }
+  } catch (error) {
+    const reason = safeMediaError(error);
+    redirect("/admin/products/" + productId + "?error=media-import&mediaReason=" + encodeURIComponent(reason));
+  }
+
+  const result = await persistProductMediaBatch({
+    admin, productId, productTitle: product.title, altText, actorId: user.id,
+    variantId: variantId || null, images
+  });
+  if (!result.ok) redirect("/admin/products/" + productId + "?error=media-save");
+  revalidateCatalog();
+  redirect("/admin/products/" + productId + "?media-added=" + result.count);
+}
+
+export async function setProductMediaCardOrder(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  const mediaId = field(formData, "mediaId");
+  const role = field(formData, "role");
+  if (!uuidSchema.safeParse(productId).success || !uuidSchema.safeParse(mediaId).success
+    || !["main", "hover"].includes(role)) redirect("/admin/products");
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: product } = await admin.from("products").select("id").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  if (!product) redirect("/admin/products?error=missing");
+
+  const { data: mediaRows, error: mediaError } = await admin.from("product_media")
+    .select("id,media_type,media_role,sort_order")
+    .eq("product_id", productId)
+    .order("sort_order", { ascending: true });
+  if (mediaError || !mediaRows?.some((item) => item.id === mediaId)) {
+    redirect("/admin/products/" + productId + "?error=media-order");
+  }
+
+  const images = mediaRows.filter((item) => item.media_type === "image" && item.media_role !== "zoom");
+  const selected = images.find((item) => item.id === mediaId);
+  if (!selected) redirect("/admin/products/" + productId + "?error=media-order");
+  if (role === "hover" && images.length < 2) redirect("/admin/products/" + productId + "?error=media-hover-needs-two");
+
+  let orderedImages = [...images];
+  if (role === "main") {
+    orderedImages = [selected, ...images.filter((item) => item.id !== mediaId)];
+  } else {
+    const currentMain = images.find((item) => item.id !== mediaId);
+    if (!currentMain) redirect("/admin/products/" + productId + "?error=media-hover-needs-two");
+    orderedImages = [currentMain, selected, ...images.filter((item) => item.id !== currentMain.id && item.id !== mediaId)];
+  }
+  const nonCardMedia = mediaRows.filter((item) => item.media_type !== "image" || item.media_role === "zoom");
+  const orderedMedia = [...orderedImages, ...nonCardMedia];
+  const previousOrders = new Map(mediaRows.map((item) => [item.id, item.sort_order]));
+  let failed = false;
+  for (const [index, item] of orderedMedia.entries()) {
+    const { error } = await admin.from("product_media").update({ sort_order: index }).eq("id", item.id).eq("product_id", productId);
+    if (error) { failed = true; break; }
+  }
+  if (failed) {
+    for (const item of mediaRows) {
+      await admin.from("product_media").update({ sort_order: item.sort_order ?? 0 }).eq("id", item.id).eq("product_id", productId);
+    }
+    redirect("/admin/products/" + productId + "?error=media-order");
+  }
+
+  await recordAdminAudit({
+    actorId: user.id,
+    action: "product_media.card_order",
+    entityType: "product",
+    entityId: productId,
+    before: mediaRows.map((item) => ({ id: item.id, sort_order: item.sort_order })),
+    after: orderedMedia.map((item, index) => ({ id: item.id, sort_order: index }))
+  });
+  revalidateCatalog();
+  redirect("/admin/products/" + productId + "?media-order-updated=1");
 }
 
 export async function deleteProductMedia(formData: FormData) {
@@ -399,7 +863,7 @@ export async function deleteProductMedia(formData: FormData) {
   if (!product) redirect("/admin/products?error=missing");
   const { data: before } = await admin.from("product_media").select("*").eq("id", mediaId).eq("product_id", productId).maybeSingle();
   if (!before) redirect("/admin/products/" + productId + "?error=missing");
-  const paths = [before.storage_path, before.zoom_storage_path].filter((path): path is string => Boolean(path) && !path.startsWith("https://"));
+  const paths = [before.storage_path, before.zoom_storage_path, before.poster_storage_path].filter((path): path is string => Boolean(path) && !path.startsWith("https://"));
   if (paths.length) await admin.storage.from("product-media").remove(paths);
   const { error } = await admin.from("product_media").delete().eq("id", mediaId).eq("product_id", productId);
   if (error) redirect("/admin/products/" + productId + "?error=media-delete");
@@ -408,6 +872,51 @@ export async function deleteProductMedia(formData: FormData) {
   redirect("/admin/products/" + productId + "?media-removed=1");
 }
 
+
+export async function setProductMediaGalleryColour(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  const mediaId = field(formData, "mediaId");
+  const variantId = field(formData, "variantId");
+  if (!uuidSchema.safeParse(productId).success
+    || (mediaId !== "all-shared" && !uuidSchema.safeParse(mediaId).success)
+    || (variantId && !uuidSchema.safeParse(variantId).success)) {
+    redirect("/admin/products?error=media-colour");
+  }
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: product } = await admin.from("products").select("id")
+    .eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  if (!product) redirect("/admin/products?error=missing");
+
+  if (variantId) {
+    const { data: variant } = await admin.from("product_variants").select("id")
+      .eq("id", variantId).eq("product_id", productId).eq("deployment_environment", environment).maybeSingle();
+    if (!variant) redirect("/admin/products/" + productId + "?error=media-colour");
+  }
+
+  let query = admin.from("product_media").update({ variant_id: variantId || null })
+    .eq("product_id", productId);
+  if (mediaId === "all-shared") query = query.is("variant_id", null);
+  else query = query.eq("id", mediaId);
+
+  const { data: updated, error } = await query.select("id,variant_id");
+  if (error || !updated?.length) redirect("/admin/products/" + productId + "?error=media-colour");
+  await recordAdminAudit({
+    actorId: user.id,
+    action: "product_media.gallery_assignment",
+    entityType: "product",
+    entityId: productId,
+    after: {
+      media_ids: updated.map((item) => item.id),
+      variant_id: variantId || null,
+      gallery_assignment_count: updated.length
+    }
+  });
+  revalidateCatalog();
+  redirect("/admin/products/" + productId + "?media-colour-updated=" + updated.length);
+}
 
 export async function setProductStatus(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");

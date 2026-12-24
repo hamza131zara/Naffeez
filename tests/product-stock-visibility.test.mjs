@@ -41,7 +41,8 @@ test("product details show per-size remaining stock and visibly mark zero quanti
   assert.match(studio, /All sizes in this colour are out of stock/);
   assert.match(studio, /Select a size to see the remaining stock/);
   assert.match(studio, /getStockAvailabilityLabel\(selectedVariant\.availableQuantity\)/);
-  assert.match(studio, /selectedVariant\.availableQuantity > 0/);
+  assert.match(studio, /selectedVariant\.availableQuantity <= 0/);
+  assert.match(studio, /const canAdd = !addToBagDisabledReason/);
   assert.match(studio, /is-sold-out/);
 });
 

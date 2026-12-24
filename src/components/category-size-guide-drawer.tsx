@@ -45,12 +45,12 @@ export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, s
   if (!open) return null;
 
   const headers = table[0] ?? [];
-  const activeRow = table.slice(1).find((row) => row[0] === activeSize) ?? table[1] ?? [];
   const displayHeader = (header: string) => {
     if (unit === "cm") return header.replace(/\(in(?:ches?)?\)/i, "(cm)");
     return header.replace(/\(cm\)/i, "(in)");
   };
   const displayValue = (header: string, value: string) => {
+    if (!value.trim()) return "—";
     const numeric = Number(value);
     if (!Number.isFinite(numeric)) return value || "—";
     const isInches = /\(in(?:ches?)?\)|\bin\b/i.test(header);
@@ -76,32 +76,31 @@ export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, s
             {guide?.note && <p className="size-guide-drawer__note">{guide.note}</p>}
           </header>
 
-          {sizes.length > 0 && (
-            <section className="size-guide-size-select" aria-label="Select size">
-              <strong>Select size</strong>
-              <div>
-                {sizes.map((size) => <button key={size} type="button" aria-pressed={activeSize === size} onClick={() => onSelectSize(size)}>{size}</button>)}
-              </div>
-            </section>
-          )}
-
-          {headers.length > 1 && activeRow.length > 1 ? (
+          {headers.length > 1 && table.length > 1 ? (
             <div className="size-guide-drawer__main">
               <section className="size-guide-measurements">
                 <div className="size-guide-section-heading">
-                  <p className="eyebrow">MEASUREMENTS · {activeSize || "SELECT SIZE"}</p>
+                  <div>
+                    <p className="eyebrow">GARMENT MEASUREMENTS</p>
+                    <small>Choose a size row to apply it to the product.</small>
+                  </div>
                   <div className="size-guide-units" aria-label="Measurement unit">
                     <button type="button" aria-pressed={unit === "cm"} onClick={() => setUnit("cm")}>CM</button>
                     <button type="button" aria-pressed={unit === "inch"} onClick={() => setUnit("inch")}>INCH</button>
                   </div>
                 </div>
-                <div className="size-guide-measurement-list">
-                  {headers.slice(1).map((header, index) => (
-                    <div className="size-guide-measurement-row" key={header}>
-                      <strong>{displayHeader(header).replace(/\s*\((?:in|cm)\)/i, "")}</strong>
-                      <span>{displayValue(header, activeRow[index + 1] ?? "")}</span>
-                    </div>
-                  ))}
+                <div className="size-guide-table-wrap" role="region" aria-label={categoryLabel + " measurements"} tabIndex={0}>
+                  <table className="size-guide-table">
+                    <thead><tr>{headers.map((header, index) => <th key={index} scope="col">{displayHeader(header)}</th>)}</tr></thead>
+                    <tbody>
+                      {table.slice(1).map((row, rowIndex) => (
+                        <tr key={rowIndex} className={row[0] === activeSize ? "is-selected" : ""}>
+                          <td><button className="size-guide-table__size" type="button" aria-pressed={row[0] === activeSize} onClick={() => onSelectSize(row[0] || "")}>{row[0] || "—"}</button></td>
+                          {headers.slice(1).map((header, index) => <td key={index}>{displayValue(header, row[index + 1] ?? "")}</td>)}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 </div>
               </section>
 
