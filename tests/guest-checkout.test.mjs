@@ -13,6 +13,7 @@ const customerOrder = read("src/app/account/orders/[orderId]/page.tsx");
 const adminOrder = read("src/app/admin/(protected)/orders/[orderId]/page.tsx");
 const adminOrders = read("src/app/admin/(protected)/orders/page.tsx");
 const paymentProof = read("src/components/payment-proof-upload.tsx");
+const notificationDispatch = read("src/lib/notifications/dispatch.ts");
 
 test("checkout silently creates an anonymous session instead of redirecting to sign-up or login", () => {
   assert.match(guestSession, /signInAnonymously\(\)/);
@@ -22,7 +23,7 @@ test("checkout silently creates an anonymous session instead of redirecting to s
   assert.doesNotMatch(checkoutPage, /redirect\("\/account\/login\?next=\/checkout"\)/);
 });
 
-test("guest checkout collects required delivery details and optional contact information", () => {
+test("guest checkout requires full name, phone, email, complete address, city and postal code", () => {
   for (const field of [
     "recipientName", "phone", "secondPhone", "email", "addressLine1",
     "addressLine2", "city", "province", "postalCode", "note"
@@ -30,8 +31,13 @@ test("guest checkout collects required delivery details and optional contact inf
     assert.ok(checkoutForm.includes(field), "Missing guest checkout field " + field);
   }
   assert.match(checkoutForm, /Second phone <small>\(optional\)<\/small>/);
-  assert.match(checkoutForm, /Email <small>\(optional\)<\/small>/);
+  assert.match(checkoutForm, /<span>Email address<\/span>/);
+  assert.match(checkoutForm, /type="email"[\s\S]*required/);
+  assert.match(checkoutForm, /<span>Postal code<\/span>/);
+  assert.match(checkoutForm, /pattern="\[0-9\]\{5\}"/);
   assert.match(checkoutForm, /Delivery note <small>\(optional\)<\/small>/);
+  assert.match(checkoutActions, /email: z\.string\(\)\.trim\(\)\.email\(\)\.max\(254\)/);
+  assert.match(checkoutActions, /postalCode: z\.string\(\)\.trim\(\)\.regex\(\/\^\\d\{5\}\$\//);
   assert.match(checkoutActions, /guestCheckoutDetailsSchema/);
   assert.match(checkoutActions, /phonePattern/);
   assert.match(checkoutActions, /resolveCheckoutAddress/);
@@ -108,6 +114,46 @@ test("receipt uploads are private, size-limited and have a post-order fallback o
   assert.match(checkoutActions, /application\/pdf/);
   assert.match(checkoutActions, /\.storage\.from\("payment-proofs"\)\.remove/);
   assert.match(paymentProof, /Use this secure upload only if the original receipt upload needs to be completed or replaced/);
+});
+
+
+test("Cash on Delivery is the first and default payment choice; online payment remains optional", () => {
+  assert.match(checkoutForm, /methods\.find\(\(method\) => method\.method_code === "cod"\)/);
+  assert.match(checkoutForm, /const orderedMethods = useMemo/);
+  assert.match(checkoutForm, /orderedMethods\.map/);
+  assert.match(checkoutForm, /Default option · Pay when your order arrives/);
+  assert.match(checkoutForm, /Optional · Pay now and upload your receipt/);
+  assert.match(checkoutForm, /proofRequired && !paymentProofFile/);
+});
+
+test("new online orders are surfaced in the admin orders panel with customer actions", () => {
+  assert.match(adminOrders, /New orders awaiting confirmation/);
+  assert.match(adminOrders, /status", "new"/);
+  assert.match(adminOrders, /Email customer/);
+  assert.match(adminOrders, /Review order/);
+  assert.match(adminOrders, /order_payments/);
+});
+
+test("admin order detail presents the full manual Leopards booking handoff", () => {
+  assert.match(adminOrder, /Leopards manual booking details/);
+  assert.match(adminOrder, /Recipient name/);
+  assert.match(adminOrder, /Primary phone/);
+  assert.match(adminOrder, /Customer email/);
+  assert.match(adminOrder, /Full delivery address/);
+  assert.match(adminOrder, /Postal code/);
+  assert.match(adminOrder, /Collect on delivery/);
+  assert.match(adminOrder, /tracking\/CN number/);
+});
+
+test("order submission immediately attempts transactional email delivery without failing the order", () => {
+  assert.match(checkoutActions, /dispatchOrderEmails\(environment\)/);
+  assert.match(checkoutActions, /dispatchNotificationOutbox\(environment, origin, 5\)/);
+  assert.match(checkoutActions, /Email provider is not configured; order emails remain queued/);
+  assert.match(checkoutActions, /Email delivery must never undo an order/);
+  assert.match(notificationDispatch, /SUPPORT_INBOX_EMAIL/);
+  assert.match(notificationDispatch, /Customer phone/);
+  assert.match(notificationDispatch, /Delivery address/);
+  assert.match(notificationDispatch, /You do not need a customer account/);
 });
 
 test("guest checkout errors do not expose Supabase Auth setup instructions to customers", () => {
