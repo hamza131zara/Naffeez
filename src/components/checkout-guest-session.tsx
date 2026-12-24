@@ -32,10 +32,7 @@ export function CheckoutGuestSessionBootstrap() {
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown guest session error";
         console.error("[checkout] Guest session could not be created", { message });
-        const reason = message.toLowerCase();
-        setMessage(reason.includes("anonymous") && (reason.includes("disabled") || reason.includes("not enabled"))
-          ? "Guest checkout is not enabled yet. The store team must turn on Allow anonymous sign-ins in Supabase Auth."
-          : "We could not prepare secure guest checkout. Please refresh the page or contact Naffeez support.");
+        setMessage("We could not prepare guest checkout right now. Please refresh and try again. If the problem continues, contact Naffeez support.");
       }
     }
 
