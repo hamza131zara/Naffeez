@@ -362,6 +362,8 @@ export async function saveHomepageExperience(formData: FormData) {
     textColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     textColorLight: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     textColorDark: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+    categoryTileTextColorLight: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+    categoryTileTextColorDark: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
     buttonBgLight: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     buttonTextLight: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     buttonBgDark: z.string().regex(/^#[0-9a-fA-F]{6}$/),

@@ -66,6 +66,8 @@ export type HomepageBlock = {
   textColor: string;
   textColorLight: string;
   textColorDark: string;
+  categoryTileTextColorLight: string;
+  categoryTileTextColorDark: string;
   buttonBgLight: string;
   buttonTextLight: string;
   buttonBgDark: string;
@@ -380,6 +382,8 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       textColor: colorValue(merged.textColor, base.textColor),
       textColorLight,
       textColorDark,
+      categoryTileTextColorLight: colorValue(merged.categoryTileTextColorLight, "#ffffff"),
+      categoryTileTextColorDark: colorValue(merged.categoryTileTextColorDark, "#ffffff"),
       buttonBgLight,
       buttonTextLight,
       buttonBgDark,

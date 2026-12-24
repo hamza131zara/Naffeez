@@ -79,6 +79,8 @@ export default async function HomePage() {
   const blockThemeStyle = (block: HomepageBlock) => ({
     "--homepage-text-light": block.textColorLight,
     "--homepage-text-dark": block.textColorDark,
+    "--homepage-category-tile-text-light": block.categoryTileTextColorLight,
+    "--homepage-category-tile-text-dark": block.categoryTileTextColorDark,
     "--homepage-button-bg-light": block.buttonBgLight,
     "--homepage-button-text-light": block.buttonTextLight,
     "--homepage-button-bg-dark": block.buttonBgDark,
