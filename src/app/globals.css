@@ -4193,3 +4193,25 @@ video {
   .support-chat-launcher { width:48px; height:48px; min-height:48px; padding:0; border-radius:50%; font-size:0; }
   .support-chat-launcher svg { width:21px; height:21px; }
 }
+
+/* Full-width Perks heading band; only the copy is limited by the nested .container. */
+.homepage-perks {
+  width: 100%;
+  min-width: 0;
+}
+.homepage-perks__heading {
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  padding-block: clamp(18px, 2.8vw, 32px);
+}
+.homepage-perks__heading-inner {
+  width: min(var(--container), calc(100% - 2 * var(--page-gutter)));
+  max-width: 100%;
+  margin-inline: auto;
+}
+.homepage-perks__heading .section-heading {
+  width: 100%;
+  margin-bottom: 0;
+}
