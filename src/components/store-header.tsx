@@ -60,7 +60,6 @@ export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_
               <Link href={item.href} key={item.id} onClick={() => setMenuOpen(false)}>{item.label}</Link>
             ))}
             {aiStyleStudioEnabled && <span className="nav-coming-soon" aria-label="AI Style Studio coming soon">AI STYLE STUDIO <small>SOON</small></span>}
-            {aiStyleStudioEnabled && <span className="nav-coming-soon" aria-label="AI Style Studio coming soon">AI STYLE STUDIO <small>SOON</small></span>}
             <Link href="/account" onClick={() => setMenuOpen(false)}>Account</Link>
             <Link href="/wishlist" onClick={() => setMenuOpen(false)}>Wishlist</Link>
             <Link href="/compare" onClick={() => setMenuOpen(false)}>Compare</Link>
