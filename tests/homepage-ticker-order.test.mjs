@@ -13,7 +13,7 @@ test("homepage text ticker appears immediately after Selected Pieces and before 
 
   assert.ok(selectedStart >= 0, "Selected Pieces section must exist");
   assert.ok(selectedEnd > selectedStart, "Selected Pieces section must close");
-  assert.ok(tickerStart > selectedEnd, "Ticker must follow Selected Pieces");
+  assert.equal(homepage.slice(selectedEnd + "</section>}".length, tickerStart).trim(), "", "Ticker must be the next homepage block after Selected Pieces");
   assert.ok(tickerEnd > tickerStart, "Ticker section must close");
   assert.ok(communityStart > tickerEnd, "Community section must follow the ticker");
 });
