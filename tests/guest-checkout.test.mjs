@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const guestSession = read("src/components/checkout-guest-session.tsx");
 const checkoutPage = read("src/app/checkout/page.tsx");
+const readiness = read("src/lib/checkout/readiness.ts");
 const checkoutForm = read("src/components/checkout-form.tsx");
 const checkoutActions = read("src/app/checkout/actions.ts");
 const migration = read("supabase/migrations/20261223154507_guest_checkout_delivery_details.sql");
@@ -162,3 +163,23 @@ test("guest checkout errors do not expose Supabase Auth setup instructions to cu
   assert.match(checkoutPage, /proof-required/);
 });
 
+
+
+test("checkout entry is allowed when at least one delivery zone is configured, while quote validation protects unfinished zones", () => {
+  assert.match(readiness, /export function canStartCheckout/);
+  assert.match(readiness, /zone\.shipping_fee_minor === null/);
+  assert.match(checkoutPage, /canStartCheckout\(zones \|\| \[\], configuredMethods \|\| \[\]\)/);
+  assert.match(checkoutPage, /if \(settings\?\.checkout_enabled !== true \|\| !hasConfiguredRoute\)/);
+});
+
+test("guest order form keeps only the essentials requested by the store", () => {
+  assert.match(checkoutForm, /Full name/);
+  assert.match(checkoutForm, /Phone \/ WhatsApp/);
+  assert.match(checkoutForm, /Email address/);
+  assert.match(checkoutForm, /Delivery address/);
+  assert.match(checkoutForm, /City/);
+  assert.match(checkoutForm, /Postal code/);
+  assert.doesNotMatch(checkoutForm, /Second phone <small>\(optional\)/);
+  assert.doesNotMatch(checkoutForm, /Province \/ region/);
+  assert.doesNotMatch(checkoutForm, /Delivery note <small>\(optional\)/);
+});
