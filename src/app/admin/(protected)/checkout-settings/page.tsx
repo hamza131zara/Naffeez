@@ -51,8 +51,12 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         <p>Configure delivery coverage, actual delivery charges and payment instructions for {environment}.</p>
       </div>
       {canManagePayments
-        ? <span className={"admin-status-pill " + (settings?.checkout_enabled ? "is-published" : "")}>
-            {settings?.checkout_enabled ? "Checkout enabled" : "Checkout disabled"}
+        ? <span className={"admin-status-pill " + (settings?.checkout_enabled && readiness.ready ? "is-published" : "")}>
+            {settings?.checkout_enabled && readiness.ready
+              ? "Checkout enabled"
+              : settings?.checkout_enabled
+                ? "Enabled · blocked by readiness"
+                : "Checkout disabled"}
           </span>
         : <span className="admin-status-pill">Delivery manager</span>}
     </header>
