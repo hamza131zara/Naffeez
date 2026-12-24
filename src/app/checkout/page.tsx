@@ -13,6 +13,26 @@ export const dynamic = "force-dynamic";
 export default async function CheckoutPage({ searchParams }: {
   searchParams: Promise<{ error?: string }>;
 }) {
+  // Check the environment's operational switch before creating a guest session.
+  // Disabled checkout must not provision an anonymous Supabase user.
+  const environment = await getDeploymentEnvironment();
+  const admin = createSupabaseAdminClient();
+  const { data: settings } = await admin.from("checkout_settings")
+    .select("checkout_enabled")
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+
+  if (settings?.checkout_enabled !== true) {
+    return <div className="container page-section--compact">
+      <div className="empty-state">
+        <p className="eyebrow">NAFFEEZ · SECURE CHECKOUT</p>
+        <h1>Checkout is being prepared.</h1>
+        <p>Online ordering is not available in this environment yet. The store team is completing delivery coverage and payment setup. Your bag has not been submitted and no order has been created.</p>
+        <Link className="button button--primary" href="/cart">Return to your bag</Link>
+      </div>
+    </div>;
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/account/login?reason=not-configured&next=/checkout");
   const { data: auth } = await supabase.auth.getUser();
@@ -29,9 +49,7 @@ export default async function CheckoutPage({ searchParams }: {
   }
 
   const guestMode = auth.user.is_anonymous === true;
-  const environment = await getDeploymentEnvironment();
-  const admin = createSupabaseAdminClient();
-  const [{ data: addresses }, { data: profile }, { data: settings }, { data: methodRows }, params] = await Promise.all([
+  const [{ data: addresses }, { data: profile }, { data: methodRows }, params] = await Promise.all([
     supabase.from("customer_addresses")
       .select("id,label,recipient_name,phone,address_line1,address_line2,city,province,postal_code")
       .eq("user_id", auth.user.id)
@@ -40,10 +58,6 @@ export default async function CheckoutPage({ searchParams }: {
     supabase.from("customer_profiles")
       .select("full_name")
       .eq("user_id", auth.user.id)
-      .maybeSingle(),
-    admin.from("checkout_settings")
-      .select("checkout_enabled")
-      .eq("deployment_environment", environment)
       .maybeSingle(),
     admin.from("checkout_payment_methods")
       .select("method_code,display_name,provider_name,account_title,account_reference,bank_name,instructions,qr_storage_path")
@@ -65,17 +79,6 @@ export default async function CheckoutPage({ searchParams }: {
       qrUrl
     };
   }));
-
-  if (!settings?.checkout_enabled) {
-    return <div className="container page-section--compact">
-      <div className="empty-state">
-        <p className="eyebrow">NAFFEEZ · SECURE CHECKOUT</p>
-        <h1>Checkout is being prepared.</h1>
-        <p>Online checkout is not enabled in this environment. The store team must configure delivery coverage, actual delivery charges and payment instructions first.</p>
-        <Link className="button button--primary" href="/cart">Return to your bag</Link>
-      </div>
-    </div>;
-  }
 
   return <div className="container page-section--compact checkout-page">
     <header className="page-intro">
