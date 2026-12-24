@@ -121,6 +121,7 @@ export default async function AdminOrderDetailPage({ params, searchParams }: {
         <div className="admin-panel-heading"><div><p className="eyebrow">CUSTOMER SNAPSHOT</p><h2>{order.customer_name_snapshot}</h2></div></div>
         <dl className="admin-order-definition-list">
           <div><dt>Phone / WhatsApp</dt><dd>{order.customer_phone_snapshot}</dd></div>
+          <div><dt>Second phone</dt><dd>{order.customer_second_phone_snapshot || "Not provided"}</dd></div>
           <div><dt>Email</dt><dd>{order.customer_email_snapshot || "Not provided"}</dd></div>
           <div><dt>Delivery address</dt><dd>{order.address_line1_snapshot}{order.address_line2_snapshot ? ", " + order.address_line2_snapshot : ""}</dd></div>
           <div><dt>City / area</dt><dd>{order.city_snapshot}{order.province_snapshot ? ", " + order.province_snapshot : ""}</dd></div>
