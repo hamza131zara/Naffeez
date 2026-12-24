@@ -50,3 +50,26 @@ export function getCheckoutReadiness(
     warnings
   };
 }
+
+/**
+ * Checkout can be entered when at least one active zone is completely usable.
+ * A different active zone with an unfinished fee must not block customers in
+ * a configured zone; the quote RPC still validates the customer's actual city
+ * and refuses an order for an unpriced/unavailable destination.
+ */
+export function canStartCheckout(
+  zones: CheckoutReadinessZone[],
+  methods: CheckoutReadinessMethod[]
+): boolean {
+  const activeMethods = new Set(
+    methods.filter((method) => method.is_active).map((method) => method.method_code)
+  );
+
+  return zones.some((zone) => {
+    if (!zone.is_active || zone.shipping_fee_minor === null) return false;
+    const codAvailable = zone.cod_enabled && activeMethods.has("cod");
+    const prepaidAvailable = zone.prepaid_enabled
+      && (activeMethods.has("easypaisa") || activeMethods.has("bank_transfer"));
+    return codAvailable || prepaidAvailable;
+  });
+}
