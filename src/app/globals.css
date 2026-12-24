@@ -4522,3 +4522,12 @@ video {
     padding: 10px;
   }
 }
+
+/* Perks heading: full-bleed background with content aligned to the site container. */
+.homepage-perks__heading {
+  width: 100%;
+  padding-block: clamp(18px, 2.8vw, 32px);
+}
+.homepage-perks__heading .section-heading {
+  margin-bottom: 0;
+}
