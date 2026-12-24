@@ -98,7 +98,15 @@ export function CheckoutForm({
   const ready = cartSnapshot !== SERVER_CART_SNAPSHOT;
   const [addressId, setAddressId] = useState(addresses[0]?.id ?? "");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod["method_code"]>(
-    methods[0]?.method_code ?? "cod"
+    methods.find((method) => method.method_code === "cod")?.method_code
+      ?? methods[0]?.method_code
+      ?? "cod"
+  );
+  const orderedMethods = useMemo(
+    () => [...methods].sort((left, right) =>
+      left.method_code === "cod" ? -1 : right.method_code === "cod" ? 1 : 0
+    ),
+    [methods]
   );
   const [voucherCode, setVoucherCode] = useState("");
   const [giftCardCode, setGiftCardCode] = useState("");
@@ -147,9 +155,10 @@ export function CheckoutForm({
     guestDetails.recipientName.trim().length >= 2 &&
     isValidGuestPhone(guestDetails.phone.trim()) &&
     (!guestDetails.secondPhone.trim() || isValidGuestPhone(guestDetails.secondPhone.trim())) &&
-    (!guestDetails.email.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestDetails.email.trim())) &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestDetails.email.trim()) &&
     guestDetails.addressLine1.trim().length >= 5 &&
     guestDetails.city.trim().length >= 2 &&
+    /^\d{5}$/.test(guestDetails.postalCode.trim()) &&
     guestDetails.note.length <= 500
   );
   const canVerify = guestMode ? guestDetailsValid : Boolean(addressId);
@@ -262,8 +271,8 @@ export function CheckoutForm({
             <input type="tel" value={guestDetails.secondPhone} onChange={(event) => updateGuestDetail("secondPhone", event.target.value)} maxLength={24} placeholder="Alternate contact number" />
           </label>
           <label className="checkout-field">
-            <span>Email <small>(optional)</small></span>
-            <input type="email" value={guestDetails.email} onChange={(event) => updateGuestDetail("email", event.target.value)} maxLength={254} autoComplete="email" placeholder="For order updates and receipt" />
+            <span>Email address</span>
+            <input type="email" value={guestDetails.email} onChange={(event) => updateGuestDetail("email", event.target.value)} required maxLength={254} autoComplete="email" placeholder="you@example.com" />
           </label>
         </div>
         <label className="checkout-field">
@@ -284,8 +293,8 @@ export function CheckoutForm({
             <input value={guestDetails.province} onChange={(event) => updateGuestDetail("province", event.target.value)} maxLength={100} autoComplete="address-level1" placeholder="e.g. Punjab" />
           </label>
           <label className="checkout-field">
-            <span>Postal code <small>(optional)</small></span>
-            <input value={guestDetails.postalCode} onChange={(event) => updateGuestDetail("postalCode", event.target.value)} maxLength={24} autoComplete="postal-code" />
+            <span>Postal code</span>
+            <input value={guestDetails.postalCode} onChange={(event) => updateGuestDetail("postalCode", event.target.value)} required inputMode="numeric" pattern="[0-9]{5}" minLength={5} maxLength={5} autoComplete="postal-code" placeholder="5-digit postal code" />
           </label>
         </div>
         <label className="checkout-field">
@@ -318,7 +327,7 @@ export function CheckoutForm({
         <p className="eyebrow">02 · PAYMENT METHOD</p>
         <h2>How would you like to pay?</h2>
         <div className="checkout-method-grid">
-          {methods.map((method) => <label
+          {orderedMethods.map((method) => <label
             className={"checkout-method" + (paymentMethod === method.method_code ? " is-selected" : "")}
             key={method.method_code}
           >
@@ -332,8 +341,8 @@ export function CheckoutForm({
             <span>
               <strong>{method.display_name}</strong>
               <small>{method.method_code === "cod"
-                ? "Pay when your order arrives"
-                : "Transfer the verified total and upload your receipt"}
+                ? "Default option · Pay when your order arrives"
+                : "Optional · Pay now and upload your receipt"}
               </small>
             </span>
           </label>)}
