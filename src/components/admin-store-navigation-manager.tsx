@@ -8,8 +8,12 @@ function newId() {
   return "nav-" + Math.random().toString(36).slice(2, 10);
 }
 
-export function AdminStoreNavigationManager({ initialItems }: { initialItems: StoreNavigationItem[] }) {
+export function AdminStoreNavigationManager({ initialItems, initialAiStyleStudioEnabled = true }: {
+  initialItems: StoreNavigationItem[];
+  initialAiStyleStudioEnabled?: boolean;
+}) {
   const [items, setItems] = useState<StoreNavigationItem[]>(initialItems);
+  const [aiStyleStudioEnabled, setAiStyleStudioEnabled] = useState(initialAiStyleStudioEnabled);
 
   function update(id: string, changes: Partial<StoreNavigationItem>) {
     setItems((current) => current.map((item) => item.id === id ? { ...item, ...changes } : item));
@@ -27,6 +31,7 @@ export function AdminStoreNavigationManager({ initialItems }: { initialItems: St
   return (
     <form action={saveStoreNavigation} className="admin-store-navigation-manager">
       <input type="hidden" name="navigation_json" value={JSON.stringify(items.map((item, index) => ({ ...item, sort_order: (index + 1) * 10 })))} />
+      <input type="hidden" name="ai_style_studio_enabled" value={String(aiStyleStudioEnabled)} />
       <div className="admin-store-navigation-manager__intro">
         <div>
           <p className="eyebrow">STOREFRONT NAVIGATION</p>
@@ -35,6 +40,26 @@ export function AdminStoreNavigationManager({ initialItems }: { initialItems: St
         </div>
         <span className="admin-status-pill">{items.filter((item) => item.enabled).length} visible</span>
       </div>
+      <section className="admin-settings-panel admin-store-navigation-manager__feature">
+        <div className="admin-panel-heading">
+          <div>
+            <p className="eyebrow">COMING SOON FEATURE</p>
+            <h3>AI Style Studio</h3>
+            <p>Show or hide the “AI Style Studio · Soon” label in the desktop and mobile storefront navigation.</p>
+          </div>
+          <span className={"admin-status-pill " + (aiStyleStudioEnabled ? "is-published" : "")}>
+            {aiStyleStudioEnabled ? "Visible" : "Hidden"}
+          </span>
+        </div>
+        <label className="admin-checkbox">
+          <input
+            type="checkbox"
+            checked={aiStyleStudioEnabled}
+            onChange={(event) => setAiStyleStudioEnabled(event.target.checked)}
+          />
+          Show AI Style Studio in the customer navbar
+        </label>
+      </section>
       <div className="admin-store-navigation-manager__items">
         {items.map((item, index) => (
           <article className="admin-store-navigation-manager__item" key={item.id}>

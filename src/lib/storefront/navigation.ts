@@ -6,6 +6,11 @@ export type StoreNavigationItem = {
   sort_order: number;
 };
 
+export type StoreNavigationConfig = {
+  items: StoreNavigationItem[];
+  aiStyleStudioEnabled: boolean;
+};
+
 export const DEFAULT_STORE_NAVIGATION: StoreNavigationItem[] = [
   { id: "shop", label: "Shop", href: "/shop", enabled: true, sort_order: 10 },
   { id: "collections", label: "Collections", href: "/collections", enabled: true, sort_order: 20 },
@@ -13,9 +18,9 @@ export const DEFAULT_STORE_NAVIGATION: StoreNavigationItem[] = [
   { id: "journal", label: "Journal", href: "/journal", enabled: true, sort_order: 40 }
 ];
 
-export function normalizeStoreNavigation(value: unknown): StoreNavigationItem[] {
-  if (!value || typeof value !== "object" || Array.isArray(value)) return DEFAULT_STORE_NAVIGATION;
-  const raw = (value as Record<string, unknown>).items;
+export const DEFAULT_AI_STYLE_STUDIO_ENABLED = true;
+
+function normalizeItems(raw: unknown): StoreNavigationItem[] {
   if (!Array.isArray(raw)) return DEFAULT_STORE_NAVIGATION;
   const items = raw.flatMap((entry, index): StoreNavigationItem[] => {
     if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
@@ -34,4 +39,22 @@ export function normalizeStoreNavigation(value: unknown): StoreNavigationItem[] 
     }];
   }).slice(0, 8);
   return items.length ? items.sort((a, b) => a.sort_order - b.sort_order) : DEFAULT_STORE_NAVIGATION;
+}
+
+export function normalizeStoreNavigationConfig(value: unknown): StoreNavigationConfig {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return { items: DEFAULT_STORE_NAVIGATION, aiStyleStudioEnabled: DEFAULT_AI_STYLE_STUDIO_ENABLED };
+  }
+  const raw = value as Record<string, unknown>;
+  return {
+    items: normalizeItems(raw.items),
+    // Older saved navigation records did not have this property; keep their current visible default.
+    aiStyleStudioEnabled: typeof raw.ai_style_studio_enabled === "boolean"
+      ? raw.ai_style_studio_enabled
+      : DEFAULT_AI_STYLE_STUDIO_ENABLED
+  };
+}
+
+export function normalizeStoreNavigation(value: unknown): StoreNavigationItem[] {
+  return normalizeStoreNavigationConfig(value).items;
 }

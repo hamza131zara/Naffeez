@@ -1,6 +1,7 @@
 import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getCheckoutReadiness } from "@/lib/checkout/readiness";
 import { saveCheckoutPaymentMethod, saveCheckoutSettings, saveDeliveryZone } from "./actions";
 
 export const metadata = { title: "Checkout Settings" };
@@ -31,6 +32,7 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
   const settings = settingsResult.data;
   const zones = zonesResult.data || [];
   const methods = methodsResult.data || [];
+  const readiness = getCheckoutReadiness(zones, methods);
 
   const methodRows = canManagePayments ? await Promise.all(methods.map(async (method) => {
     let qrUrl: string | null = null;
@@ -65,13 +67,20 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         <div>
           <p className="eyebrow">CHECKOUT CONTROL</p>
           <h2>Enable customer checkout</h2>
-          <p>Checkout stays disabled until delivery coverage and at least one payment method are configured.</p>
+          <p>Checkout is available to both guest and account customers. Every active delivery zone must have a usable fee and at least one active payment method that the zone supports.</p>
         </div>
       </div>
+      {!readiness.ready && <div className="auth-message auth-message--error admin-field--wide" role="alert">
+        <strong>Checkout readiness blockers</strong>
+        <ul>{readiness.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+      </div>}
+      {readiness.ready && <p className="auth-message auth-message--success" role="status">
+        Delivery zones and active payment methods pass configuration checks. Complete a customer test order before enabling Production checkout.
+      </p>}
       <form action={saveCheckoutSettings} className="admin-form-grid">
         <label className="admin-checkbox admin-field--wide">
           <input type="checkbox" name="checkout_enabled" defaultChecked={settings?.checkout_enabled === true} />
-          Enable signed-in customer checkout in this environment
+          Enable guest and account customer checkout in this environment
         </label>
         <label className="admin-field">
           <span>QR / bank receipt hold (minutes)</span>

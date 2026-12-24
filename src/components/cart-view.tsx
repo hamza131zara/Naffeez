@@ -21,28 +21,34 @@ type CartLine = {
 const CART_KEY = "naffeez-cart-v1";
 
 function readCartSnapshot(): CartLine[] {
-  try {
-    return parseCartLines(window.localStorage.getItem(CART_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
+  const stored = window.localStorage.getItem(CART_KEY);
+  return parseCartLines(stored ?? "[]");
 }
 
 export function CartView() {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [ready, setReady] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
-    async function syncCart() {
-      const next = await Promise.resolve().then(readCartSnapshot);
-      if (!active) return;
-      setLines(next);
-      setReady(true);
+    function syncCart() {
+      try {
+        const next = readCartSnapshot();
+        if (!active) return;
+        setLines(next);
+        setStorageError(null);
+      } catch {
+        if (!active) return;
+        setLines([]);
+        setStorageError("Your browser is blocking bag storage. Enable site storage and refresh before continuing to checkout.");
+      } finally {
+        if (active) setReady(true);
+      }
     }
 
-    void syncCart();
+    syncCart();
     window.addEventListener("naffeez:cart-updated", syncCart);
     return () => {
       active = false;
@@ -51,14 +57,27 @@ export function CartView() {
   }, []);
 
   function save(next: CartLine[]) {
-    setLines(next);
-    window.localStorage.setItem(CART_KEY, JSON.stringify(next));
-    window.dispatchEvent(new Event("naffeez:cart-updated"));
+    try {
+      window.localStorage.setItem(CART_KEY, JSON.stringify(next));
+      setLines(next);
+      setStorageError(null);
+      window.dispatchEvent(new Event("naffeez:cart-updated"));
+    } catch {
+      setStorageError("We could not save this bag change in your browser. Your previous bag is unchanged; enable site storage and try again.");
+    }
   }
 
   const subtotalEstimate = lines.reduce((sum, line) => sum + line.unitPriceMinor * line.quantity, 0);
 
   if (!ready) return <div className="loading-panel" aria-live="polite">Loading your bag…</div>;
+  if (storageError && !lines.length) {
+    return <div className="empty-state">
+      <p className="eyebrow">YOUR BAG</p>
+      <h1>Your bag could not be loaded.</h1>
+      <p className="auth-message auth-message--error" role="alert">{storageError}</p>
+      <Link className="button button--primary" href="/shop">Return to shop</Link>
+    </div>;
+  }
   if (!lines.length) {
     return (
       <div className="empty-state">
@@ -73,6 +92,7 @@ export function CartView() {
   return (
     <div className="cart-layout">
       <div className="cart-lines">
+        {storageError && <p className="auth-message auth-message--error" role="alert">{storageError}</p>}
         {lines.map((line) => (
           <article className="cart-line" key={line.variantId}>
             <div className="cart-line__image">
@@ -95,11 +115,13 @@ export function CartView() {
       </div>
       <aside className="cart-summary">
         <p className="eyebrow">ORDER SUMMARY</p>
-        <div><span>Catalogue estimate</span><strong>{formatPKR(subtotalEstimate)}</strong></div>
-        <div><span>Delivery</span><span>Calculated after address and coverage are configured</span></div>
-        <div className="cart-summary__total"><span>Catalogue estimate</span><strong>{formatPKR(subtotalEstimate)}</strong></div>
-        <p className="form-note">This bag is stored in your browser. Sign in is required at checkout. Prices, stock, delivery and vouchers are revalidated by the server before an order is created.</p>
-        <Link className="button button--primary" href="/checkout">Proceed to secure checkout</Link>
+        <div><span>Merchandise estimate</span><strong>{formatPKR(subtotalEstimate)}</strong></div>
+        <div><span>Delivery</span><span>Calculated after address verification</span></div>
+        <div className="cart-summary__total"><span>Final total</span><strong>Verified at checkout</strong></div>
+        <p className="form-note">Your bag is stored in this browser. Guest checkout is available — no account is required. Final prices, stock, delivery, vouchers and payment availability are revalidated by the server before an order is created.</p>
+        {storageError
+          ? <p className="form-note">Checkout is paused until the bag can be saved in browser storage.</p>
+          : <Link className="button button--primary" href="/checkout">Continue to secure checkout</Link>}
         <Link className="text-link" href="/shop">Continue shopping</Link>
       </aside>
     </div>

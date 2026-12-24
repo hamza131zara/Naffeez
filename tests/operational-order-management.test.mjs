@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const migration = read("supabase/migrations/20261130200854_operational_order_management.sql");
+const manualInventory = read("supabase/migrations/20261201191806_manual_sales_inventory_allocation.sql");
+const manualStockLifecycle = read("supabase/migrations/20261224100000_manual_order_stock_lifecycle.sql");
 const adminUpdates = read("supabase/migrations/20261130201322_operational_order_atomic_admin_updates.sql");
 const databaseTypes = read("src/lib/supabase/database.types.ts");
 const actions = read("src/app/admin/(protected)/orders/actions.ts");
@@ -30,6 +32,24 @@ test("manual order schema is environment-scoped, private and RLS protected", () 
   assert.match(databaseTypes, /orders: \{/);
   assert.match(databaseTypes, /order_items: \{/);
   assert.match(databaseTypes, /order_events: \{/);
+});
+
+test("manual catalog orders reserve stock atomically and label custom-only lines as untracked", () => {
+  assert.match(manualInventory, /quantity_reserved\s*=\s*quantity_reserved\s*\+\s*v_quantity/i);
+  assert.match(manualInventory, /quantity_available\s*>=\s*v_quantity/i);
+  assert.match(manualInventory, /insert into public\.inventory_reservations/i);
+  assert.match(manualInventory, /stock_allocation_status=case when v_tracked_items>0 then 'reserved' else 'not_applied' end/i);
+  assert.match(manualInventory, /'reserved'/);
+});
+
+test("manual order cancellation and return release reserved stock; dispatch deducts it exactly once", () => {
+  assert.match(manualStockLifecycle, /perform private\.release_order_stock\(p_order_id\)/);
+  assert.match(manualStockLifecycle, /p_target_status in \('cancelled','returned'\)/);
+  assert.match(manualStockLifecycle, /quantity_on_hand=quantity_on_hand-v_reservation\.quantity/i);
+  assert.match(manualStockLifecycle, /quantity_reserved=pg_catalog\.greatest\(0,quantity_reserved-v_reservation\.quantity\)/i);
+  assert.match(manualStockLifecycle, /insert into public\.inventory_movements/i);
+  assert.match(manualStockLifecycle, /reservation_status='deducted'/);
+  assert.match(manualStockLifecycle, /stock_allocation_status='deducted'/);
 });
 
 test("manual order RPC validates staff role, source, customer, items and environment", () => {

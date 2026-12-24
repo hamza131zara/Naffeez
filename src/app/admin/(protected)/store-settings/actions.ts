@@ -96,13 +96,18 @@ export async function saveStoreNavigation(formData: FormData) {
     sort_order: z.number().int().min(0).max(1000)
   })).min(1).max(8);
   const parsed = schema.safeParse(raw);
-  if (!parsed.success || new Set(parsed.data.map((item) => item.id)).size !== parsed.data.length
+  const aiStyleStudioEnabled = z.enum(["true", "false"]).safeParse(
+    String(formData.get("ai_style_studio_enabled") ?? "true")
+  );
+  if (!parsed.success || !aiStyleStudioEnabled.success
+    || new Set(parsed.data.map((item) => item.id)).size !== parsed.data.length
     || !parsed.data.some((item) => item.enabled)) {
     redirect("/admin/store-settings/navigation?error=navigation");
   }
   try {
     await savePublicContent(user.id, "store_navigation", {
-      items: parsed.data.map((item, index) => ({ ...item, sort_order: (index + 1) * 10 }))
+      items: parsed.data.map((item, index) => ({ ...item, sort_order: (index + 1) * 10 })),
+      ai_style_studio_enabled: aiStyleStudioEnabled.data === "true"
     }, true);
   } catch {
     redirect("/admin/store-settings/navigation?error=save");
