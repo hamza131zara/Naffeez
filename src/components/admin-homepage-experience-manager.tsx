@@ -409,6 +409,19 @@ export function AdminHomepageExperienceManager({
                       <span>Text color · Dark theme</span>
                       <input type="color" value={block.textColorDark} onChange={(event) => update(id, { textColorDark: event.target.value })} />
                     </label>
+                    {id === "categories" && <>
+                      <label className="admin-field">
+                        <span>Category tile text · Light theme</span>
+                        <input type="color" value={block.categoryTileTextColorLight} onChange={(event) => update(id, { categoryTileTextColorLight: event.target.value })} />
+                        <small>Controls both the category name and the smaller label over each image.</small>
+                      </label>
+                      <label className="admin-field">
+                        <span>Category tile text · Dark theme</span>
+                        <input type="color" value={block.categoryTileTextColorDark} onChange={(event) => update(id, { categoryTileTextColorDark: event.target.value })} />
+                        <small>Choose a color that contrasts with the dark image overlay.</small>
+                      </label>
+                      <p className="form-note admin-field--wide">These tile colors are preserved exactly as selected; they are separate from the section heading colors above.</p>
+                    </>}
                     <label className="admin-field">
                       <span>Button background · Light theme</span>
                       <input type="color" value={block.buttonBgLight} onChange={(event) => update(id, { buttonBgLight: event.target.value })} />
