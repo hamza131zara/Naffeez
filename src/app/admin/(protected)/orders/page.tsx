@@ -24,7 +24,7 @@ export default async function AdminOrdersPage({ searchParams }: {
   const fromDate = dateValue(params.from);
   const toDate = dateValue(params.to);
   let query = admin.from("orders")
-    .select("id,order_number,customer_name_snapshot,customer_phone_snapshot,status,source,total_minor,created_at,order_items(id)", { count: "exact" })
+    .select("id,order_number,customer_name_snapshot,customer_phone_snapshot,customer_second_phone_snapshot,status,source,total_minor,created_at,order_items(id)", { count: "exact" })
     .eq("deployment_environment", environment)
     .order("created_at", { ascending: false })
     .range(pageNumber * 50, pageNumber * 50 + 49);
@@ -34,7 +34,7 @@ export default async function AdminOrdersPage({ searchParams }: {
   if (toDate) query = query.lt("created_at", new Date(Date.parse(toDate + "T00:00:00.000Z") + 86400000).toISOString());
   if (rawSearch) {
     const pattern = "%" + rawSearch + "%";
-    query = query.or("order_number.ilike." + pattern + ",customer_name_snapshot.ilike." + pattern + ",customer_phone_snapshot.ilike." + pattern);
+    query = query.or("order_number.ilike." + pattern + ",customer_name_snapshot.ilike." + pattern + ",customer_phone_snapshot.ilike." + pattern + ",customer_second_phone_snapshot.ilike." + pattern);
   }
   const { data: orders, error, count } = await query;
   const canCreate = hasAdminPermission(role, "orders.create");
@@ -71,7 +71,7 @@ export default async function AdminOrdersPage({ searchParams }: {
           <tbody>{(orders || []).map((order) => (
             <tr key={order.id}>
               <td><strong>{order.order_number}</strong></td>
-              <td><strong>{order.customer_name_snapshot}</strong><small>{order.customer_phone_snapshot}</small></td>
+              <td><strong>{order.customer_name_snapshot}</strong><small>{order.customer_phone_snapshot}</small>{order.customer_second_phone_snapshot && <small>Alt: {order.customer_second_phone_snapshot}</small>}</td>
               <td>{order.source.replaceAll("_", " ")}</td>
               <td>{order.order_items.length}</td>
               <td>{formatPKR(order.total_minor)}</td>

@@ -76,6 +76,9 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
     {messages.created && <p className="auth-message auth-message--success" role="status">
       Your order has been created. Review your payment instructions below.
     </p>}
+    {auth.user.is_anonymous && <p className="form-note">
+      This order was placed using guest checkout. No password or permanent customer account was required. Keep this browser session available if you need to view the order or submit a payment receipt.
+    </p>}
     {messages.proof === "received" && <p className="auth-message auth-message--success" role="status">
       Your payment receipt has been submitted securely and is awaiting review.
     </p>}
@@ -136,9 +139,12 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
     <section className="account-panel customer-order-address">
       <p className="eyebrow">DELIVERY ADDRESS</p>
       <h2>{order.customer_name_snapshot}</h2>
-      <p>{order.customer_phone_snapshot}</p>
+      <p>Phone / WhatsApp: {order.customer_phone_snapshot}</p>
+      {order.customer_second_phone_snapshot && <p>Second phone: {order.customer_second_phone_snapshot}</p>}
+      {order.customer_email_snapshot && <p>Email: {order.customer_email_snapshot}</p>}
       <p>{order.address_line1_snapshot}{order.address_line2_snapshot ? ", " + order.address_line2_snapshot : ""}</p>
       <p>{order.city_snapshot}{order.province_snapshot ? ", " + order.province_snapshot : ""}{order.postal_code_snapshot ? " " + order.postal_code_snapshot : ""}, Pakistan</p>
+      {order.delivery_instructions_snapshot && <p>Delivery note: {order.delivery_instructions_snapshot}</p>}
     </section>
   </div>;
 }
