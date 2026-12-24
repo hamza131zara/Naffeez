@@ -6,7 +6,7 @@ import { SupportChatWidget } from "@/components/support-chat-widget";
 import "./globals.css";
 import "./auth-security.css";
 import { getPublishedStorefrontContent } from "@/lib/storefront/content";
-import { normalizeStoreNavigation } from "@/lib/storefront/navigation";
+import { normalizeStoreNavigationConfig } from "@/lib/storefront/navigation";
 
 export const metadata: Metadata = {
   title: { default: "Naffeez — Modern Menswear", template: "%s | Naffeez" },
@@ -44,7 +44,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       items: []
     })
   ]);
-  const navigationItems = normalizeStoreNavigation(navigationSetting);
+  const navigationConfig = normalizeStoreNavigationConfig(navigationSetting);
+  const navigationItems = navigationConfig.items;
   const announcementText = announcement.enabled === false
     ? ""
     : typeof announcement.text === "string" && announcement.text.trim()
@@ -61,7 +62,11 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       </head>
       <body>
         <a className="skip-link" href="#main-content">Skip to content</a>
-        <StoreHeader announcementText={announcementText} navigationItems={navigationItems} />
+        <StoreHeader
+          announcementText={announcementText}
+          navigationItems={navigationItems}
+          aiStyleStudioEnabled={navigationConfig.aiStyleStudioEnabled}
+        />
         <main id="main-content">{children}</main>
         <StoreFooter />
         <NoticeRegion />
