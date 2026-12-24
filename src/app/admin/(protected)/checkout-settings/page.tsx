@@ -55,7 +55,7 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
             {settings?.checkout_enabled && readiness.ready
               ? "Checkout enabled"
               : settings?.checkout_enabled
-                ? "Enabled · blocked by readiness"
+                ? "Enabled · some areas need setup"
                 : "Checkout disabled"}
           </span>
         : <span className="admin-status-pill">Delivery manager</span>}
@@ -71,7 +71,7 @@ export default async function AdminCheckoutSettingsPage({ searchParams }: {
         <div>
           <p className="eyebrow">CHECKOUT CONTROL</p>
           <h2>Enable customer checkout</h2>
-          <p>Checkout is available to both guest and account customers. Every active delivery zone must have a usable fee and at least one active payment method that the zone supports.</p>
+          <p>Checkout is available to guests and account customers. Customers can order from any active delivery area that has a configured fee and a supported payment method. Other areas remain unavailable until configured.</p>
         </div>
       </div>
       {!readiness.ready && <div className="auth-message auth-message--error admin-field--wide" role="alert">
