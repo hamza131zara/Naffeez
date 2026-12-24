@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const guestSession = read("src/components/checkout-guest-session.tsx");
 const checkoutPage = read("src/app/checkout/page.tsx");
+const readiness = read("src/lib/checkout/readiness.ts");
 const checkoutForm = read("src/components/checkout-form.tsx");
 const checkoutActions = read("src/app/checkout/actions.ts");
 const migration = read("supabase/migrations/20261223154507_guest_checkout_delivery_details.sql");
@@ -13,6 +14,7 @@ const customerOrder = read("src/app/account/orders/[orderId]/page.tsx");
 const adminOrder = read("src/app/admin/(protected)/orders/[orderId]/page.tsx");
 const adminOrders = read("src/app/admin/(protected)/orders/page.tsx");
 const paymentProof = read("src/components/payment-proof-upload.tsx");
+const notificationDispatch = read("src/lib/notifications/dispatch.ts");
 
 test("checkout silently creates an anonymous session instead of redirecting to sign-up or login", () => {
   assert.match(guestSession, /signInAnonymously\(\)/);
@@ -22,16 +24,18 @@ test("checkout silently creates an anonymous session instead of redirecting to s
   assert.doesNotMatch(checkoutPage, /redirect\("\/account\/login\?next=\/checkout"\)/);
 });
 
-test("guest checkout collects required delivery details and optional contact information", () => {
+test("guest checkout requires full name, phone, email, complete address, city and postal code", () => {
   for (const field of [
-    "recipientName", "phone", "secondPhone", "email", "addressLine1",
-    "addressLine2", "city", "province", "postalCode", "note"
+    "recipientName", "phone", "email", "addressLine1", "city", "postalCode"
   ]) {
     assert.ok(checkoutForm.includes(field), "Missing guest checkout field " + field);
   }
-  assert.match(checkoutForm, /Second phone <small>\(optional\)<\/small>/);
-  assert.match(checkoutForm, /Email <small>\(optional\)<\/small>/);
-  assert.match(checkoutForm, /Delivery note <small>\(optional\)<\/small>/);
+  assert.match(checkoutForm, /<span>Email address<\/span>/);
+  assert.match(checkoutForm, /type="email"[\s\S]*required/);
+  assert.match(checkoutForm, /<span>Postal code<\/span>/);
+  assert.match(checkoutForm, /pattern="\[0-9\]\{5\}"/);
+  assert.match(checkoutActions, /email: z\.string\(\)\.trim\(\)\.email\(\)\.max\(254\)/);
+  assert.match(checkoutActions, /postalCode: z\.string\(\)\.trim\(\)\.regex\(\/\^\\d\{5\}\$\//);
   assert.match(checkoutActions, /guestCheckoutDetailsSchema/);
   assert.match(checkoutActions, /phonePattern/);
   assert.match(checkoutActions, /resolveCheckoutAddress/);
@@ -110,9 +114,69 @@ test("receipt uploads are private, size-limited and have a post-order fallback o
   assert.match(paymentProof, /Use this secure upload only if the original receipt upload needs to be completed or replaced/);
 });
 
+
+test("Cash on Delivery is the first and default payment choice; online payment remains optional", () => {
+  assert.match(checkoutForm, /methods\.find\(\(method\) => method\.method_code === "cod"\)/);
+  assert.match(checkoutForm, /const orderedMethods = useMemo/);
+  assert.match(checkoutForm, /orderedMethods\.map/);
+  assert.match(checkoutForm, /Default option · Pay when your order arrives/);
+  assert.match(checkoutForm, /Optional · Pay now and upload your receipt/);
+  assert.match(checkoutForm, /proofRequired && !paymentProofFile/);
+});
+
+test("new online orders are surfaced in the admin orders panel with customer actions", () => {
+  assert.match(adminOrders, /New orders awaiting confirmation/);
+  assert.match(adminOrders, /status", "new"/);
+  assert.match(adminOrders, /Email customer/);
+  assert.match(adminOrders, /Review order/);
+  assert.match(adminOrders, /order_payments/);
+});
+
+test("admin order detail presents the full manual Leopards booking handoff", () => {
+  assert.match(adminOrder, /Leopards manual booking details/);
+  assert.match(adminOrder, /Recipient name/);
+  assert.match(adminOrder, /Primary phone/);
+  assert.match(adminOrder, /Customer email/);
+  assert.match(adminOrder, /Full delivery address/);
+  assert.match(adminOrder, /Postal code/);
+  assert.match(adminOrder, /Collect on delivery/);
+  assert.match(adminOrder, /tracking\/CN number/);
+});
+
+test("order submission immediately attempts transactional email delivery without failing the order", () => {
+  assert.match(checkoutActions, /dispatchOrderEmails\(environment\)/);
+  assert.match(checkoutActions, /dispatchNotificationOutbox\(environment, origin, 5\)/);
+  assert.match(checkoutActions, /Email provider is not configured; order emails remain queued/);
+  assert.match(checkoutActions, /Email delivery must never undo an order/);
+  assert.match(notificationDispatch, /SUPPORT_INBOX_EMAIL/);
+  assert.match(notificationDispatch, /Customer phone/);
+  assert.match(notificationDispatch, /Delivery address/);
+  assert.match(notificationDispatch, /You do not need a customer account/);
+});
+
 test("guest checkout errors do not expose Supabase Auth setup instructions to customers", () => {
   assert.doesNotMatch(guestSession, /Allow anonymous sign-ins/);
   assert.match(guestSession, /We could not prepare guest checkout right now/);
   assert.match(checkoutPage, /proof-required/);
 });
 
+
+
+test("checkout entry is allowed when at least one delivery zone is configured, while quote validation protects unfinished zones", () => {
+  assert.match(readiness, /export function canStartCheckout/);
+  assert.match(readiness, /zone\.shipping_fee_minor === null/);
+  assert.match(checkoutPage, /canStartCheckout\(zones \|\| \[\], configuredMethods \|\| \[\]\)/);
+  assert.match(checkoutPage, /if \(settings\?\.checkout_enabled !== true \|\| !hasConfiguredRoute\)/);
+});
+
+test("guest order form keeps only the essentials requested by the store", () => {
+  assert.match(checkoutForm, /Full name/);
+  assert.match(checkoutForm, /Phone \/ WhatsApp/);
+  assert.match(checkoutForm, /Email address/);
+  assert.match(checkoutForm, /Delivery address/);
+  assert.match(checkoutForm, /City/);
+  assert.match(checkoutForm, /Postal code/);
+  assert.doesNotMatch(checkoutForm, /Second phone <small>\(optional\)/);
+  assert.doesNotMatch(checkoutForm, /Province \/ region/);
+  assert.doesNotMatch(checkoutForm, /Delivery note <small>\(optional\)/);
+});

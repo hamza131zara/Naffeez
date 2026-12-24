@@ -45,6 +45,15 @@ function messageFor(
   const name = String(order.customer_name_snapshot || "Customer");
   const amount = formatPkr(Number(order.total_minor || 0));
   const status = String(payment?.payment_status || order.status || "pending").replaceAll("_", " ");
+  const paymentMethod = String(payment?.method_code || "unknown").replaceAll("_", " ");
+  const isAdmin = item.recipient_type === "admin";
+  const deliveryAddress = [
+    order.address_line1_snapshot,
+    order.address_line2_snapshot,
+    order.city_snapshot,
+    order.province_snapshot,
+    order.postal_code_snapshot
+  ].filter(Boolean).map(String).join(", ");
   const orderLink = origin + (item.recipient_type === "admin"
     ? "/admin/orders/" + item.order_id
     : "/account/orders/" + item.order_id);
@@ -57,7 +66,7 @@ function messageFor(
   switch (item.event_type) {
     case "order_received":
       title = "We received your Naffeez order";
-      intro = "Hello " + name + ", your order " + number + " has been received. Payment status: " + status + ".";
+      intro = "Hello " + name + ", your order " + number + " has been received. Payment method: " + paymentMethod + ". You do not need a customer account. Keep this order number for any questions; the Naffeez team will contact you if anything is needed.";
       break;
     case "invoice_ready":
       title = "Your Naffeez invoice is ready";
@@ -73,7 +82,7 @@ function messageFor(
       break;
     case "payment_rejected":
       title = "An update is needed for your Naffeez payment";
-      intro = "The submitted payment proof for order " + number + " could not be accepted. Please sign in to review the note and contact support if you need help.";
+      intro = "The submitted payment proof for order " + number + " could not be accepted. Please reply to this email or contact Naffeez support and quote your order number.";
       break;
     case "cod_collected":
       title = "Cash on Delivery was recorded";
@@ -82,35 +91,45 @@ function messageFor(
     case "order_status": {
       const next = String(item.payload_json?.to_status || "updated").replaceAll("_", " ");
       title = "Your Naffeez order is " + next;
-      intro = "Order " + number + " has moved to " + next + ".";
+      intro = next === "dispatched"
+        ? "Order " + number + " has been handed to the courier. The courier will send tracking updates to the phone number and email provided at checkout."
+        : "Order " + number + " has moved to " + next + ".";
       break;
     }
     case "admin_new_order":
       title = "New Naffeez order · " + number;
-      intro = "A new " + String(order.source || "online") + " order was created.";
+      intro = "A new " + String(order.source || "online") + " order was placed. Review the customer contact and delivery details below, then confirm the order and book the parcel manually with Leopards when it is ready.";
       break;
     case "admin_payment_review":
       title = "Payment proof needs review · " + number;
       intro = "A customer submitted a payment proof for manual review.";
       break;
   }
-  const isAdmin = item.recipient_type === "admin";
   const detailRows = [
     ["Order", number],
     ["Customer", name],
     ["Amount", amount],
-    ["Payment / status", status]
+    ["Payment method", paymentMethod],
+    ["Payment status", status],
+    ...(isAdmin ? [
+      ["Customer phone", String(order.customer_phone_snapshot || "Not provided")],
+      ["Customer email", String(order.customer_email_snapshot || "Not provided")],
+      ["Delivery address", deliveryAddress || "Not provided"],
+      ["Delivery instructions", String(order.delivery_instructions_snapshot || "None")],
+      ["Order source", String(order.source || "online")]
+    ] : [])
   ].map(([label, value]) => "<tr><td style='padding:8px 12px;color:#666'>" + escapeHtml(label) +
     "</td><td style='padding:8px 12px;font-weight:600'>" + escapeHtml(value) + "</td></tr>").join("");
   const actionUrl = item.event_type === "invoice_ready" ? invoiceLink : orderLink;
-  const actionLabel = item.event_type === "invoice_ready" ? "View invoice" : isAdmin ? "Open Admin order" : "View order";
+  const actionLabel = item.event_type === "invoice_ready" ? "View invoice" : "Open Admin order";
+  const showAction = isAdmin || item.event_type === "invoice_ready";
   const html = "<div style='font-family:Arial,sans-serif;color:#111;max-width:620px;margin:auto;padding:28px'>" +
     "<p style='font-size:22px;font-weight:800;letter-spacing:2px'>NAFFEEZ</p>" +
     "<h1 style='font-size:22px'>" + escapeHtml(title) + "</h1>" +
     "<p style='line-height:1.6'>" + escapeHtml(intro) + "</p>" +
     "<table style='width:100%;border-collapse:collapse;background:#f5f5f5'>" + detailRows + "</table>" +
-    "<p style='margin:24px 0'><a style='display:inline-block;background:#111;color:#fff;padding:12px 18px;text-decoration:none' href='" +
-    escapeHtml(actionUrl) + "'>" + escapeHtml(actionLabel) + "</a></p>" +
+    (showAction ? "<p style='margin:24px 0'><a style='display:inline-block;background:#111;color:#fff;padding:12px 18px;text-decoration:none' href='" +
+      escapeHtml(actionUrl) + "'>" + escapeHtml(actionLabel) + "</a></p>" : "") +
     "<p style='font-size:12px;color:#777'>This is a transactional message related to an order or account activity. It is not a marketing subscription.</p>" +
     "</div>";
   const text = title + "\n\n" + intro + "\nOrder: " + number + "\nAmount: " + amount + "\nPayment/status: " + status + "\n" + actionUrl;
@@ -167,7 +186,7 @@ export async function dispatchNotificationOutbox(
     }
 
     const [{ data: order }, { data: payment }, { data: invoice }] = await Promise.all([
-      admin.from("orders").select("id,order_number,customer_name_snapshot,customer_email_snapshot,total_minor,status,source")
+      admin.from("orders").select("id,order_number,customer_name_snapshot,customer_phone_snapshot,customer_second_phone_snapshot,customer_email_snapshot,address_line1_snapshot,address_line2_snapshot,city_snapshot,province_snapshot,postal_code_snapshot,delivery_instructions_snapshot,total_minor,status,source")
         .eq("id", item.order_id).eq("deployment_environment", environment).maybeSingle(),
       admin.from("order_payments").select("payment_status,method_code")
         .eq("order_id", item.order_id).eq("deployment_environment", environment).maybeSingle(),

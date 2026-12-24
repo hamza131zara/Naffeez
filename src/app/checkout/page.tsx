@@ -6,7 +6,7 @@ import { CheckoutGuestSessionBootstrap } from "@/components/checkout-guest-sessi
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
-import { getCheckoutReadiness } from "@/lib/checkout/readiness";
+import { canStartCheckout, getCheckoutReadiness } from "@/lib/checkout/readiness";
 
 export const metadata = { title: "Secure checkout" };
 export const dynamic = "force-dynamic";
@@ -31,15 +31,16 @@ export default async function CheckoutPage({ searchParams }: {
       .eq("deployment_environment", environment)
   ]);
   const readiness = getCheckoutReadiness(zones || [], configuredMethods || []);
+  const hasConfiguredRoute = canStartCheckout(zones || [], configuredMethods || []);
 
-  if (settings?.checkout_enabled !== true || !readiness.ready) {
+  if (settings?.checkout_enabled !== true || !hasConfiguredRoute) {
     return <div className="container page-section--compact">
       <div className="empty-state">
         <p className="eyebrow">NAFFEEZ · SECURE CHECKOUT</p>
         <h1>Checkout is being prepared.</h1>
-        <p>Online ordering is not available in this area yet. Your bag has not been submitted, no order has been created, and no guest account was created.</p>
-        {!readiness.ready && <div className="auth-message auth-message--error" role="alert">
-          <strong>Delivery or payment setup needs attention:</strong>
+        <p>Your bag is saved. Online ordering opens for delivery areas with a configured delivery fee and an available payment method. You do not need to register or sign in.</p>
+        {!hasConfiguredRoute && <div className="auth-message auth-message--error" role="alert">
+          <strong>Checkout setup needs attention:</strong>
           <ul>{readiness.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
         </div>}
         <Link className="button button--primary" href="/cart">Return to your bag</Link>

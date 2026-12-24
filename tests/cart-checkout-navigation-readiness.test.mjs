@@ -34,13 +34,13 @@ test("cart storage failures are visible and prevent checkout from losing the bag
 
 test("checkout switch and real delivery/payment readiness are checked before any guest session bootstrap", () => {
   const settingsQuery = checkoutPage.indexOf("from(\"checkout_settings\")");
-  const readinessCheck = checkoutPage.indexOf("if (settings?.checkout_enabled !== true || !readiness.ready)");
+  const readinessCheck = checkoutPage.indexOf("if (settings?.checkout_enabled !== true || !hasConfiguredRoute)");
   const guestBootstrap = checkoutPage.indexOf("<CheckoutGuestSessionBootstrap />");
   assert.ok(settingsQuery >= 0, "environment checkout switch must be queried");
   assert.ok(checkoutPage.includes("getCheckoutReadiness(zones || [], configuredMethods || [])"));
   assert.ok(readinessCheck > settingsQuery, "readiness must be checked after settings are loaded");
   assert.ok(guestBootstrap > readinessCheck, "guest bootstrap must follow both availability checks");
-  assert.match(checkoutPage, /no guest account was created/);
+  assert.match(checkoutPage, /Your bag is saved/);
   assert.match(checkoutPage, /readiness\.warnings\.map/);
 });
 
@@ -99,6 +99,6 @@ test("checkout readiness accepts configured zones and rejects missing fee or uns
 test("admin UI shows readiness blockers and the server action enforces the same validation", () => {
   assert.match(checkoutSettingsPage, /Checkout readiness blockers/);
   assert.match(checkoutSettingsPage, /getCheckoutReadiness\(zones, methods\)/);
-  assert.match(checkoutSettingsActions, /getCheckoutReadiness\(zones \|\| \[\], methods \|\| \[\]\)/);
-  assert.match(checkoutSettingsActions, /if \(!readiness\.ready\) redirect\("\/admin\/checkout-settings\?error=coverage"\)/);
+  assert.match(checkoutSettingsActions, /canStartCheckout\(zones \|\| \[\], methods \|\| \[\]\)/);
+  assert.match(checkoutSettingsActions, /if \(!hasConfiguredRoute\) redirect\("\/admin\/checkout-settings\?error=coverage"\)/);
 });

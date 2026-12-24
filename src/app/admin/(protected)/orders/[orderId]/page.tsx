@@ -134,6 +134,38 @@ export default async function AdminOrderDetailPage({ params, searchParams }: {
     </div>
 
     <section className="admin-settings-panel">
+      <div className="admin-panel-heading">
+        <div>
+          <p className="eyebrow">COURIER HANDOFF</p>
+          <h2>Leopards manual booking details</h2>
+          <p>After confirming the order, enter these exact customer details in the Leopards merchant portal. Naffeez does not book the parcel automatically.</p>
+        </div>
+        <span className="admin-status-pill">Manual booking</span>
+      </div>
+      <dl className="admin-order-definition-list">
+        <div><dt>Recipient name</dt><dd>{order.customer_name_snapshot}</dd></div>
+        <div><dt>Primary phone</dt><dd><a className="text-action" href={"tel:" + order.customer_phone_snapshot}>{order.customer_phone_snapshot}</a></dd></div>
+        <div><dt>Alternate phone</dt><dd>{order.customer_second_phone_snapshot || "Not provided"}</dd></div>
+        <div><dt>Customer email</dt><dd>{order.customer_email_snapshot
+          ? <a className="text-action" href={"mailto:" + order.customer_email_snapshot + "?subject=" + encodeURIComponent("Naffeez order " + order.order_number)}>Email customer</a>
+          : "Not provided"}</dd></div>
+        <div><dt>Full delivery address</dt><dd>{order.address_line1_snapshot}{order.address_line2_snapshot ? ", " + order.address_line2_snapshot : ""}, {order.city_snapshot}{order.province_snapshot ? ", " + order.province_snapshot : ""}, Pakistan</dd></div>
+        <div><dt>Postal code</dt><dd>{order.postal_code_snapshot || "Not provided"}</dd></div>
+        <div><dt>Delivery instructions</dt><dd>{order.delivery_instructions_snapshot || "None"}</dd></div>
+        {payment?.method_code === "cod" && <div><dt>Collect on delivery</dt><dd><strong>{formatPKR(order.total_minor)}</strong> · Cash on Delivery</dd></div>}
+      </dl>
+      <div className="form-note">
+        <strong>Manual dispatch steps:</strong>
+        <ol>
+          <li>Confirm the order and its payment method in Naffeez.</li>
+          <li>Book the shipment in the Leopards merchant portal using the recipient, phone, email and address above.</li>
+          <li>For COD, enter the order total as the collection amount only if the customer selected Cash on Delivery.</li>
+          <li>After Leopards accepts the parcel and issues its tracking/CN number, mark the order as Dispatched in Naffeez. Leopards handles its own customer tracking SMS/email based on the contact details entered in its booking.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section className="admin-settings-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">ORDER ITEMS</p><h2>Items and totals</h2></div></div>
       {(items || []).length ? <div className="admin-table-wrap">
         <table className="admin-table">
