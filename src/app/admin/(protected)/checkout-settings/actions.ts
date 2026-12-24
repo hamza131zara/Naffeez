@@ -10,7 +10,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { recordAdminAudit } from "@/lib/admin/audit";
-import { getCheckoutReadiness } from "@/lib/checkout/readiness";
+import { canStartCheckout } from "@/lib/checkout/readiness";
 
 function field(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -51,8 +51,8 @@ export async function saveCheckoutSettings(formData: FormData) {
         .select("method_code,is_active")
         .eq("deployment_environment", environment)
     ]);
-    const readiness = getCheckoutReadiness(zones || [], methods || []);
-    if (!readiness.ready) redirect("/admin/checkout-settings?error=coverage");
+    const hasConfiguredRoute = canStartCheckout(zones || [], methods || []);
+    if (!hasConfiguredRoute) redirect("/admin/checkout-settings?error=coverage");
   }
 
   const { data: before } = await admin.from("checkout_settings").select("*")
