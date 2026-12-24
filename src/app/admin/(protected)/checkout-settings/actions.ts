@@ -10,6 +10,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { recordAdminAudit } from "@/lib/admin/audit";
+import { getCheckoutReadiness } from "@/lib/checkout/readiness";
 
 function field(formData: FormData, key: string) {
   return String(formData.get(key) ?? "").trim();
@@ -43,19 +44,15 @@ export async function saveCheckoutSettings(formData: FormData) {
   const admin = createSupabaseAdminClient();
   if (checkoutEnabled) {
     const [{ data: zones }, { data: methods }] = await Promise.all([
-      admin.from("delivery_zones").select("cod_enabled,prepaid_enabled")
-        .eq("deployment_environment", environment).eq("is_active", true),
-      admin.from("checkout_payment_methods").select("method_code")
-        .eq("deployment_environment", environment).eq("is_active", true)
+      admin.from("delivery_zones")
+        .select("id,zone_name,is_active,shipping_fee_minor,free_shipping_min_minor,cod_enabled,prepaid_enabled")
+        .eq("deployment_environment", environment),
+      admin.from("checkout_payment_methods")
+        .select("method_code,is_active")
+        .eq("deployment_environment", environment)
     ]);
-    if (!zones?.length || !methods?.length) redirect("/admin/checkout-settings?error=coverage");
-
-    const activeMethods = new Set(methods.map((item) => item.method_code));
-    if ((activeMethods.has("cod") && !zones.some((zone) => zone.cod_enabled)) ||
-        ([...activeMethods].some((code) => code === "easypaisa" || code === "bank_transfer") &&
-          !zones.some((zone) => zone.prepaid_enabled))) {
-      redirect("/admin/checkout-settings?error=coverage");
-    }
+    const readiness = getCheckoutReadiness(zones || [], methods || []);
+    if (!readiness.ready) redirect("/admin/checkout-settings?error=coverage");
   }
 
   const { data: before } = await admin.from("checkout_settings").select("*")
