@@ -320,8 +320,10 @@ export default async function HomePage() {
 
 
       {(homeBlocks.perksIntro.enabled || homeBlocks.voucherBanner.enabled || homeBlocks.giftFeature.enabled) && <div className="homepage-perks">
-        {homeBlocks.perksIntro.enabled && <section className="container homepage-perks__heading homepage-managed-section" style={blockSectionStyle(homeBlocks.perksIntro)}>
-          {renderBlockHeading(homeBlocks.perksIntro)}
+        {homeBlocks.perksIntro.enabled && <section className="homepage-perks__heading homepage-managed-section" style={blockSectionStyle(homeBlocks.perksIntro)}>
+          <div className="container homepage-perks__heading-inner">
+            {renderBlockHeading(homeBlocks.perksIntro)}
+          </div>
         </section>}
 
         {homeBlocks.voucherBanner.enabled && <section className="homepage-voucher-banner homepage-managed-section" style={blockSectionStyle(homeBlocks.voucherBanner)}>
