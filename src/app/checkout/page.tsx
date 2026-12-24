@@ -104,10 +104,12 @@ export default async function CheckoutPage({ searchParams }: {
     </header>
     {params.error && <p className="auth-message auth-message--error" role="alert">
       {params.error === "guest-session"
-        ? "We could not start a secure guest checkout session. Please refresh and try again, or contact Naffeez support."
+        ? "We could not prepare guest checkout. Please refresh and try again, or contact Naffeez support."
         : params.error === "details"
           ? "Please complete your name, phone and delivery address before placing the order. Your order has not been submitted."
-          : "We could not place that order. Your order was not confirmed. Verify your details, bag and payment selection, then try again."}
+          : params.error === "proof-required"
+            ? "For prepaid orders, attach a clear screenshot of your completed transfer before placing the order. JPG, PNG or PDF files up to 5 MB are accepted."
+            : "We could not place that order. Your order was not confirmed. Verify your details, bag and payment selection, then try again."}
     </p>}
     {!guestMode && !profile?.full_name && <p className="auth-message auth-message--error">
       Complete your name in <Link href="/account">account settings</Link> before checkout.

@@ -102,6 +102,8 @@ export function CheckoutForm({
   );
   const [voucherCode, setVoucherCode] = useState("");
   const [giftCardCode, setGiftCardCode] = useState("");
+  const [paymentProofFile, setPaymentProofFile] = useState<File | null>(null);
+  const [paymentReference, setPaymentReference] = useState("");
   const [guestDetails, setGuestDetails] = useState({
     recipientName: "",
     phone: "",
@@ -161,6 +163,12 @@ export function CheckoutForm({
     previewState.fingerprint === quoteFingerprint;
 
   const selectedMethod = methods.find((method) => method.method_code === paymentMethod);
+  const proofRequired = quoteIsCurrent && Boolean(
+    previewState.quote &&
+    previewState.quote.total_minor > 0 &&
+    previewState.quote.payment_method_code !== "cod" &&
+    previewState.quote.payment_method_code !== "gift_card"
+  );
 
   function saveCart(next: CartLine[]) {
     try {
@@ -338,7 +346,7 @@ export function CheckoutForm({
           {selectedMethod.bank_name && <p><strong>Bank:</strong> {selectedMethod.bank_name}</p>}
           {selectedMethod.account_reference && <p><strong>Account / mobile:</strong> {selectedMethod.account_reference}</p>}
           {selectedMethod.instructions && <p>{selectedMethod.instructions}</p>}
-          <p className="form-note">Transfer only after the server verifies your final order total. You will upload a receipt after placing the order.</p>
+          <p className="form-note">First verify your order total. Then attach your payment screenshot in the order summary before placing the order. Naffeez will receive the screenshot with your order for payment review.</p>
         </div>}
       </section>
 
@@ -425,11 +433,51 @@ export function CheckoutForm({
           </div>
         </div>
       </div>)}
-      <form action={createCustomerCheckoutOrder} className="checkout-place-form">
+      <form action={createCustomerCheckoutOrder} className="checkout-place-form" encType="multipart/form-data">
         {hiddenFields}
         <input type="hidden" name="idempotency_key" value={idempotencyKey} />
-        <button className="button button--primary" type="submit" disabled={!quoteIsCurrent || !canVerify}>
-          {quoteIsCurrent ? "Place order · " + formatPKR(previewState.quote?.total_minor || 0) : "Verify your order to continue"}
+        {proofRequired && <section className="checkout-proof-inline" aria-label="Payment screenshot">
+          <p className="eyebrow">PAYMENT CONFIRMATION</p>
+          <h3>Attach your payment screenshot</h3>
+          <p className="form-note">
+            Transfer {formatPKR(previewState.quote?.total_minor || 0)} using the selected payment method, then attach the screenshot here.
+            Your order and receipt will be submitted together.
+          </p>
+          <label className="checkout-field">
+            <span>Payment screenshot · JPG, PNG or PDF · up to 5 MB</span>
+            <input
+              type="file"
+              name="payment_proof_file"
+              accept="image/jpeg,image/png,application/pdf"
+              required
+              onChange={(event) => setPaymentProofFile(event.target.files?.[0] || null)}
+            />
+          </label>
+          <label className="checkout-field">
+            <span>Transaction reference <small>(optional)</small></span>
+            <input
+              name="customer_reference"
+              value={paymentReference}
+              onChange={(event) => setPaymentReference(event.target.value)}
+              maxLength={120}
+              placeholder="Easypaisa / bank transaction ID"
+            />
+          </label>
+          {paymentProofFile && <p className="auth-message auth-message--success" role="status">
+            Screenshot selected: {paymentProofFile.name}
+          </p>}
+          <p className="form-note">Your receipt is uploaded to private storage and is only visible to authorized Naffeez staff for payment review.</p>
+        </section>}
+        <button
+          className="button button--primary"
+          type="submit"
+          disabled={!quoteIsCurrent || !canVerify || (proofRequired && !paymentProofFile)}
+        >
+          {!quoteIsCurrent
+            ? "Verify your order to continue"
+            : proofRequired
+              ? "Place order & submit receipt · " + formatPKR(previewState.quote?.total_minor || 0)
+              : "Place order · " + formatPKR(previewState.quote?.total_minor || 0)}
         </button>
       </form>
       <p className="form-note">Place Order rechecks current prices, stock, delivery, voucher usage, gift-card balance and payment settings inside one database transaction.</p>

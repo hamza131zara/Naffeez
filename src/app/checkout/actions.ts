@@ -1,7 +1,7 @@
 "use server";
 
 import "server-only";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -267,6 +267,50 @@ export async function createCustomerCheckoutOrder(formData: FormData) {
     ? await resolveCheckoutAddress(admin, user.id, parsed.guestDetails)
     : parsed.addressId;
   if (!resolvedAddressId) redirect("/checkout?error=details");
+
+  // A retry with the same key should return the existing order instead of
+  // quoting against stock that this order has already reserved.
+  const { data: existingOrder } = await admin.from("orders")
+    .select("id")
+    .eq("deployment_environment", environment)
+    .eq("user_id", user.id)
+    .eq("idempotency_key", idempotency.data)
+    .maybeSingle();
+  if (existingOrder?.id) {
+    revalidatePath("/account/orders");
+    revalidatePath("/admin/orders");
+    revalidatePath("/admin/payments");
+    redirect("/account/orders/" + existingOrder.id + "?created=1");
+  }
+
+  // Recalculate on the server to determine whether this order actually needs
+  // a receipt. A gift card that covers the full total must not require a file.
+  const { data: quoteData, error: quoteError } = await admin.rpc("checkout_preview_quote", {
+    p_user_id: user.id,
+    p_environment: environment,
+    p_address_id: resolvedAddressId,
+    p_payment_method_code: parsed.payment,
+    p_items: parsed.items as unknown as Json,
+    p_voucher_code: parsed.voucher,
+    p_gift_card_hash: parsed.giftCardHash
+  });
+  if (quoteError || !quoteData || typeof quoteData !== "object") {
+    redirect("/checkout?error=checkout");
+  }
+  const quote = quoteData as unknown as CheckoutQuote;
+  const proofRequired = quote.total_minor > 0 &&
+    quote.payment_method_code !== "cod" &&
+    quote.payment_method_code !== "gift_card";
+  const proofFile = formData.get("payment_proof_file");
+  const customerReference = field(formData, "customer_reference").slice(0, 120);
+  const isSupportedProof = proofFile instanceof File &&
+    ["image/jpeg", "image/png", "application/pdf"].includes(proofFile.type) &&
+    proofFile.size >= 1 && proofFile.size <= 5 * 1024 * 1024;
+
+  if (proofRequired && !isSupportedProof) {
+    redirect("/checkout?error=proof-required");
+  }
+
   const { data, error } = await admin.rpc("checkout_create_order", {
     p_user_id: user.id,
     p_environment: environment,
@@ -299,10 +343,67 @@ export async function createCustomerCheckoutOrder(formData: FormData) {
   }
   if (!orderId || !uuid.safeParse(orderId).success) redirect("/checkout?error=checkout");
 
+  const { data: payment, error: paymentLookupError } = await admin.from("order_payments")
+    .select("method_code,payment_status")
+    .eq("deployment_environment", environment)
+    .eq("order_id", orderId)
+    .maybeSingle();
+  if (paymentLookupError || !payment) {
+    console.error("[checkout] Created order payment could not be read", {
+      code: paymentLookupError?.code,
+      message: paymentLookupError?.message
+    });
+    redirect("/account/orders/" + orderId + "?created=1&error=proof");
+  }
+
+  let proofSubmitted = payment.payment_status === "proof_submitted";
+  if (payment.payment_status === "awaiting_proof") {
+    // The server uploads the screenshot to the private bucket, then records it
+    // against the newly created order. The browser never receives a public URL.
+    if (!isSupportedProof || !(proofFile instanceof File)) {
+      redirect("/account/orders/" + orderId + "?created=1&error=proof");
+    }
+    const extension = proofFile.type === "image/jpeg" ? "jpg"
+      : proofFile.type === "image/png" ? "png" : "pdf";
+    const storagePath = user.id + "/" + orderId + "/" + randomUUID() + "." + extension;
+    const { error: uploadError } = await admin.storage.from("payment-proofs").upload(
+      storagePath,
+      proofFile,
+      { contentType: proofFile.type, upsert: false }
+    );
+    if (uploadError) {
+      console.error("[checkout] Payment screenshot upload failed", {
+        code: uploadError.name,
+        message: uploadError.message
+      });
+      redirect("/account/orders/" + orderId + "?created=1&error=proof");
+    }
+
+    const { error: proofError } = await admin.rpc("checkout_submit_payment_proof", {
+      p_user_id: user.id,
+      p_environment: environment,
+      p_order_id: orderId,
+      p_storage_path: storagePath,
+      p_mime_type: proofFile.type,
+      p_file_size_bytes: proofFile.size,
+      p_customer_reference: customerReference || null
+    });
+    if (proofError) {
+      await admin.storage.from("payment-proofs").remove([storagePath]);
+      console.error("[checkout] Payment screenshot could not be attached to order", {
+        code: proofError.code,
+        message: proofError.message
+      });
+      redirect("/account/orders/" + orderId + "?created=1&error=proof");
+    }
+    proofSubmitted = true;
+  }
+
   revalidatePath("/account/orders");
+  revalidatePath("/account/orders/" + orderId);
   revalidatePath("/admin/orders");
   revalidatePath("/admin/payments");
-  redirect("/account/orders/" + orderId + "?created=1");
+  redirect("/account/orders/" + orderId + (proofSubmitted ? "?created=1&proof=received" : "?created=1"));
 }
 
 export async function submitCheckoutPaymentProof(formData: FormData) {

@@ -85,3 +85,34 @@ test("guest orders keep the existing payment proof flow bound to the temporary c
   assert.match(paymentProof, /submitCheckoutPaymentProof/);
   assert.match(checkoutActions, /checkout_submit_payment_proof/);
 });
+
+test("prepaid customers attach their screenshot during order submission while COD stays one-step", () => {
+  assert.match(checkoutForm, /payment_proof_file/);
+  assert.match(checkoutForm, /accept="image\/jpeg,image\/png,application\/pdf"/);
+  assert.match(checkoutForm, /Attach your payment screenshot/);
+  assert.match(checkoutForm, /Place order & submit receipt/);
+  assert.match(checkoutForm, /proofRequired && !paymentProofFile/);
+  assert.match(checkoutActions, /checkout_preview_quote/);
+  assert.match(checkoutActions, /proofRequired && !isSupportedProof/);
+  assert.match(checkoutActions, /payment\.payment_status === "awaiting_proof"/);
+  assert.match(checkoutActions, /\.from\("payment-proofs"\)\.upload/);
+  assert.match(checkoutActions, /checkout_submit_payment_proof/);
+  assert.match(checkoutActions, /proof=received/);
+  assert.match(checkoutForm, /method_code !== "cod"/);
+});
+
+test("receipt uploads are private, size-limited and have a post-order fallback only for upload failures", () => {
+  assert.match(checkoutActions, /5 \* 1024 \* 1024/);
+  assert.match(checkoutActions, /image\/jpeg/);
+  assert.match(checkoutActions, /image\/png/);
+  assert.match(checkoutActions, /application\/pdf/);
+  assert.match(checkoutActions, /\.storage\.from\("payment-proofs"\)\.remove/);
+  assert.match(paymentProof, /Use this secure upload only if the original receipt upload needs to be completed or replaced/);
+});
+
+test("guest checkout errors do not expose Supabase Auth setup instructions to customers", () => {
+  assert.doesNotMatch(guestSession, /Allow anonymous sign-ins/);
+  assert.match(guestSession, /We could not prepare guest checkout right now/);
+  assert.match(checkoutPage, /proof-required/);
+});
+
