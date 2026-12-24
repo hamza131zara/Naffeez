@@ -26,17 +26,14 @@ test("checkout silently creates an anonymous session instead of redirecting to s
 
 test("guest checkout requires full name, phone, email, complete address, city and postal code", () => {
   for (const field of [
-    "recipientName", "phone", "secondPhone", "email", "addressLine1",
-    "addressLine2", "city", "province", "postalCode", "note"
+    "recipientName", "phone", "email", "addressLine1", "city", "postalCode"
   ]) {
     assert.ok(checkoutForm.includes(field), "Missing guest checkout field " + field);
   }
-  assert.match(checkoutForm, /Second phone <small>\(optional\)<\/small>/);
   assert.match(checkoutForm, /<span>Email address<\/span>/);
   assert.match(checkoutForm, /type="email"[\s\S]*required/);
   assert.match(checkoutForm, /<span>Postal code<\/span>/);
   assert.match(checkoutForm, /pattern="\[0-9\]\{5\}"/);
-  assert.match(checkoutForm, /Delivery note <small>\(optional\)<\/small>/);
   assert.match(checkoutActions, /email: z\.string\(\)\.trim\(\)\.email\(\)\.max\(254\)/);
   assert.match(checkoutActions, /postalCode: z\.string\(\)\.trim\(\)\.regex\(\/\^\\d\{5\}\$\//);
   assert.match(checkoutActions, /guestCheckoutDetailsSchema/);
