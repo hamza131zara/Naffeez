@@ -99,6 +99,6 @@ test("checkout readiness accepts configured zones and rejects missing fee or uns
 test("admin UI shows readiness blockers and the server action enforces the same validation", () => {
   assert.match(checkoutSettingsPage, /Checkout readiness blockers/);
   assert.match(checkoutSettingsPage, /getCheckoutReadiness\(zones, methods\)/);
-  assert.match(checkoutSettingsActions, /getCheckoutReadiness\(zones \|\| \[\], methods \|\| \[\]\)/);
-  assert.match(checkoutSettingsActions, /if \(!readiness\.ready\) redirect\("\/admin\/checkout-settings\?error=coverage"\)/);
+  assert.match(checkoutSettingsActions, /canStartCheckout\(zones \|\| \[\], methods \|\| \[\]\)/);
+  assert.match(checkoutSettingsActions, /if \(!hasConfiguredRoute\) redirect\("\/admin\/checkout-settings\?error=coverage"\)/);
 });
