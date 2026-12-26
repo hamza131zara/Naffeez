@@ -2,13 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { formatPKR } from "@/lib/format";
 import { parseCartLines } from "@/lib/cart/cart-helpers.mjs";
 import {
-  previewCheckoutQuote,
-  createCustomerCheckoutOrder,
-  type CheckoutActionState
+  createCustomerCheckoutOrder
 } from "@/app/checkout/actions";
 
 type CartLine = {
@@ -50,7 +48,6 @@ type PaymentMethod = {
 
 const CART_KEY = "naffeez-cart-v1";
 const SERVER_CART_SNAPSHOT = "__naffeez_cart_server_snapshot__";
-const initialState: CheckoutActionState = { status: "idle", message: "" };
 
 function subscribeToCart(onChange: () => void) {
   window.addEventListener("naffeez:cart-updated", onChange);
@@ -120,29 +117,12 @@ export function CheckoutForm({
     postalCode: "",
     note: ""
   });
-  const [previewState, previewAction, previewPending] = useActionState(
-    previewCheckoutQuote,
-    initialState
-  );
-
   const itemsJson = useMemo(
     () => JSON.stringify(lines.map((line) => ({
       variant_id: line.variantId,
       quantity: line.quantity
     }))),
     [lines]
-  );
-
-  const guestDetailsFingerprint = guestMode ? JSON.stringify(guestDetails) : "";
-  const quoteFingerprint = useMemo(
-    () => [
-      itemsJson,
-      guestMode ? guestDetailsFingerprint : addressId,
-      paymentMethod,
-      voucherCode.trim().toUpperCase(),
-      giftCardCode.trim().toUpperCase()
-    ].join("|"),
-    [itemsJson, guestMode, guestDetailsFingerprint, addressId, paymentMethod, voucherCode, giftCardCode]
   );
 
   const isValidGuestPhone = (value: string) =>
@@ -157,15 +137,11 @@ export function CheckoutForm({
     /^\d{5}$/.test(guestDetails.postalCode.trim()) &&
     guestDetails.note.length <= 500
   );
-  const canVerify = guestMode ? guestDetailsValid : Boolean(addressId);
+  const canPlaceOrder = guestMode ? guestDetailsValid : Boolean(addressId);
 
   function updateGuestDetail(field: keyof typeof guestDetails, value: string) {
     setGuestDetails((current) => ({ ...current, [field]: value }));
   }
-
-  const quoteIsCurrent =
-    previewState.status === "success" &&
-    previewState.fingerprint === quoteFingerprint;
 
   const selectedMethod = methods.find((method) => method.method_code === paymentMethod);
 
@@ -375,43 +351,6 @@ export function CheckoutForm({
         <p className="form-note">Use one voucher per order. A valid gift-card balance can be combined with one voucher. The server enforces every campaign term and gift-card balance.</p>
       </section>
 
-      <section className="checkout-panel">
-        <p className="eyebrow">04 · VERIFY ORDER</p>
-        <h2>Confirm your current total</h2>
-        <form action={previewAction}>
-          {hiddenFields}
-          <input type="hidden" name="quote_fingerprint" value={quoteFingerprint} />
-          <button className="button button--secondary" type="submit" disabled={previewPending || !canVerify}>
-            {previewPending ? "Checking prices and stock…" : "Verify prices, delivery & offers"}
-          </button>
-        </form>
-
-        {previewState.status === "error" && <p className="auth-message auth-message--error" role="alert">
-          {previewState.message}
-        </p>}
-
-        {quoteIsCurrent && previewState.quote && <div className="checkout-verified-quote" role="status">
-          <p className="auth-message auth-message--success">{previewState.message}</p>
-          <strong>Server-verified items</strong>
-          {previewState.quote.lines.map((line) => <div className="checkout-quote-line" key={line.variant_id}>
-            <span>{line.title} · {[line.color, line.size].filter(Boolean).join(" / ") || "Selected variant"} × {line.quantity}</span>
-            <strong>{formatPKR(line.line_total_minor)}</strong>
-          </div>)}
-          <div><span>Merchandise subtotal</span><strong>{formatPKR(previewState.quote.subtotal_minor)}</strong></div>
-          <div><span>Delivery · {previewState.quote.delivery_zone_name}</span><strong>{formatPKR(previewState.quote.shipping_minor)}</strong></div>
-          {previewState.quote.discount_minor > 0 && <div>
-            <span>Voucher discount{previewState.quote.voucher_code ? " · " + previewState.quote.voucher_code : ""}</span>
-            <strong>−{formatPKR(previewState.quote.discount_minor)}</strong>
-          </div>}
-          {previewState.quote.gift_card_minor > 0 && <div>
-            <span>Gift card · •••• {previewState.quote.gift_card_suffix}</span>
-            <strong>−{formatPKR(previewState.quote.gift_card_minor)}</strong>
-          </div>}
-          <div className="checkout-grand-total">
-            <span>Total payable</span><strong>{formatPKR(previewState.quote.total_minor)}</strong>
-          </div>
-        </div>}
-      </section>
     </div>
 
     <aside className="checkout-summary checkout-panel">
@@ -435,11 +374,11 @@ export function CheckoutForm({
       <form action={createCustomerCheckoutOrder} className="checkout-place-form">
         {hiddenFields}
         <input type="hidden" name="idempotency_key" value={idempotencyKey} />
-        <button className="button button--primary" type="submit" disabled={!quoteIsCurrent || !canVerify}>
-          {quoteIsCurrent ? "Place order · " + formatPKR(previewState.quote?.total_minor || 0) : "Verify your order to continue"}
+        <button className="button button--primary" type="submit" disabled={!canPlaceOrder}>
+          Place order
         </button>
       </form>
-      <p className="form-note">Place Order rechecks current prices, stock, delivery, voucher usage, gift-card balance and payment settings inside one database transaction.</p>
+      <p className="form-note">Your final total, delivery charge, stock and payment are checked securely when you place the order.</p>
       <Link className="text-link" href="/cart">Back to bag</Link>
     </aside>
   </div>;
