@@ -35,7 +35,7 @@ export async function refreshCartThumbnails(slugs: string[]): Promise<Record<str
       .filter((media) => media.media_type !== "video" &&
         typeof media.storage_path === "string" &&
         media.storage_path.length > 0 &&
-        !/^https?:\\/\\//i.test(media.storage_path))
+        !/^https?:\/\//i.test(media.storage_path))
       .slice()
       .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))[0];
 
