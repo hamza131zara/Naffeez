@@ -61,8 +61,10 @@ test("stock setup and later restocking have separate instructions", () => {
   assert.match(matrix, /Later restocking:/);
 });
 
-test("mobile product cards keep quick view but hide wishlist, compare and select actions", () => {
-  assert.ok(css.includes(".product-card__wishlist, .product-card__select { display:none !important; }"));
+test("mobile product cards keep the wishlist heart and quick view while hiding desktop select actions", () => {
+  assert.ok(css.includes(".product-card__select { display:none !important; }"));
+  assert.match(css, /\.product-card__wishlist \{[\s\S]*display:inline-flex !important/);
+  assert.match(css, /\.product-card__wishlist \{[\s\S]*left:10px/);
   assert.ok(css.includes('.product-card__hover-actions .icon-action[aria-label^="Quick view"]'));
   assert.ok(css.includes('.product-card__hover-actions .icon-action:not([aria-label^="Quick view"]) { display:none !important; }'));
   assert.match(css, /\.product-page \{[\s\S]*grid-template-columns:minmax\(0,1fr\)/);
