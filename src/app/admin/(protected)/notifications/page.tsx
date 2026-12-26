@@ -59,7 +59,7 @@ export default async function AdminNotificationsPage({ searchParams }: {
             </form> : "—"}</td>
           </tr>)}</tbody>
         </table>
-      </div> : <div className="empty-state"><h2>No transactional notifications yet.</h2><p>Order, receipt and fulfilment emails will appear here after real Staging orders are submitted.</p></div>}
+      </div> : <div className="empty-state"><h2>No transactional notifications yet.</h2><p>Transactional email activity for the selected environment will appear here when an order or payment event is created.</p></div>}
     </section>
     <p className="form-note">Messages are sent only when Resend API credentials, a verified sender and recipient address are configured. This screen does not control promotional mail or marketing consent.</p>
   </div>;
