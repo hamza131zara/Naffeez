@@ -84,10 +84,12 @@ test("invoice PDF is a real PDF document and labels have their own 4x6 layout", 
   assert.match(label.toString("ascii"), /NOT FOR SHIPPING/);
 });
 
-test("customer invoice routes require account ownership and use private no-store PDFs", () => {
+test("customer invoice routes require account ownership or a signed guest token and use private no-store PDFs", () => {
   assert.match(customerPage, /auth\.getUser\(\)/);
-  assert.match(customerPage, /loadInvoiceForCustomer\(orderId, data\.user\.id/);
-  assert.match(customerPdf, /loadInvoiceForCustomer\(orderId, data\.user\.id/);
+  assert.match(customerPage, /verifyGuestOrderAccessToken/);
+  assert.match(customerPage, /loadInvoiceForCustomer\(orderId, order\.user_id/);
+  assert.match(customerPdf, /verifyGuestOrderAccessToken/);
+  assert.match(customerPdf, /loadInvoiceForCustomer\(orderId, order\.user_id/);
   assert.match(customerPdf, /Cache-Control.*private, no-store/);
   assert.match(customerPdf, /Content-Type.*application\/pdf/);
 });
@@ -100,12 +102,13 @@ test("Admin invoice and parcel-label routes enforce explicit permissions", () =>
   assert.match(parcelPage, /immutable order snapshot/);
 });
 
-test("sample invoice and parcel-label templates are clearly watermarked and protected", () => {
+test("sample invoice and parcel-label template routes are retired instead of exposed in admin", () => {
   assert.match(previewPage, /requireAdminPermission\("invoices\.manage"\)/);
-  assert.match(previewPage, /STAGING_INVOICE_PREVIEW/);
+  assert.match(previewPage, /redirect\("\/admin\/orders"\)/);
   assert.match(previewPdf, /requireAdminPermission\("invoices\.manage"\)/);
+  assert.match(previewPdf, /status: 410/);
   assert.match(previewParcel, /requireAdminPermission\("dispatch\.manage"\)/);
-  assert.match(previewParcel, /NOT FOR SHIPPING/);
+  assert.match(previewParcel, /redirect\("\/admin\/orders"\)/);
   assert.match(documentPreview, /NOT A VALID INVOICE/);
   assert.match(paperControls, /CUSTOM/);
   assert.match(paperControls, /THERMAL80/);
