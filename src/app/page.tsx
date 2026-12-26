@@ -325,7 +325,7 @@ export default async function HomePage() {
           </div>
           <Link className="text-link" href="/new-arrivals">View all new arrivals ↗</Link>
         </div>
-        <ProductCarousel products={newArrivalProducts} ariaLabel="New arrivals product carousel" />
+        <ProductCarousel products={newArrivalProducts} forceCarousel ariaLabel="New arrivals product carousel" />
       </section>}
 
       {homeBlocks.community.enabled && <section className={"container page-section homepage-community homepage-managed-section" + (homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) ? "" : " homepage-community--no-media")} style={blockSectionStyle(homeBlocks.community)}>
