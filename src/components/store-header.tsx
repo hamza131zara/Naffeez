@@ -1,17 +1,53 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ThemeToggle } from "./theme-toggle";
 import { StoreIcon } from "./store-icon";
 import type { StoreNavigationItem } from "@/lib/storefront/navigation";
 import { DEFAULT_STORE_NAVIGATION } from "@/lib/storefront/navigation";
+import { parseCartLines } from "@/lib/cart/cart-helpers.mjs";
 
 export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_NAVIGATION }: {
   announcementText: string;
   navigationItems?: StoreNavigationItem[];
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [wishlistCount, setWishlistCount] = useState(0);
+  const [bagCount, setBagCount] = useState(0);
+  useEffect(() => {
+    const refreshCounts = () => {
+      try {
+        const saved: unknown = JSON.parse(window.localStorage.getItem("naffeez-wishlist") ?? "[]");
+        const ids = Array.isArray(saved)
+          ? saved.filter((item): item is string => typeof item === "string" && item.length > 0)
+          : [];
+        setWishlistCount(new Set(ids).size);
+      } catch {
+        setWishlistCount(0);
+      }
+
+      try {
+        const lines = parseCartLines(window.localStorage.getItem("naffeez-cart-v1") ?? "[]");
+        setBagCount(lines.reduce((total, line) => total + line.quantity, 0));
+      } catch {
+        setBagCount(0);
+      }
+    };
+
+    refreshCounts();
+    window.addEventListener("naffeez:wishlist-updated", refreshCounts);
+    window.addEventListener("naffeez:cart-updated", refreshCounts);
+    window.addEventListener("storage", refreshCounts);
+    return () => {
+      window.removeEventListener("naffeez:wishlist-updated", refreshCounts);
+      window.removeEventListener("naffeez:cart-updated", refreshCounts);
+      window.removeEventListener("storage", refreshCounts);
+    };
+  }, []);
+
+  const countLabel = (count: number) => count > 99 ? "99+" : String(count);
+
   const visibleNavigation = navigationItems.filter((item) => item.enabled).sort((a, b) => a.sort_order - b.sort_order);
 
   return (
@@ -32,11 +68,23 @@ export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_
             <Link className="header-action header-action--account" href="/account" aria-label="Account" title="Account">
               <StoreIcon name="user" size={19} />
             </Link>
-            <Link className="header-action" href="/wishlist" aria-label="Wishlist" title="Wishlist">
+            <Link
+              className="header-action header-action--counted"
+              href="/wishlist"
+              aria-label={wishlistCount ? "Wishlist, " + wishlistCount + " saved " + (wishlistCount === 1 ? "item" : "items") : "Wishlist"}
+              title={wishlistCount ? wishlistCount + " saved " + (wishlistCount === 1 ? "item" : "items") : "Wishlist"}
+            >
               <StoreIcon name="heart" size={19} />
+              {wishlistCount > 0 && <span className="header-action__count" aria-live="polite">{countLabel(wishlistCount)}</span>}
             </Link>
-            <Link className="header-action" href="/cart" aria-label="Shopping bag" title="Shopping bag">
+            <Link
+              className="header-action header-action--counted"
+              href="/cart"
+              aria-label={bagCount ? "Shopping bag, " + bagCount + " " + (bagCount === 1 ? "item" : "items") : "Shopping bag"}
+              title={bagCount ? bagCount + " " + (bagCount === 1 ? "item" : "items") + " in your bag" : "Shopping bag"}
+            >
               <StoreIcon name="bag" size={19} />
+              {bagCount > 0 && <span className="header-action__count" aria-live="polite">{countLabel(bagCount)}</span>}
             </Link>
             <ThemeToggle />
             <button
