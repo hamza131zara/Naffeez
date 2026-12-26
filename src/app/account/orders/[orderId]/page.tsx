@@ -85,9 +85,13 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
     {messages.created && <p className="auth-message auth-message--success" role="status">
       Your order has been created. Review your payment instructions below.
     </p>}
-    {auth.user?.is_anonymous && sessionOwnsOrder && <p className="form-note">
-      This order was placed using guest checkout. No password or permanent customer account was required. Keep this browser session available if you need to view the order or submit a payment receipt.
-    </p>}
+    {auth.user?.is_anonymous && sessionOwnsOrder && <div className="form-note">
+      This order was placed using guest checkout. No password or permanent customer account was required. You can email yourself a secure link to reopen this order on another device.
+      <form action={resendGuestOrderAccessEmail} className="account-inline-form">
+        <input type="hidden" name="orderId" value={order.id} />
+        <button className="text-action" type="submit">Email me a secure order link</button>
+      </form>
+    </div>}
     {messages.link === "sent" && <p className="auth-message auth-message--success" role="status">A fresh secure order link has been emailed to your order email address.</p>}
     {messages.link === "queued" && <p className="auth-message auth-message--success" role="status">Your secure order link has been queued for email delivery.</p>}
     {messages.link === "error" && <p className="auth-message auth-message--error" role="alert">We could not resend the secure order link. Please contact Naffeez support.</p>}
