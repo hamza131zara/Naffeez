@@ -161,6 +161,31 @@ for (const path of routes) {
   for (const width of [375, 1440]) await visit(path, width);
 }
 
+await clickTest("Production favicon and app manifest resolve", async () => {
+  await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const metadata = await page.evaluate(() => ({
+    iconHref: document.querySelector('link[rel~="icon"]')?.getAttribute("href") || "",
+    manifestHref: document.querySelector('link[rel="manifest"]')?.getAttribute("href") || ""
+  }));
+  if (!metadata.iconHref || !metadata.manifestHref) throw new Error("Browser favicon or web manifest link is missing.");
+  const faviconResponse = await page.request.get(new URL(metadata.iconHref, baseUrl).toString());
+  if (!faviconResponse.ok()) throw new Error("Favicon returned HTTP " + faviconResponse.status());
+  const manifestResponse = await page.request.get(new URL(metadata.manifestHref, baseUrl).toString());
+  if (!manifestResponse.ok()) throw new Error("Web manifest returned HTTP " + manifestResponse.status());
+  const manifest = await manifestResponse.json();
+  const icon = manifest.icons?.find((item) => item.src === "/naffeez-icon.svg");
+  if (!icon) throw new Error("The installed-app manifest does not reference /naffeez-icon.svg.");
+  const appIconResponse = await page.request.get(new URL(icon.src, baseUrl).toString());
+  if (!appIconResponse.ok()) throw new Error("Manifest icon returned HTTP " + appIconResponse.status());
+  return {
+    browserFavicon: metadata.iconHref,
+    faviconStatus: faviconResponse.status(),
+    manifestStatus: manifestResponse.status(),
+    appIcon: icon.src,
+    appIconStatus: appIconResponse.status()
+  };
+});
+
 await clickTest("Mobile navigation opens and navigates to Shop", async () => {
   await mobilePage.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
   // Wait for the page's client-side handlers to hydrate before testing the tap.
@@ -238,6 +263,57 @@ await clickTest("Product wishlist toggles", async () => {
   return { added, removed };
 });
 
+await clickTest("Guest wishlist updates the header count", async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.evaluate(() => {
+    localStorage.removeItem("naffeez-wishlist");
+    window.dispatchEvent(new Event("naffeez:wishlist-updated"));
+  });
+  const card = page.locator(".product-grid .product-card").first();
+  const button = card.locator(".product-card__wishlist");
+  await button.waitFor({ state: "visible" });
+  await button.click();
+  const link = page.locator('a[href="/wishlist"]');
+  const badge = link.locator(".header-action__count");
+  await badge.waitFor({ state: "visible" });
+  const countAfterAdd = (await badge.innerText()).trim();
+  const labelAfterAdd = await link.getAttribute("aria-label");
+  await button.click();
+  await badge.waitFor({ state: "detached" });
+  await page.evaluate(() => {
+    localStorage.removeItem("naffeez-wishlist");
+    window.dispatchEvent(new Event("naffeez:wishlist-updated"));
+  });
+  if (countAfterAdd !== "1" || !labelAfterAdd?.includes("1 saved")) {
+    throw new Error("Wishlist badge did not show one saved item.");
+  }
+  return { countAfterAdd, labelAfterAdd, cleared: true };
+});
+
+await clickTest("Mobile guest wishlist button is visible and updates the navbar", async () => {
+  await mobilePage.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await mobilePage.evaluate(() => {
+    localStorage.removeItem("naffeez-wishlist");
+    window.dispatchEvent(new Event("naffeez:wishlist-updated"));
+  });
+  const card = mobilePage.locator(".product-grid .product-card").first();
+  const button = card.locator(".product-card__wishlist");
+  await button.waitFor({ state: "visible" });
+  await button.tap();
+  const badge = mobilePage.locator('a[href="/wishlist"] .header-action__count');
+  await badge.waitFor({ state: "visible" });
+  const count = (await badge.innerText()).trim();
+  await button.tap();
+  await badge.waitFor({ state: "detached" });
+  await mobilePage.evaluate(() => {
+    localStorage.removeItem("naffeez-wishlist");
+    window.dispatchEvent(new Event("naffeez:wishlist-updated"));
+  });
+  if (count !== "1") throw new Error("Mobile wishlist tap did not update the navbar badge.");
+  return { count, input: "touch", cleared: true };
+});
+
 await clickTest("Product quick view opens and closes", async () => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
@@ -288,13 +364,48 @@ await clickTest("Available size selection and Add to Bag respond", async () => {
   if (!(await add.isEnabled())) throw new Error("Add to Bag stayed disabled after selecting an in-stock size.");
   await add.click();
   await page.locator("#add-to-bag-feedback").getByText("Added to bag").waitFor({ state: "visible" });
+  const bagBadge = page.locator('a[href="/cart"] .header-action__count');
+  await bagBadge.waitFor({ state: "visible" });
+  const bagCount = (await bagBadge.innerText()).trim();
+  const bagLabel = await page.locator('a[href="/cart"]').getAttribute("aria-label");
   const saved = await page.evaluate((expectedSize) => {
     const lines = JSON.parse(localStorage.getItem("naffeez-cart-v1") || "[]");
     return Array.isArray(lines) && lines.some((line) => line.slug === "navy-weave-pattern-shirt" && line.sizeLabel === expectedSize);
   }, sizeLabel);
-  await page.evaluate(() => localStorage.removeItem("naffeez-cart-v1"));
+  await page.evaluate(() => {
+    localStorage.removeItem("naffeez-cart-v1");
+    window.dispatchEvent(new Event("naffeez:cart-updated"));
+  });
   if (!saved) throw new Error("The cart line was not saved in browser storage.");
-  return { size: sizeLabel, cartSaved: saved };
+  if (bagCount !== "1" || !bagLabel?.includes("1 item")) throw new Error("The bag badge did not show one item.");
+  return { size: sizeLabel, cartSaved: saved, bagCount, bagLabel };
+});
+
+await clickTest("New Arrivals carousel is present, placed correctly and navigable", async () => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const section = page.locator(".homepage-new-arrivals");
+  await section.waitFor({ state: "visible" });
+  const viewport = section.locator('[aria-label="New arrivals product carousel"]');
+  await viewport.waitFor({ state: "visible" });
+  const controls = section.locator(".product-carousel__controls");
+  await controls.waitFor({ state: "visible" });
+  const track = section.locator(".product-carousel__track");
+  const repeatedItems = await track.locator(":scope > .product-carousel__item").count();
+  if (repeatedItems < 6) throw new Error("New Arrivals did not render as a looping carousel for the available catalog.");
+  const placement = await page.evaluate(() => {
+    const arrivals = document.querySelector(".homepage-new-arrivals");
+    const about = document.querySelector(".homepage-community");
+    return Boolean(arrivals && about && (arrivals.compareDocumentPosition(about) & Node.DOCUMENT_POSITION_FOLLOWING));
+  });
+  if (!placement) throw new Error("New Arrivals is not placed before the About section.");
+  const before = await track.getAttribute("style");
+  await controls.locator('button[aria-label="Next products"]').click();
+  await page.waitForFunction((previous) => {
+    const element = document.querySelector(".homepage-new-arrivals .product-carousel__track");
+    return Boolean(element && element.getAttribute("style") !== previous);
+  }, before, { timeout: 5000 });
+  return { repeatedItems, before, after: await track.getAttribute("style"), beforeAboutSection: placement };
 });
 
 await clickTest("Support chat opens and closes", async () => {
