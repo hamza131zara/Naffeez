@@ -13,6 +13,8 @@ const customerOrder = read("src/app/account/orders/[orderId]/page.tsx");
 const adminOrder = read("src/app/admin/(protected)/orders/[orderId]/page.tsx");
 const adminOrders = read("src/app/admin/(protected)/orders/page.tsx");
 const paymentProof = read("src/components/payment-proof-upload.tsx");
+const invoicePreview = read("src/components/invoice-document-preview.tsx");
+const notificationDispatch = read("src/lib/notifications/dispatch.ts");
 
 test("checkout silently creates an anonymous session instead of redirecting to sign-up or login", () => {
   assert.match(guestSession, /signInAnonymously\(\)/);
@@ -22,16 +24,19 @@ test("checkout silently creates an anonymous session instead of redirecting to s
   assert.doesNotMatch(checkoutPage, /redirect\("\/account\/login\?next=\/checkout"\)/);
 });
 
-test("guest checkout collects required delivery details and optional contact information", () => {
+test("guest checkout requires the customer contact and delivery details needed for the order", () => {
   for (const field of [
     "recipientName", "phone", "secondPhone", "email", "addressLine1",
     "addressLine2", "city", "province", "postalCode", "note"
   ]) {
     assert.ok(checkoutForm.includes(field), "Missing guest checkout field " + field);
   }
-  assert.match(checkoutForm, /Second phone <small>\(optional\)<\/small>/);
-  assert.match(checkoutForm, /Email <small>\(optional\)<\/small>/);
-  assert.match(checkoutForm, /Delivery note <small>\(optional\)<\/small>/);
+  assert.match(checkoutForm, /<span>Email address<\/span>/);
+  assert.match(checkoutForm, /type="email"[\s\S]*required/);
+  assert.match(checkoutForm, /<span>Postal code<\/span>/);
+  assert.match(checkoutForm, /pattern="\[0-9\]\{5\}"/);
+  assert.match(checkoutActions, /email: z\.string\(\)\.trim\(\)\.email\(\)\.max\(254\)/);
+  assert.match(checkoutActions, /postalCode: z\.string\(\)\.trim\(\)\.regex\(\/\^\\d\{5\}\$\//);
   assert.match(checkoutActions, /guestCheckoutDetailsSchema/);
   assert.match(checkoutActions, /phonePattern/);
   assert.match(checkoutActions, /resolveCheckoutAddress/);
