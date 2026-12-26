@@ -1,12 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { Json } from "@/lib/supabase/database.types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { dispatchNotificationOutbox } from "@/lib/notifications/dispatch";
 
 const uuid = z.string().uuid();
 
@@ -40,6 +42,69 @@ const manualLineSchema = z.object({
   customColor: z.string().trim().max(80),
   customPrice: z.string().trim().max(24)
 });
+
+export async function resendAdminOrderNotification(formData: FormData) {
+  await requireAdminPermission("orders.manage");
+  const orderId = field(formData, "orderId");
+  if (!uuid.safeParse(orderId).success) redirect("/admin/orders?error=invalid");
+
+  const recipientEmail = process.env.SUPPORT_INBOX_EMAIL?.trim().toLowerCase();
+  if (!recipientEmail) redirect("/admin/orders/" + orderId + "?notification=not-configured");
+
+  const environment = await getDeploymentEnvironment();
+  const admin = createSupabaseAdminClient();
+  const { data: order } = await admin.from("orders")
+    .select("id")
+    .eq("id", orderId)
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  if (!order) redirect("/admin/orders?error=not-found");
+
+  const { data: recent } = await admin.from("notification_outbox")
+    .select("id,status,created_at")
+    .eq("order_id", orderId)
+    .eq("deployment_environment", environment)
+    .eq("event_type", "admin_new_order")
+    .eq("recipient_type", "admin")
+    .eq("recipient_email", recipientEmail)
+    .in("status", ["pending", "processing", "retry"])
+    .gte("created_at", new Date(Date.now() - 5 * 60 * 1000).toISOString())
+    .limit(1)
+    .maybeSingle();
+  if (recent) redirect("/admin/orders/" + orderId + "?notification=queued");
+
+  const { data: inserted, error } = await admin.from("notification_outbox")
+    .insert({
+      deployment_environment: environment,
+      channel: "email",
+      event_type: "admin_new_order",
+      recipient_type: "admin",
+      recipient_email: recipientEmail,
+      order_id: orderId,
+      payload_json: { manual_resend: true },
+      dedupe_key: "admin-new-order-resend-" + randomUUID(),
+      status: "pending",
+      attempts: 0,
+      next_attempt_at: new Date().toISOString()
+    })
+    .select("id")
+    .single();
+  if (error || !inserted?.id) {
+    console.error("[admin/orders] Could not queue admin order alert", { code: error?.code });
+    redirect("/admin/orders/" + orderId + "?notification=error");
+  }
+
+  const origin = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://naffeezz.com";
+  await dispatchNotificationOutbox(environment, origin, 5);
+  const { data: current } = await admin.from("notification_outbox")
+    .select("status")
+    .eq("id", inserted.id)
+    .eq("deployment_environment", environment)
+    .maybeSingle();
+  revalidatePath("/admin/orders/" + orderId);
+  revalidatePath("/admin/notifications");
+  redirect("/admin/orders/" + orderId + (current?.status === "sent" ? "?notification=sent" : "?notification=queued"));
+}
 
 export async function createManualOrder(formData: FormData) {
   const { user } = await requireAdminPermission("orders.create");
