@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const guestSession = read("src/components/checkout-guest-session.tsx");
 const checkoutPage = read("src/app/checkout/page.tsx");
+const checkoutReadiness = read("src/lib/checkout/readiness.ts");
 const checkoutForm = read("src/components/checkout-form.tsx");
 const checkoutActions = read("src/app/checkout/actions.ts");
 const migration = read("supabase/migrations/20261223154507_guest_checkout_delivery_details.sql");
@@ -165,4 +166,18 @@ test("checkout accepts canonical PostgreSQL UUID variant IDs regardless of the R
   assert.match(checkoutActions, /variant_id: postgresUuid\.transform\(/);
   assert.match(checkoutActions, /new Set\(parsed\.data\.map\(\(item\) => item\.variant_id\.toLowerCase\(\)\)\)/);
   assert.match(checkoutActions, /const uuid = z\.string\(\)\.uuid\(\)/);
+});
+
+test("incomplete delivery and payment settings block guest checkout before session creation", () => {
+  const readinessGate = checkoutPage.indexOf("if (checkoutSwitch?.checkout_enabled !== true || !readiness.ready)");
+  const authClient = checkoutPage.indexOf("const supabase = await createSupabaseServerClient()");
+  assert.ok(readinessGate >= 0, "checkout readiness gate is required");
+  assert.ok(authClient >= 0, "server auth client is required after checkout readiness");
+  assert.ok(readinessGate < authClient, "delivery readiness must be checked before guest session creation");
+  assert.match(checkoutPage, /getCheckoutReadiness/);
+  assert.match(checkoutPage, /Your bag is saved/);
+  assert.match(checkoutPage, /You do not need to create an account/);
+  assert.match(checkoutReadiness, /shipping_fee_minor === null/);
+  assert.match(checkoutReadiness, /codAvailable/);
+  assert.match(checkoutReadiness, /prepaidAvailable/);
 });
