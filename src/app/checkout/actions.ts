@@ -113,7 +113,6 @@ const guestCheckoutDetailsSchema = z.object({
 
 function parseCheckoutForm(formData: FormData) {
   const items = parseItems(field(formData, "items_json"));
-  const guestMode = field(formData, "guest_mode") === "1";
   const payment = z.enum(["cod", "easypaisa", "bank_transfer"]).safeParse(field(formData, "payment_method_code"));
   const voucher = field(formData, "voucher_code").toUpperCase().slice(0, 32);
   const giftCard = field(formData, "gift_card_code").replace(/\s+/g, "").toUpperCase().slice(0, 64);
