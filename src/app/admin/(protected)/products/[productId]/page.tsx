@@ -143,7 +143,10 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     return [colorName, { id: item.id, label: colorName + " · " + photoCount + " photos", photoCount }];
   })).values());
   const categoryForProduct = categoryRecords.find((item) => item.id === product.category_id);
-  const defaultSizeGuideSlug = product.size_guide_slug || categoryForProduct?.slug || "";
+  const availableSizeGuideSlugs = new Set(enabledSizeGuides.map((guide) => guide.slug));
+  const defaultSizeGuideSlug = product.size_guide_slug && availableSizeGuideSlugs.has(product.size_guide_slug)
+    ? product.size_guide_slug
+    : "";
   const homepageBlocks = normalizeHomepageBlocks(homepageContent?.value_json);
   const productTitles = new Map((placementProducts || []).map((item) => [item.slug, item.title]));
   const selectedPiecesPosition = homepageBlocks.selectedPieces.productSlugs.findIndex((slug) => slug === product.slug);
