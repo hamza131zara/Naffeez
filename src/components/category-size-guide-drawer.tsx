@@ -153,9 +153,9 @@ export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, s
             </div>
           ) : (
             <div className="size-guide-empty">
-              <strong>Size chart preparation</strong>
-              <p>The Naffeez team has not published measurements for this category yet.</p>
-              <p>When a chart is added in Admin → Store Settings, it will appear here automatically.</p>
+              <strong>Size measurements are unavailable for this product.</strong>
+              <p>For help choosing a size, compare the garment with a similar item that fits you, or contact Naffeez before ordering.</p>
+              <p className="size-guide-empty__support">Our team can help with product fit and measurements.</p>
             </div>
           )}
 
