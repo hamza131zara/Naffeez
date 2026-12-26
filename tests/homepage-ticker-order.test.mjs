@@ -20,6 +20,6 @@ test("homepage ticker is followed by New Arrivals immediately before Community",
   assert.equal(homepage.slice(tickerEnd + "</section>}".length, arrivalsStart).trim(), "", "New Arrivals must follow the ticker");
   assert.ok(arrivalsEnd > arrivalsStart, "New Arrivals section must close");
   assert.ok(communityStart > arrivalsEnd, "About/Community video section must follow New Arrivals");
-  assert.match(homepage, /ProductCarousel products=\{newArrivalProducts\} ariaLabel="New arrivals product carousel"/);
+  assert.match(homepage, /ProductCarousel products=\{newArrivalProducts\} forceCarousel ariaLabel="New arrivals product carousel"/);
   assert.match(homepage, /variant\.availableQuantity > 0/);
 });
