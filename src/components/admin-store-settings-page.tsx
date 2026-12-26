@@ -51,7 +51,7 @@ const PAGE_META: Record<StoreSettingsSection, { eyebrow: string; title: string; 
   "homepage-sections": {
     eyebrow: "HOMEPAGE CONTROL CENTER",
     title: "Homepage section editor",
-    description: "Manage every homepage section, including New Arrivals, the voucher banner, content, images, product placements, visibility and styling."
+    description: "Manage every homepage section, including New Arrivals, the voucher banner, About Naffeez video and narration, content, images, product placements, visibility and styling."
   },
   navigation: {
     eyebrow: "STOREFRONT NAVBAR",
@@ -406,7 +406,7 @@ export async function AdminStoreSettingsPage({
     <section className="admin-settings-panel admin-homepage-experience">
       <div className="admin-panel-heading">
         <div><p className="eyebrow">HOMEPAGE CONTROL CENTER</p><h2>Homepage section editor</h2>
-          <p>Manage every homepage section from here, including New Arrivals, the voucher banner, hero-adjacent content, images, product placements, visibility, typography, colours and spacing.</p></div>
+          <p>Manage every homepage section from here, including New Arrivals, the voucher banner, About Naffeez video and narration, hero-adjacent content, images, product placements, visibility, typography, colours and spacing.</p></div>
         <span className={"admin-status-pill " + (content.homepage_experience?.is_published ? "is-published" : "")}>{content.homepage_experience?.is_published ? "Published" : "Draft"}</span>
       </div>
       <form action={saveHomepageExperience} className="admin-campaign-form" encType="multipart/form-data">
