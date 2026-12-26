@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   HOMEPAGE_BLOCK_IDS,
   normalizeHomepageBlocks,
@@ -14,6 +14,8 @@ const TITLES: Record<HomepageBlockId, string> = {
   benefits: "Store benefits strip",
   categories: "Shop by category",
   selectedPieces: "Selected Pieces product carousel",
+  ticker: "Between-section text ticker",
+  newArrivals: "New arrivals product carousel",
   community: "About Naffeez video and narration",
   perksIntro: "Perks section heading",
   voucherBanner: "Full-width voucher banner",
@@ -21,7 +23,6 @@ const TITLES: Record<HomepageBlockId, string> = {
   spotlights: "Three product spotlights",
   productStudio: "Product Studio feature",
   fullWidthBanner: "Full-viewport homepage banner",
-  ticker: "Between-section text ticker",
   editorialLeft: "Editorial strip — left image and text",
   editorialRight: "Editorial strip — right image and text",
   reviews: "Customer reviews carousel",
@@ -67,7 +68,13 @@ export function AdminHomepageExperienceManager({
   draftKey,
   clearDraft = false
 }: Props) {
-  const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => cleanUnavailableProductReferences(normalizeHomepageBlocks(initialExperience, initialSections), products));
+  const initialBlocks = useMemo(
+    () => cleanUnavailableProductReferences(normalizeHomepageBlocks(initialExperience, initialSections), products),
+    [initialExperience, initialSections, products]
+  );
+  const [blocks, setBlocks] = useState<HomepageBlockRecord>(initialBlocks);
+  const [savedBlocksSnapshot] = useState(() => JSON.stringify(initialBlocks));
+  const hasUnsavedDraft = JSON.stringify(blocks) !== savedBlocksSnapshot;
   const [draftReady, setDraftReady] = useState(false);
 
   useEffect(() => {
@@ -83,12 +90,17 @@ export function AdminHomepageExperienceManager({
         const raw = window.sessionStorage.getItem(draftKey);
         if (raw) {
           const saved = JSON.parse(raw) as unknown;
-          if (saved && typeof saved === "object" && !Array.isArray(saved)
-            && HOMEPAGE_BLOCK_IDS.every((id) => {
-              const block = (saved as Record<string, unknown>)[id];
-              return block && typeof block === "object" && !Array.isArray(block);
-            })) {
-            setBlocks(cleanUnavailableProductReferences(normalizeHomepageBlocks({ blocks: saved }, initialSections), products));
+          if (saved && typeof saved === "object" && !Array.isArray(saved)) {
+            const savedBlocks = saved as Record<string, unknown>;
+            const hasOnlyValidKnownBlocks = Object.entries(savedBlocks).every(([id, block]) =>
+              !HOMEPAGE_BLOCK_IDS.includes(id as HomepageBlockId)
+              || Boolean(block && typeof block === "object" && !Array.isArray(block))
+            );
+            if (hasOnlyValidKnownBlocks && Object.keys(savedBlocks).length > 0) {
+              // Older browser drafts do not contain newly registered blocks.
+              // normalizeHomepageBlocks fills new controls from safe defaults.
+              setBlocks(cleanUnavailableProductReferences(normalizeHomepageBlocks({ blocks: saved }, initialSections), products));
+            }
           }
         }
       } catch {
@@ -213,7 +225,13 @@ export function AdminHomepageExperienceManager({
     <>
       <input type="hidden" name="homepage_blocks_json" value={JSON.stringify(blocks)} />
       <div className="homepage-editor-intro">
-        <p>Every block below has its own visibility switch, editable copy, text alignment, background controls, responsive typography and spacing. Assign published products to each homepage location in display order. Old selections that are no longer published with a valid gallery are cleared automatically. Light and Dark text/button palettes are checked for readable contrast.</p>
+        <p>Every homepage block below has its own visibility switch and the settings that apply to that section. Changes are kept as a browser draft while you edit; they do not become live until you choose Publish homepage content and press Save homepage content and layout.</p>
+        <p className={hasUnsavedDraft ? "form-note homepage-editor-draft-status is-unsaved" : "form-note homepage-editor-draft-status"} role="status">
+          {hasUnsavedDraft
+            ? "Unsaved browser draft detected. The Enabled/Disabled pills below describe this draft, not the live homepage. Save the page to publish these changes."
+            : "Showing saved homepage settings. Any edits you make here remain a draft until you save the page."}
+        </p>
+        <p>Assign published products to the supported homepage placements in display order. Products without a published gallery are cleared automatically. Light and Dark text/button palettes are checked for readable contrast.</p>
       </div>
       <div className="homepage-editor-grid">
         {HOMEPAGE_BLOCK_IDS.map((id) => {
@@ -299,6 +317,22 @@ export function AdminHomepageExperienceManager({
                       </div>
                     )}
                     <p className="admin-field-help">To create a new sub-category, rename one, or enable/disable it, open <Link href="/admin/products#product-categories">Products → Catalogue structure ↗</Link>. Only active categories can be selected here.</p>
+                  </div>
+                )}
+
+                {id === "newArrivals" && (
+                  <div className="homepage-benefit-editor">
+                    <h4>Automatic product selection</h4>
+                    <p className="form-note">New Arrivals automatically displays the newest published products that have at least one active, in-stock variant. Sold-out and unpublished products are never promoted here.</p>
+                    <label className="admin-field">
+                      <span>Number of products to show</span>
+                      <select
+                        value={String(block.productLimit)}
+                        onChange={(event) => update(id, { productLimit: Number(event.target.value) })}
+                      >
+                        {[4, 6, 8, 10, 12].map((count) => <option key={count} value={count}>{count} products</option>)}
+                      </select>
+                    </label>
                   </div>
                 )}
 
