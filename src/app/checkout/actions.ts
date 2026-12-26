@@ -111,11 +111,32 @@ const guestCheckoutDetailsSchema = z.object({
   note: z.string().trim().max(500)
 });
 
-function parseCheckoutForm(formData: FormData) {
+type ParsedCheckout = {
+  items: CartItem[];
+  addressId: null;
+  guestDetails: GuestCheckoutDetails;
+  payment: "cod" | "easypaisa" | "bank_transfer";
+  voucher: string | null;
+  giftCardHash: string | null;
+};
+
+type CheckoutParseResult =
+  | { ok: true; data: ParsedCheckout }
+  | { ok: false; message: string };
+
+function parseCheckoutForm(formData: FormData): CheckoutParseResult {
   const items = parseItems(field(formData, "items_json"));
+  if (!items) {
+    return { ok: false, message: "Your bag could not be verified. Return to your bag, remove the affected item and add it again." };
+  }
+
   const payment = z.enum(["cod", "easypaisa", "bank_transfer"]).safeParse(field(formData, "payment_method_code"));
+  if (!payment.success) {
+    return { ok: false, message: "Please select an available payment method and try again. Your details are still here." };
+  }
+
   const voucher = field(formData, "voucher_code").toUpperCase().slice(0, 32);
-  const giftCard = field(formData, "gift_card_code").replace(/\s+/g, "").toUpperCase().slice(0, 64);
+  const giftCard = field(formData, "gift_card_code").replace(/\\s+/g, "").toUpperCase().slice(0, 64);
   const guestDetails = guestCheckoutDetailsSchema.safeParse({
     recipientName: field(formData, "recipient_name"),
     phone: field(formData, "phone"),
@@ -129,16 +150,42 @@ function parseCheckoutForm(formData: FormData) {
     note: field(formData, "delivery_note")
   });
 
-  if (!items || !payment.success || !guestDetails.success ||
-      (giftCard && !/^[A-Z0-9-]{8,64}$/.test(giftCard))) return null;
+  if (!guestDetails.success) {
+    const labels: Record<string, string> = {
+      recipientName: "Full name",
+      phone: "Phone / WhatsApp",
+      secondPhone: "Second phone",
+      email: "Email address",
+      addressLine1: "Delivery address",
+      addressLine2: "Address line 2",
+      city: "City",
+      province: "Province",
+      postalCode: "5-digit postal code",
+      note: "Delivery note"
+    };
+    const invalidFields = [...new Set(guestDetails.error.issues.map((issue) =>
+      labels[String(issue.path[0])] ?? "delivery details"
+    ))];
+    return {
+      ok: false,
+      message: "Please check these fields: " + invalidFields.join(", ") + ". Your entries have been kept."
+    };
+  }
+
+  if (giftCard && !/^[A-Z0-9-]{8,64}$/.test(giftCard)) {
+    return { ok: false, message: "The gift card code format is invalid. Check the code and try again. Your entries have been kept." };
+  }
 
   return {
-    items,
-    addressId: null,
-    guestDetails: guestDetails.data,
-    payment: payment.data,
-    voucher: voucher || null,
-    giftCardHash: hashGiftCard(giftCard)
+    ok: true,
+    data: {
+      items,
+      addressId: null,
+      guestDetails: guestDetails.data,
+      payment: payment.data,
+      voucher: voucher || null,
+      giftCardHash: hashGiftCard(giftCard)
+    }
   };
 }
 
@@ -210,11 +257,9 @@ export async function previewCheckoutQuote(
   formData: FormData
 ): Promise<CheckoutActionState> {
   const { user } = await requireCustomer();
-  const parsed = parseCheckoutForm(formData);
-  if (!parsed) return {
-    status: "error",
-    message: "Enter your full name, valid phone number, delivery address and city. The second phone, email, province, postal code and delivery note are optional."
-  };
+  const parseResult = parseCheckoutForm(formData);
+  if (!parseResult.ok) return { status: "error", message: parseResult.message };
+  const parsed = parseResult.data;
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const resolvedAddressId = parsed.guestDetails
@@ -246,18 +291,35 @@ export async function previewCheckoutQuote(
   };
 }
 
-export async function createCustomerCheckoutOrder(formData: FormData) {
+export async function createCustomerCheckoutOrder(
+  _previous: CheckoutActionState,
+  formData: FormData
+): Promise<CheckoutActionState> {
   const { user } = await requireCustomer();
-  const parsed = parseCheckoutForm(formData);
+  const parseResult = parseCheckoutForm(formData);
+  if (!parseResult.ok) return { status: "error", message: parseResult.message };
+
+  const parsed = parseResult.data;
   const idempotency = uuid.safeParse(field(formData, "idempotency_key"));
-  if (!parsed || !idempotency.success) redirect("/checkout?error=details");
+  if (!idempotency.success) {
+    return {
+      status: "error",
+      message: "This checkout session has expired. Your entries are still here; please press Place order again."
+    };
+  }
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const resolvedAddressId = parsed.guestDetails
     ? await resolveCheckoutAddress(admin, user.id, parsed.guestDetails)
     : parsed.addressId;
-  if (!resolvedAddressId) redirect("/checkout?error=details");
+  if (!resolvedAddressId) {
+    return {
+      status: "error",
+      message: "We could not save your delivery details. Your entries are still here. Please try again; if the problem continues, contact Naffeez support."
+    };
+  }
+
   const { data, error } = await admin.rpc("checkout_create_order", {
     p_user_id: user.id,
     p_environment: environment,
@@ -286,9 +348,14 @@ export async function createCustomerCheckoutOrder(formData: FormData) {
 
   if (error && !orderId) {
     console.error("[checkout] Order creation failed", { code: error.code, message: error.message });
-    redirect("/checkout?error=checkout");
+    return { status: "error", message: publicCheckoutError(error.message) };
   }
-  if (!orderId || !uuid.safeParse(orderId).success) redirect("/checkout?error=checkout");
+  if (!orderId || !uuid.safeParse(orderId).success) {
+    return {
+      status: "error",
+      message: "We could not confirm the order. No order confirmation was created. Your entries are still here; please try again."
+    };
+  }
 
   await dispatchOrderEmails(environment);
   revalidatePath("/account/orders");
