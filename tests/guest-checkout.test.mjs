@@ -134,6 +134,6 @@ test("signed-in and guest customers use the same delivery form without saved-add
   assert.match(checkoutForm, /No account is required/);
   assert.doesNotMatch(checkoutForm, /Add a delivery address first|Choose a saved address/);
   assert.doesNotMatch(checkoutPage, /Complete your name in/);
-  assert.doesNotMatch(guestTestText, /parsed\.guestDetails && user\.is_anonymous !== true/);
-  assert.match(actionText, /insert\(\{ \.\.\.address, user_id: userId \}\)/);
+  assert.doesNotMatch(checkoutActions, /parsed\.guestDetails && user\.is_anonymous !== true/);
+  assert.match(checkoutActions, /insert\(\{ \.\.\.address, user_id: userId \}\)/);
 });
