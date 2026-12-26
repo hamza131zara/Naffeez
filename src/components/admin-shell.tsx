@@ -95,8 +95,8 @@ export function AdminShell({ children, email, role, newOrderCount = 0 }: {
       try {
         const raw = window.sessionStorage.getItem(storageKey);
         if (!raw) return false;
-        const saved = JSON.parse(raw) as { path?: string; top?: number; left?: number; at?: number };
-        if (saved.path !== window.location.pathname || !Number.isFinite(saved.at) || Date.now() - Number(saved.at) > 30000) {
+        const saved = JSON.parse(raw) as { path?: string; search?: string; top?: number; left?: number; at?: number };
+        if (saved.path !== window.location.pathname || saved.search === window.location.search || !Number.isFinite(saved.at) || Date.now() - Number(saved.at) > 30000) {
           window.sessionStorage.removeItem(storageKey);
           return false;
         }
@@ -120,6 +120,7 @@ export function AdminShell({ children, email, role, newOrderCount = 0 }: {
       try {
         window.sessionStorage.setItem(storageKey, JSON.stringify({
           path: window.location.pathname,
+          search: window.location.search,
           top: window.scrollY,
           left: window.scrollX,
           at: Date.now()
@@ -180,7 +181,7 @@ export function AdminShell({ children, email, role, newOrderCount = 0 }: {
           });
           return <details className="admin-nav__group" key={entry.label} open={groupActive}>
             <summary className="admin-nav__group-summary">
-              <span>{entry.label}</span><span className="admin-nav__chevron" aria-hidden="true" />
+              <span>{entry.label}{entry.label === "Orders" && newOrderCount > 0 && <span className="admin-nav__count" aria-label={newOrderCount + " new orders"}>{newOrderCount > 99 ? "99+" : newOrderCount}</span>}</span><span className="admin-nav__chevron" aria-hidden="true" />
             </summary>
             <div className="admin-nav__submenu">{links.map(renderLink)}</div>
           </details>;
