@@ -73,6 +73,50 @@ page.on("response", (response) => {
   if (response.status() >= 500) report.serverErrors.push({ url: response.url(), status: response.status() });
 });
 
+// Render's free Production instance can be asleep between visits. Warm its
+// health endpoint before measuring storefront routes, and retry transient 502/503
+// responses so a cold start is not reported as a broken customer route.
+async function waitForProductionReady() {
+  const started = Date.now();
+  let lastStatus = 0;
+  let lastError = "";
+  while (Date.now() - started < 90000) {
+    try {
+      const response = await page.request.get(baseUrl + "/api/health", { timeout: 12000 });
+      lastStatus = response.status();
+      if (response.ok()) {
+        const payload = await response.json().catch(() => null);
+        if (payload?.status === "ok") {
+          await page.waitForTimeout(1000);
+          return { status: lastStatus, elapsedMs: Date.now() - started };
+        }
+      }
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+    await page.waitForTimeout(2000);
+  }
+  throw new Error("Production health endpoint did not become ready within 90 seconds. Last status: " + lastStatus + ". " + lastError);
+}
+
+async function gotoWithRetry(targetPage, url, options = {}) {
+  const started = Date.now();
+  let response = null;
+  let lastError = "";
+  while (Date.now() - started < 90000) {
+    try {
+      response = await targetPage.goto(url, { waitUntil: "domcontentloaded", timeout: 20000, ...options });
+      const status = response?.status() || 0;
+      if (status !== 502 && status !== 503 && status !== 504) return response;
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+    await targetPage.waitForTimeout(2000);
+  }
+  if (response) return response;
+  throw new Error(lastError || "Navigation did not complete within 90 seconds.");
+}
+
 async function measureVisibleImages() {
   return page.evaluate(async () => {
     const all = [...document.images];
@@ -109,7 +153,7 @@ async function visit(path, width) {
   let navigationError = null;
   let networkIdle = false;
   try {
-    const response = await page.goto(baseUrl + path, { waitUntil: "domcontentloaded", timeout: 90000 });
+    const response = await gotoWithRetry(page, baseUrl + path);
     status = response?.status() || 0;
     await page.waitForLoadState("networkidle", { timeout: 6000 }).then(() => { networkIdle = true; }).catch(() => undefined);
     await page.waitForTimeout(250);
@@ -156,6 +200,9 @@ async function clickTest(name, action) {
     });
   }
 }
+
+const productionReadiness = await waitForProductionReady();
+console.log(JSON.stringify({ productionReady: productionReadiness }));
 
 for (const path of routes) {
   for (const width of [375, 1440]) await visit(path, width);
@@ -251,13 +298,28 @@ await clickTest("Campaign pagination responds to touch", async () => {
 await clickTest("Product wishlist toggles", async () => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.evaluate(() => {
+    localStorage.removeItem("naffeez-wishlist");
+    window.dispatchEvent(new Event("naffeez:wishlist-updated"));
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
   const card = page.locator(".product-grid .product-card").first();
   const button = card.locator(".product-card__wishlist");
   await button.scrollIntoViewIfNeeded();
   await button.waitFor({ state: "visible" });
   await button.click();
+  await page.waitForFunction(
+    () => document.querySelector(".product-grid .product-card .product-card__wishlist")?.getAttribute("aria-pressed") === "true",
+    null,
+    { timeout: 5000 }
+  );
   const added = await button.getAttribute("aria-pressed");
   await button.click();
+  await page.waitForFunction(
+    () => document.querySelector(".product-grid .product-card .product-card__wishlist")?.getAttribute("aria-pressed") === "false",
+    null,
+    { timeout: 5000 }
+  );
   const removed = await button.getAttribute("aria-pressed");
   if (added !== "true" || removed !== "false") throw new Error("Wishlist button did not toggle on and off.");
   return { added, removed };
