@@ -72,7 +72,7 @@ test("server quote reads catalogue prices and validates stock, address and deliv
   assert.ok(checkoutForm.includes("action={createCustomerCheckoutOrder}"));
   assert.ok(checkoutForm.includes("Place order"));
   assert.ok(!checkoutForm.includes("Verify prices, delivery & offers"));
-  assert.ok(checkoutPage.includes('from("customer_addresses")'));
+  assert.ok(checkoutActions.includes('from("customer_addresses")'));
 });
 
 test("online order creation reserves inventory atomically and is idempotent", () => {
