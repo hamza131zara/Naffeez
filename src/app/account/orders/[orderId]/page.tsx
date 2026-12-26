@@ -7,21 +7,21 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { PaymentProofUpload } from "@/components/payment-proof-upload";
 import { CheckoutOrderCreatedCleanup } from "@/components/checkout-order-created-cleanup";
+import { verifyGuestOrderAccessToken } from "@/lib/orders/guest-order-access";
+import { resendGuestOrderAccessEmail } from "../actions";
 
 export const metadata = { title: "Order details" };
 
 export default async function CustomerOrderDetailPage({ params, searchParams }: {
   params: Promise<{ orderId: string }>;
-  searchParams: Promise<{ created?: string; proof?: string; error?: string }>;
+  searchParams: Promise<{ created?: string; proof?: string; error?: string; access?: string; link?: string }>;
 }) {
   const { orderId } = await params;
   const messages = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(orderId)) notFound();
 
   const supabase = await createSupabaseServerClient();
-  if (!supabase) redirect("/account/login?reason=not-configured");
-  const { data: auth, error: authError } = await supabase.auth.getUser();
-  if (authError || !auth.user) redirect("/account/login?next=/account/orders/" + orderId);
+  const { data: auth } = supabase ? await supabase.auth.getUser() : { data: { user: null } };
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
@@ -29,14 +29,23 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
     .select("*")
     .eq("id", orderId)
     .eq("deployment_environment", environment)
-    .eq("user_id", auth.user.id)
     .maybeSingle();
-  if (!order) notFound();
+  if (!order?.user_id) notFound();
+
+  const sessionOwnsOrder = Boolean(auth.user && auth.user.id === order.user_id);
+  const tokenOwnsOrder = verifyGuestOrderAccessToken(orderId, order.user_id, messages.access);
+  if (!sessionOwnsOrder && !tokenOwnsOrder) {
+    redirect("/account/login?next=/account/orders/" + orderId);
+  }
+  const guestLinkOnly = !sessionOwnsOrder && tokenOwnsOrder;
+  const viewerUserId = order.user_id;
 
   const [{ data: items }, { data: payment }, { data: proof }] = await Promise.all([
     admin.from("order_items").select("*").eq("order_id", orderId).order("line_number", { ascending: true }),
     admin.from("order_payments").select("*").eq("order_id", orderId).eq("deployment_environment", environment).maybeSingle(),
-    admin.from("payment_proofs").select("*").eq("order_id", orderId).eq("user_id", auth.user.id).maybeSingle()
+    guestLinkOnly
+      ? Promise.resolve({ data: null })
+      : admin.from("payment_proofs").select("*").eq("order_id", orderId).eq("user_id", viewerUserId).maybeSingle()
   ]);
 
   let qrUrl: string | null = null;
@@ -69,16 +78,23 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
         <p>Status: <strong>{order.status.replaceAll("_", " ")}</strong></p>
       </div>
       <div className="account-heading__actions">
-        <Link className="button button--primary" href={"/account/orders/" + order.id + "/invoice"}>View / print invoice</Link>
+        <Link className="button button--primary" href={"/account/orders/" + order.id + "/invoice" + (messages.access ? "?access=" + encodeURIComponent(messages.access) : "")}>View / print invoice</Link>
         <Link className="button button--secondary" href="/account/orders">All orders</Link>
       </div>
     </header>
     {messages.created && <p className="auth-message auth-message--success" role="status">
       Your order has been created. Review your payment instructions below.
     </p>}
-    {auth.user.is_anonymous && <p className="form-note">
-      This order was placed using guest checkout. No password or permanent customer account was required. Keep this browser session available if you need to view the order or submit a payment receipt.
-    </p>}
+    {auth.user?.is_anonymous && sessionOwnsOrder && <div className="form-note">
+      This order was placed using guest checkout. No password or permanent customer account was required. You can email yourself a secure link to reopen this order on another device.
+      <form action={resendGuestOrderAccessEmail} className="account-inline-form">
+        <input type="hidden" name="orderId" value={order.id} />
+        <button className="text-action" type="submit">Email me a secure order link</button>
+      </form>
+    </div>}
+    {messages.link === "sent" && <p className="auth-message auth-message--success" role="status">A fresh secure order link has been emailed to your order email address.</p>}
+    {messages.link === "queued" && <p className="auth-message auth-message--success" role="status">Your secure order link has been queued for email delivery.</p>}
+    {messages.link === "error" && <p className="auth-message auth-message--error" role="alert">We could not resend the secure order link. Please contact Naffeez support.</p>}
     {messages.proof === "received" && <p className="auth-message auth-message--success" role="status">
       Your payment receipt has been submitted securely and is awaiting review.
     </p>}
@@ -119,7 +135,7 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
           {paymentMethod.account_reference && <p><strong>Account / mobile:</strong> {paymentMethod.account_reference}</p>}
           {paymentMethod.instructions && <p>{paymentMethod.instructions}</p>}
         </>}
-        {payment?.payment_status === "awaiting_proof" && <PaymentProofUpload userId={auth.user.id} orderId={order.id} />}
+        {payment?.payment_status === "awaiting_proof" && !guestLinkOnly && auth.user && <PaymentProofUpload userId={auth.user.id} orderId={order.id} />}
         {payment?.payment_status === "proof_submitted" && <p className="auth-message auth-message--success">
           Receipt received. Naffeez will review it within the configured review window.
         </p>}

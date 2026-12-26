@@ -15,11 +15,13 @@ const PRESETS = [
 export function InvoicePaperControls({
   basePath,
   documentLabel = "Invoice",
-  defaultFormat = "A4"
+  defaultFormat = "A4",
+  accessToken
 }: {
   basePath: string;
   documentLabel?: string;
   defaultFormat?: string;
+  accessToken?: string;
 }) {
   const [format, setFormat] = useState(defaultFormat);
   const [width, setWidth] = useState(format === "LABEL4X6" ? "4" : "210");
@@ -37,13 +39,14 @@ export function InvoicePaperControls({
       scale,
       download: "0"
     });
+    if (accessToken) params.set("access", accessToken);
     if (format === "CUSTOM") {
       params.set("width", width);
       params.set("height", height);
       params.set("unit", unit);
     }
     return params.toString();
-  }, [format, orientation, margin, scale, width, height, unit]);
+  }, [format, orientation, margin, scale, width, height, unit, accessToken]);
 
   const downloadQuery = useMemo(() => query.replace("download=0", "download=1"), [query]);
   const openHref = basePath + "/pdf?" + query;

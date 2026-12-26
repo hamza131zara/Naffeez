@@ -4,6 +4,7 @@ import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { AdminHeroCampaignManager, type HeroCampaignDraft } from "@/components/admin-hero-campaign-manager";
 import { AdminHomepageExperienceManager } from "@/components/admin-homepage-experience-manager";
 import { AdminSizeChartTable } from "@/components/admin-size-chart-table";
+import { AdminSizeChartLibrary } from "@/components/admin-size-chart-library";
 import { AdminStoreNavigationManager } from "@/components/admin-store-navigation-manager";
 import { normalizeStoreNavigation } from "@/lib/storefront/navigation";
 import { getPublishedProducts } from "@/lib/catalog/queries";
@@ -17,7 +18,6 @@ import {
   savePrivatePaymentInstructions,
   savePrivateStoreProfile,
   saveCategorySizeGuides,
-  saveCustomSizeGuide,
   saveHomepageExperience
 } from "@/app/admin/(protected)/store-settings/actions";
 
@@ -278,11 +278,30 @@ export async function AdminStoreSettingsPage({
     getPublishedProducts({ limit: 100 }),
     admin.from("categories").select("id,name,slug,parent_id,is_active,sort_order").eq("deployment_environment", environment).order("sort_order", { ascending: true })
   ]);
-  const sizeGuideCategories = (allSizeGuideCategories || []).filter((item) => item.parent_id);
+  const sizeGuideCategories = (allSizeGuideCategories || []).filter((item) => item.parent_id && item.is_active);
   const categoryGuideSlugs = new Set(sizeGuideCategories.map((item) => item.slug));
-  const customSizeGuides = Object.entries(sizeGuides).filter(([slug, guide]) =>
-    !categoryGuideSlugs.has(slug) && guide && guide.custom === true
-  );
+  const customSizeGuides = Object.entries(sizeGuides).flatMap(([slug, rawGuide]) => {
+    if (!rawGuide || rawGuide.custom !== true) return [];
+    const guide = rawGuide as Record<string, unknown>;
+    if (categoryGuideSlugs.has(slug)) return [];
+    const categorySlug = typeof guide.category_slug === "string" ? guide.category_slug : "";
+    const category = sizeGuideCategories.find((item) => item.slug === categorySlug);
+    const parent = category ? (allSizeGuideCategories || []).find((item) => item.id === category.parent_id) : null;
+    const parentSlug = parent?.slug === "bottoms" ? "bottoms" : "tops";
+    return [{
+      slug,
+      title: String(guide.title || slug),
+      group: String(guide.group || parentSlug),
+      categorySlug,
+      categoryName: String(guide.category_name || category?.name || ""),
+      enabled: guide.enabled === true,
+      chart: String(guide.chart || ""),
+      note: String(guide.note || ""),
+      diagramUrl: String(guide.diagram_url || ""),
+      measurementGuide: String(guide.measurement_guide || ""),
+      isSample: guide.is_sample === true
+    }];
+  });
   const isSuperAdmin = role === "super_admin";
   const pageMeta = PAGE_META[section];
 
@@ -302,7 +321,7 @@ export async function AdminStoreSettingsPage({
       <span className="admin-role-pill">{isSuperAdmin ? "Owner controls" : "Content controls"}</span>
     </header>
 
-    {params.updated && <p className="auth-message auth-message--success" role="status">Settings saved successfully ({params.updated}).</p>}
+    {params.updated && <p className="auth-message auth-message--success" role="status">Settings saved successfully ({params.updated === "custom-size-guide-removed" ? "size chart removed" : params.updated}).</p>}
     {params["products-cleaned"] && <p className="auth-message auth-message--success" role="status">Your homepage changes were saved. One or more old product selections were cleared because those products are no longer published with usable gallery images. Your valid product selections were kept.</p>}
     {params["categories-cleaned"] && <p className="auth-message auth-message--success" role="status">Your homepage changes were saved. A category selection was removed because that category is no longer active. All other selected categories and their order were kept.</p>}
     {params.error && <p className="auth-message auth-message--error" role="alert">
@@ -316,7 +335,10 @@ export async function AdminStoreSettingsPage({
         : params.error === "size-guide" ? "Each enabled category size guide needs a title and a chart with headings and at least one size row."
         : params.error === "navigation" ? "Check that at least one navigation link is visible and that every label and internal page path is valid."
         : params.error === "custom-size-guide" ? "A reusable chart needs a unique slug, a title, and a complete measurement table with at least one size row."
-        : params.error === "custom-size-guide-slug" ? "That chart slug is already used by a category. Choose another URL slug."
+        : params.error === "custom-size-guide-slug" ? "The generated chart ID conflicts with a category. Rename the chart and try again."
+        : params.error === "custom-size-guide-category" ? "Choose an active subcategory under TOPS or BOTTOMS."
+        : params.error === "custom-size-guide-in-use" ? "This chart is assigned to one or more products. Assign those products to another chart before removing it."
+        : params.error === "custom-size-guide-missing" ? "That saved chart could not be found. Refresh the library and try again."
         : params.error === "homepage-products-query" ? "The product catalogue could not be checked, so the homepage was not changed. Refresh the editor and try again."
         : params.error === "homepage-categories-query" ? "The active categories could not be checked, so the homepage was not changed. Refresh the editor and try again."
         : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
@@ -412,7 +434,13 @@ export async function AdminStoreSettingsPage({
     )}
 
     {section === "size-guides" && (
-    <section className="admin-settings-panel admin-size-guide-manager" id="category-size-guides">
+    <>
+    <details className="admin-settings-panel admin-size-guide-manager" id="category-size-guides">
+      <summary className="admin-size-guide-manager__summary">
+        <span><strong>Subcategory default charts</strong><small>Optional fallback charts used when a product does not have a specific chart assigned.</small></span>
+        <span className="admin-status-pill">Advanced settings</span>
+      </summary>
+      <div className="admin-size-guide-manager__body">
       <div className="admin-panel-heading">
         <div><p className="eyebrow">PRODUCT CATALOGUE</p><h2>Category size guides</h2>
           <p>Save one chart per category. Every product assigned to that category will use the same guide, regardless of the selected colour.</p></div>
@@ -430,7 +458,7 @@ export async function AdminStoreSettingsPage({
             </div>
             <div className="admin-form-grid">
               <TextField label="Customer-facing chart title" name={"guide_" + category.slug + "_title"} defaultValue={String(guide.title ?? (category.name + " Size Guide"))} />
-              <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_sample"} defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>
+              {environment === "staging" && <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_sample"} defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>}
               <div className="admin-field admin-field--wide">
                 <AdminSizeChartTable
                   name={"guide_" + category.slug + "_chart"}
@@ -449,59 +477,24 @@ export async function AdminStoreSettingsPage({
         <p className="form-note">Size charts are saved separately for the current environment. Staging values do not affect Production.</p>
         <button className="button button--primary" type="submit">Save category size guides</button>
       </form>
-
-      <div className="admin-panel-heading admin-size-guide-library-heading">
-        <div><p className="eyebrow">REUSABLE CHART LIBRARY</p><h3>Create and manage named size charts</h3>
-          <p>Build a reusable chart once, then select it on any product—even when its size chart differs from the default for its sub-category.</p></div>
-        <span className="admin-status-pill">{customSizeGuides.length} custom charts</span>
       </div>
+    </details>
 
-      <section className="admin-settings-panel admin-size-guide-card">
-        <div className="admin-panel-heading"><div><p className="eyebrow">NEW SIZE CHART</p><h3>Create a reusable chart</h3></div></div>
-        <form action={saveCustomSizeGuide} className="admin-form-grid" encType="multipart/form-data">
-          <label className="admin-field"><span>Chart URL slug</span><input name="custom_slug" required minLength={2} maxLength={120} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="relaxed-trouser-chart" /><small>Use lowercase letters and hyphens. This becomes the stable chart identifier.</small></label>
-          <label className="admin-field"><span>Customer-facing chart name</span><input name="custom_title" required minLength={2} maxLength={120} /></label>
-          <label className="admin-field"><span>Chart group</span><select name="custom_group" defaultValue="tops"><option value="tops">TOPS</option><option value="bottoms">BOTTOMS</option><option value="custom">Other / custom</option></select></label>
-          <label className="admin-checkbox"><input type="checkbox" name="custom_enabled" /> Enable for product selection after entering measurements</label>
-          <label className="admin-checkbox"><input type="checkbox" name="custom_sample" /> Mark measurements as Staging sample data</label>
-          <div className="admin-field admin-field--wide">
-            <AdminSizeChartTable name="custom_chart" defaultValue="" categoryName="Tops" groupLabel="TOPS" />
-          </div>
-          <TextArea label="Customer note" name="custom_note" rows={2} maxLength={500} />
-          <TextField label="Measurement diagram image URL (optional)" name="custom_diagram_url" type="url" help="Use a direct downloadable HTTPS image URL or an individual Google Drive file shared as Anyone with the link · Viewer." />
-          <label className="admin-field"><span>Or upload a measurement diagram</span><input name="custom_diagram_file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Use the URL or upload, not both.</small></label>
-          <TextArea label="Measurement instructions (one line per point)" name="custom_measurement_guide" rows={3} maxLength={2000} />
-          <button className="button button--primary" type="submit">Create reusable size chart</button>
-        </form>
-      </section>
-
-      {customSizeGuides.map(([slug, rawGuide]) => {
-        const guide = rawGuide as Record<string, unknown>;
-        const group = guide.group === "bottoms" ? "BOTTOMS" : guide.group === "custom" ? "CUSTOM" : "TOPS";
-        const templateCategory = group === "BOTTOMS" ? "Trousers" : group === "CUSTOM" ? "Custom" : "Tops";
-        return <section className="admin-settings-panel admin-size-guide-card" key={slug}>
-          <div className="admin-panel-heading"><div><p className="eyebrow">{group} · REUSABLE CHART</p><h3>{String(guide.title || slug)}</h3><small>/{slug}</small></div>
-            <span className={"admin-status-pill " + (guide.enabled === true ? "is-published" : "")}>{guide.enabled === true ? "Enabled" : "Disabled"}</span>
-          </div>
-          <form action={saveCustomSizeGuide} className="admin-form-grid" encType="multipart/form-data">
-            <input type="hidden" name="custom_slug" value={slug} />
-            <div className="admin-field"><span>Chart URL slug</span><strong>/{slug}</strong><small>The chart slug stays fixed after creation so assigned products keep their link.</small></div>
-            <TextField label="Customer-facing chart name" name="custom_title" defaultValue={String(guide.title || "")} />
-            <label className="admin-field"><span>Chart group</span><select name="custom_group" defaultValue={String(guide.group || "tops")}><option value="tops">TOPS</option><option value="bottoms">BOTTOMS</option><option value="custom">Other / custom</option></select></label>
-            <label className="admin-checkbox"><input type="checkbox" name="custom_enabled" defaultChecked={guide.enabled === true} /> Enable for product selection</label>
-            <label className="admin-checkbox"><input type="checkbox" name="custom_sample" defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>
-            <div className="admin-field admin-field--wide">
-              <AdminSizeChartTable name="custom_chart" defaultValue={String(guide.chart || "")} categoryName={templateCategory} groupLabel={group} />
-            </div>
-            <TextArea label="Customer note" name="custom_note" rows={2} maxLength={500} defaultValue={String(guide.note || "")} />
-            <TextField label="Measurement diagram image URL (optional)" name="custom_diagram_url" type="url" defaultValue={String(guide.diagram_url || "")} />
-            <label className="admin-field"><span>Replace measurement diagram (optional)</span><input name="custom_diagram_file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>Leave empty to keep the current diagram. Use the URL or upload, not both.</small></label>
-            <TextArea label="Measurement instructions (one line per point)" name="custom_measurement_guide" rows={3} maxLength={2000} defaultValue={String(guide.measurement_guide || "")} />
-            <button className="button button--primary" type="submit">Save reusable chart</button>
-          </form>
-        </section>;
-      })}
-    </section>
+      <AdminSizeChartLibrary
+        charts={customSizeGuides}
+        categories={sizeGuideCategories.flatMap((category) => {
+          const parent = (allSizeGuideCategories || []).find((item) => item.id === category.parent_id);
+          if (parent?.slug !== "tops" && parent?.slug !== "bottoms") return [];
+          return [{
+            slug: category.slug,
+            name: category.name,
+            parentSlug: parent.slug,
+            groupLabel: parent.slug === "bottoms" ? "BOTTOMS" as const : "TOPS" as const
+          }];
+        })}
+        allowSampleMeasurements={environment === "staging"}
+      />
+    </>
     )}
 
     {section === "identity" && (isSuperAdmin ? <section className="admin-settings-panel" id="store-identity-contact">

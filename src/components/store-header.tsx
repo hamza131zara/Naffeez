@@ -23,7 +23,6 @@ export function StoreHeader({ announcementText, navigationItems = DEFAULT_STORE_
 
           <nav className="desktop-nav" aria-label="Main navigation">
             {visibleNavigation.map((item) => <Link href={item.href} key={item.id}>{item.label}</Link>)}
-            <span className="nav-coming-soon" aria-label="AI Style Studio coming soon">AI STYLE STUDIO <small>SOON</small></span>
           </nav>
 
           <div className="header-actions">

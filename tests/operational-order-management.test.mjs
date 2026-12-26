@@ -93,6 +93,7 @@ test("admin navigation exposes Orders and Customers only to authorized operation
   assert.match(shell, /label: "All orders", href: "\/admin\/orders", roles: ORDER_ROLES/);
   assert.match(shell, /label: "Customers", href: "\/admin\/customers", roles: ORDER_ROLES/);
   assert.match(shell, /const ORDER_ROLES: AdminRole\[\] = \["super_admin", "admin", "fulfillment"\]/);
-  assert.match(dashboard, /In progress/);
-  assert.match(dashboard, /Operational Order Management/);
+  assert.match(dashboard, /In fulfilment/);
+  assert.match(dashboard, /ORDER WORK QUEUE/);
+  assert.match(dashboard, /Recent orders/);
 });

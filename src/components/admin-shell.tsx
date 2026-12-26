@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import type { AdminRole } from "@/lib/supabase/authorization";
 
 type NavLink = {
@@ -30,8 +31,6 @@ const NAVIGATION: NavEntry[] = [
       { label: "All orders", href: "/admin/orders", roles: ORDER_ROLES },
       { label: "Create manual order", href: "/admin/orders/new", roles: ADMIN_ROLES },
       { label: "Payment review", href: "/admin/payments", roles: ADMIN_ROLES },
-      { label: "Invoice template preview", href: "/admin/invoices/preview", roles: ORDER_ROLES },
-      { label: "Parcel label preview", href: "/admin/invoices/preview/parcel-label", roles: ORDER_ROLES },
       { label: "Customers", href: "/admin/customers", roles: ORDER_ROLES }
     ]
   },
@@ -82,8 +81,70 @@ function isGroup(entry: NavEntry): entry is NavGroup {
   return "items" in entry;
 }
 
-export function AdminShell({ children, email, role }: { children: React.ReactNode; email: string; role: AdminRole }) {
+export function AdminShell({ children, email, role, newOrderCount = 0 }: {
+  children: React.ReactNode;
+  email: string;
+  role: AdminRole;
+  newOrderCount?: number;
+}) {
   const pathname = usePathname();
+
+  useEffect(() => {
+    const storageKey = "naffeez-admin-scroll-position";
+    const restore = () => {
+      try {
+        const raw = window.sessionStorage.getItem(storageKey);
+        if (!raw) return false;
+        const saved = JSON.parse(raw) as { path?: string; search?: string; top?: number; left?: number; at?: number };
+        if (saved.path !== window.location.pathname || saved.search === window.location.search || !Number.isFinite(saved.at) || Date.now() - Number(saved.at) > 30000) {
+          window.sessionStorage.removeItem(storageKey);
+          return false;
+        }
+        if (!document.querySelector(".auth-message--success, .auth-message--error, [role='alert'].auth-message, [role='status'].auth-message")) return false;
+        window.sessionStorage.removeItem(storageKey);
+        window.requestAnimationFrame(() => window.scrollTo({
+          top: Number(saved.top) || 0,
+          left: Number(saved.left) || 0,
+          behavior: "auto"
+        }));
+        return true;
+      } catch {
+        window.sessionStorage.removeItem(storageKey);
+        return false;
+      }
+    };
+
+    const onSubmit = (event: Event) => {
+      const form = event.target;
+      if (!(form instanceof HTMLFormElement) || !form.closest(".admin-main")) return;
+      try {
+        window.sessionStorage.setItem(storageKey, JSON.stringify({
+          path: window.location.pathname,
+          search: window.location.search,
+          top: window.scrollY,
+          left: window.scrollX,
+          at: Date.now()
+        }));
+      } catch {
+        // Scroll preservation is a convenience; it must never block a save.
+      }
+    };
+
+    document.addEventListener("submit", onSubmit, true);
+    if (!restore()) {
+      const observer = new MutationObserver(() => {
+        if (restore()) observer.disconnect();
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+      const cleanup = window.setTimeout(() => observer.disconnect(), 30000);
+      return () => {
+        document.removeEventListener("submit", onSubmit, true);
+        observer.disconnect();
+        window.clearTimeout(cleanup);
+      };
+    }
+    return () => document.removeEventListener("submit", onSubmit, true);
+  }, []);
   const visibleNavigation = NAVIGATION.filter((entry) => !entry.roles || entry.roles.includes(role));
 
   function renderLink(item: NavLink) {
@@ -120,7 +181,7 @@ export function AdminShell({ children, email, role }: { children: React.ReactNod
           });
           return <details className="admin-nav__group" key={entry.label} open={groupActive}>
             <summary className="admin-nav__group-summary">
-              <span>{entry.label}</span><span className="admin-nav__chevron" aria-hidden="true" />
+              <span>{entry.label}{entry.label === "Orders" && newOrderCount > 0 && <span className="admin-nav__count" aria-label={newOrderCount + " new orders"}>{newOrderCount > 99 ? "99+" : newOrderCount}</span>}</span><span className="admin-nav__chevron" aria-hidden="true" />
             </summary>
             <div className="admin-nav__submenu">{links.map(renderLink)}</div>
           </details>;

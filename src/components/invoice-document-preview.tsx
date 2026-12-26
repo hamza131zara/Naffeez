@@ -11,18 +11,23 @@ export function InvoiceDocumentPreview({
   snapshot,
   paymentStatus,
   pdfPath,
-  previewOnly = false
+  previewOnly = false,
+  accessToken
 }: {
   snapshot: InvoiceSnapshot;
   paymentStatus: string;
   pdfPath: string;
   previewOnly?: boolean;
+  accessToken?: string;
 }) {
   const seller = snapshot.seller || {};
   const buyer = snapshot.buyer || {};
   const order = snapshot.order || {};
   const totals = snapshot.totals || {};
   const currency = snapshot.currency || "PKR";
+  const pdfAccessQuery = accessToken ? "?access=" + encodeURIComponent(accessToken) : "";
+  const pdfOpenHref = pdfPath + pdfAccessQuery;
+  const pdfDownloadHref = pdfOpenHref + (pdfAccessQuery ? "&" : "?") + "download=1";
 
   return (
     <div className="container page-section invoice-page">
@@ -37,8 +42,8 @@ export function InvoiceDocumentPreview({
           <p>{previewOnly ? "Sample layout only" : "Order " + (order.order_number || "")}</p>
         </div>
         {!previewOnly && <div className="admin-page-heading__actions">
-          <Link className="button button--secondary" href={pdfPath}>Open PDF</Link>
-          <Link className="button button--primary" href={pdfPath + "?download=1"}>Download PDF</Link>
+          <Link className="button button--secondary" href={pdfOpenHref}>Open PDF</Link>
+          <Link className="button button--primary" href={pdfDownloadHref}>Download PDF</Link>
         </div>}
       </header>
 
@@ -97,7 +102,7 @@ export function InvoiceDocumentPreview({
         </footer>
       </section>
 
-      <InvoicePaperControls basePath={pdfPath.replace(/\/pdf$/, "")} documentLabel="Invoice" defaultFormat="A4" />
+      <InvoicePaperControls basePath={pdfPath.replace(/\/pdf$/, "")} documentLabel="Invoice" defaultFormat="A4" accessToken={accessToken} />
     </div>
   );
 }

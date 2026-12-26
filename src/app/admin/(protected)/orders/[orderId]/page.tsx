@@ -4,7 +4,7 @@ import { formatPKR } from "@/lib/format";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
-import { addManualOrderInternalNote, updateManualOrderStatus } from "../actions";
+import { addManualOrderInternalNote, updateManualOrderStatus, resendAdminOrderNotification } from "../actions";
 
 export const metadata = { title: "Order details" };
 
@@ -22,7 +22,7 @@ const NEXT: Record<string, string[]> = {
 
 export default async function AdminOrderDetailPage({ params, searchParams }: {
   params: Promise<{ orderId: string }>;
-  searchParams: Promise<{ error?: string; created?: string; updated?: string }>;
+  searchParams: Promise<{ error?: string; created?: string; updated?: string; notification?: string }>;
 }) {
   const { role } = await requireAdminPermission("orders.view");
   const { orderId } = await params;
@@ -80,6 +80,18 @@ export default async function AdminOrderDetailPage({ params, searchParams }: {
     {(messages.created || messages.updated) && <p className="auth-message auth-message--success" role="status">
       {messages.created ? "Manual order created." : "Order updated."}
     </p>}
+    {messages.notification === "sent" && <p className="auth-message auth-message--success" role="status">The new-order alert was sent to naffeezofficial@gmail.com.</p>}
+    {messages.notification === "queued" && <p className="auth-message auth-message--success" role="status">The new-order alert is queued for naffeezofficial@gmail.com.</p>}
+    {messages.notification === "not-configured" && <p className="auth-message auth-message--error" role="alert">The admin inbox is not configured. Set SUPPORT_INBOX_EMAIL in Production.</p>}
+    {messages.notification === "error" && <p className="auth-message auth-message--error" role="alert">The admin email alert could not be queued. Check Notifications &amp; Email for the delivery error.</p>}
+
+    {canManage && <section className="admin-settings-panel admin-order-notification-panel">
+      <div className="admin-panel-heading"><div><p className="eyebrow">ORDER ALERT</p><h3>Admin email notification</h3><p>Send this order alert to the Naffeez inbox if the original email was missed.</p></div></div>
+      <form action={resendAdminOrderNotification}>
+        <input type="hidden" name="orderId" value={order.id} />
+        <button className="button button--secondary" type="submit">Resend order alert to Naffeez inbox</button>
+      </form>
+    </section>}
 
     <div className="admin-order-detail-grid">
       <section className="admin-settings-panel">

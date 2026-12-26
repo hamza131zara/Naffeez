@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createGuestOrderAccessToken } from "@/lib/orders/guest-order-access";
 
 type OutboxItem = {
   id: string;
@@ -45,12 +46,16 @@ function messageFor(
   const name = String(order.customer_name_snapshot || "Customer");
   const amount = formatPkr(Number(order.total_minor || 0));
   const status = String(payment?.payment_status || order.status || "pending").replaceAll("_", " ");
+  const guestAccessToken = item.recipient_type === "customer" && typeof order.user_id === "string"
+    ? createGuestOrderAccessToken(item.order_id, order.user_id)
+    : null;
+  const customerAccessQuery = guestAccessToken ? "?access=" + encodeURIComponent(guestAccessToken) : "";
   const orderLink = origin + (item.recipient_type === "admin"
     ? "/admin/orders/" + item.order_id
-    : "/account/orders/" + item.order_id);
+    : "/account/orders/" + item.order_id + customerAccessQuery);
   const invoiceLink = origin + (item.recipient_type === "admin"
     ? "/admin/orders/" + item.order_id + "/invoice"
-    : "/account/orders/" + item.order_id + "/invoice");
+    : "/account/orders/" + item.order_id + "/invoice" + customerAccessQuery);
 
   let title = "Naffeez order update";
   let intro = "There is an update about your Naffeez order.";
@@ -167,7 +172,7 @@ export async function dispatchNotificationOutbox(
     }
 
     const [{ data: order }, { data: payment }, { data: invoice }] = await Promise.all([
-      admin.from("orders").select("id,order_number,customer_name_snapshot,customer_email_snapshot,total_minor,status,source")
+      admin.from("orders").select("id,user_id,order_number,customer_name_snapshot,customer_email_snapshot,total_minor,status,source")
         .eq("id", item.order_id).eq("deployment_environment", environment).maybeSingle(),
       admin.from("order_payments").select("payment_status,method_code")
         .eq("order_id", item.order_id).eq("deployment_environment", environment).maybeSingle(),

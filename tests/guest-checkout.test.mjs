@@ -79,7 +79,7 @@ test("voucher customer limits are preserved across separate guest sessions using
 test("customer and admin order details display the alternate phone and guest delivery note", () => {
   assert.match(customerOrder, /customer_second_phone_snapshot/);
   assert.match(customerOrder, /delivery_instructions_snapshot/);
-  assert.match(customerOrder, /auth\.user\.is_anonymous/);
+  assert.match(customerOrder, /auth\.user\?\.is_anonymous/);
   assert.match(adminOrder, /Second phone/);
   assert.match(adminOrder, /customer_second_phone_snapshot/);
   assert.match(adminOrders, /customer_second_phone_snapshot/);
