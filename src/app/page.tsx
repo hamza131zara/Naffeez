@@ -83,7 +83,7 @@ export default async function HomePage() {
       !selectedInStockProducts.some((selected) => selected.id === product.id)
     )
   ].slice(0, 8);
-  const newArrivalProducts = availableCatalogProducts.slice(0, 8);
+  const newArrivalProducts = availableCatalogProducts.slice(0, homeBlocks.newArrivals.productLimit);
   const featuredSlugs = homeBlocks.spotlights.productSlugs.filter(Boolean);
   const spotlightProducts = (featuredSlugs.length
     ? featuredSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
@@ -316,15 +316,8 @@ export default async function HomePage() {
         </div>
       </section>}
 
-      {newArrivalProducts.length > 0 && <section className="container page-section homepage-managed-section homepage-new-arrivals">
-        <div className="section-heading motion-text-reveal">
-          <div>
-            <p className="eyebrow">JUST ARRIVED</p>
-            <h2>New arrivals</h2>
-            <p className="section-heading__description">The latest Naffeez pieces, currently available to order.</p>
-          </div>
-          <Link className="text-link" href="/new-arrivals">View all new arrivals ↗</Link>
-        </div>
+      {homeBlocks.newArrivals.enabled && newArrivalProducts.length > 0 && <section className="container page-section homepage-managed-section homepage-new-arrivals" style={blockSectionStyle(homeBlocks.newArrivals)}>
+        {renderBlockHeading(homeBlocks.newArrivals)}
         <ProductCarousel products={newArrivalProducts} forceCarousel ariaLabel="New arrivals product carousel" />
       </section>}
 
