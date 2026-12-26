@@ -55,11 +55,17 @@ export default async function AdminProductsPage({ searchParams }: {
     if (!rawGuide || typeof rawGuide !== "object" || Array.isArray(rawGuide)) return [];
     const guide = rawGuide as Record<string, unknown>;
     if (guide.enabled !== true) return [];
-    const category = categoryRecords.find((item) => item.slug === slug);
-    const group = guide.group === "bottoms" ? "BOTTOMS" : guide.group === "custom" ? "CUSTOM" : "TOPS";
-    const categoryName = category?.name || group + " custom chart";
+    const linkedCategorySlug = typeof guide.category_slug === "string" ? guide.category_slug : slug;
+    const category = categoryRecords.find((item) => item.slug === linkedCategorySlug);
+    const parent = category ? categoryRecords.find((item) => item.id === category.parent_id) : null;
+    const groupLabel = parent?.slug === "bottoms" || guide.group === "bottoms"
+      ? "BOTTOMS"
+      : parent?.slug === "tops" || guide.group === "tops"
+        ? "TOPS"
+        : "CUSTOM";
+    const categoryName = category?.name || (typeof guide.category_name === "string" ? guide.category_name : groupLabel + " custom chart");
     const title = typeof guide.title === "string" ? guide.title : categoryName + " Size Guide";
-    return [{ slug, categoryName, title }];
+    return [{ slug, categoryName, groupLabel, title }];
   });
 
   return <div className="admin-content">
@@ -99,7 +105,7 @@ export default async function AdminProductsPage({ searchParams }: {
             <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="oxford-cotton-shirt" /><small>Lowercase words separated by hyphens.</small></label>
             <AdminProductCategoryFields categories={categoryOptions} />
             <label className="admin-field"><span>Product type</span><select name="productType" defaultValue="styles"><option value="stuff">Stuff</option><option value="styles">Styles</option><option value="variant">Variant</option></select></label>
-            <label className="admin-field"><span>Size chart</span><select name="sizeGuideSlug" defaultValue=""><option value="">Use selected sub-category chart automatically</option>{enabledSizeGuides.map((guide) => <option key={guide.slug} value={guide.slug}>{guide.categoryName} · {guide.title}</option>)}</select><small>Charts are managed in Store Settings → Category size guides. You can assign a different chart for a specific product.</small></label>
+            <label className="admin-field"><span>Size chart</span><select name="sizeGuideSlug" defaultValue=""><option value="">Use selected sub-category chart automatically</option>{enabledSizeGuides.map((guide) => <option key={guide.slug} value={guide.slug}>{guide.groupLabel} · {guide.categoryName} · {guide.title}</option>)}</select><small>Charts are managed in Site Settings → Category Size Guides. You can assign a different chart for this product.</small></label>
             <label className="admin-field"><span>Audience</span><select name="audience" defaultValue="men"><option value="men">Men</option><option value="unisex">Unisex</option><option value="women">Women</option><option value="kids">Kids</option><option value="all">All audiences</option></select></label>
             <label className="admin-field admin-field--wide"><span>Product description</span><textarea name="description" rows={4} maxLength={12000} placeholder="Describe the fabric, details and how the product fits." /></label>
           </div>
