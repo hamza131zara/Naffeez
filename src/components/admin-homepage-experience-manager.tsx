@@ -30,12 +30,14 @@ const TITLES: Record<HomepageBlockId, string> = {
 const MEDIA_BLOCKS = new Set<HomepageBlockId>(["categories", "selectedPieces", "community", "giftFeature", "spotlights", "productStudio", "editorialLeft", "editorialRight", "customerGallery", "journal"]);
 const URL_BLOCKS = new Set<HomepageBlockId>(["community", "giftFeature", "productStudio", "editorialLeft", "editorialRight"]);
 
+type ProductOption = { slug: string; title: string };
 type Props = {
   initialExperience: unknown;
   initialSections: unknown;
+  products: ProductOption[];
 };
 
-export function AdminHomepageExperienceManager({ initialExperience, initialSections }: Props) {
+export function AdminHomepageExperienceManager({ initialExperience, initialSections, products }: Props) {
   const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => normalizeHomepageBlocks(initialExperience, initialSections));
 
   function update(id: HomepageBlockId, patch: Partial<HomepageBlock>) {
@@ -86,6 +88,16 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
     }));
   }
 
+  function updateProductSlot(id: HomepageBlockId, index: number, slug: string) {
+    setBlocks((current) => {
+      const limit = id === "spotlights" ? 3 : 8;
+      const selected = Array.from({ length: limit }, (_, slot) => current[id].productSlugs[slot] ?? "");
+      if (slug && selected.some((value, slot) => slot !== index && value === slug)) return current;
+      selected[index] = slug;
+      return { ...current, [id]: { ...current[id], productSlugs: selected } };
+    });
+  }
+
   const textInput = (id: HomepageBlockId, key: keyof HomepageBlock, label: string, multiline = false) => {
     const value = blocks[id][key];
     const stringValue = typeof value === "string" ? value : "";
@@ -112,7 +124,7 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
     <>
       <input type="hidden" name="homepage_blocks_json" value={JSON.stringify(blocks)} />
       <div className="homepage-editor-intro">
-        <p>Every block below has its own visibility switch, editable copy, text alignment, background controls, responsive typography and spacing. Light and Dark text/button palettes are checked for readable contrast. Staging shows clearly labelled layout previews until genuine customer reviews and customer photos are supplied.</p>
+        <p>Every block below has its own visibility switch, editable copy, text alignment, background controls, responsive typography and spacing. Assign published products to each homepage location in the order customers should see them. Light and Dark text/button palettes are checked for readable contrast.</p>
       </div>
       <div className="homepage-editor-grid">
         {HOMEPAGE_BLOCK_IDS.map((id) => {
@@ -159,6 +171,42 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
                   </div>
                 </div>
 
+                {(id === "selectedPieces" || id === "spotlights") && (
+                  <div className="homepage-benefit-editor">
+                    <div className="homepage-editor-card-row">
+                      <h4>{id === "selectedPieces" ? "Products in the Selected Pieces carousel" : "Products in the three homepage spotlights"}</h4>
+                    </div>
+                    <p className="form-note">
+                      {id === "selectedPieces"
+                        ? "Choose up to eight published products in display order. Leave all positions empty to show the latest published products automatically."
+                        : "Choose up to three published products in display order. Leave all positions empty to show the latest published products automatically."}
+                    </p>
+                    <div className="admin-form-grid">
+                      {Array.from({ length: id === "selectedPieces" ? 8 : 3 }, (_, index) => {
+                        const selectedSlug = block.productSlugs[index] ?? "";
+                        return (
+                          <label className="admin-field" key={index}>
+                            <span>{id === "selectedPieces" ? "Carousel position" : "Spotlight position"} {index + 1}</span>
+                            <select value={selectedSlug} onChange={(event) => updateProductSlot(id, index, event.target.value)}>
+                              <option value="">Automatic / no manual selection</option>
+                              {products.map((product) => (
+                                <option
+                                  key={product.slug}
+                                  value={product.slug}
+                                  disabled={block.productSlugs.some((slug, slot) => slot !== index && slug === product.slug)}
+                                >
+                                  {product.title}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {products.length === 0 && <p className="form-note">No published products with real gallery images are available. Publish a product with photography first.</p>}
+                  </div>
+                )}
+
                 {URL_BLOCKS.has(id) && (
                   <div className="admin-form-grid">
                     {textInput(id, "mediaUrl", "Image URL (optional override)")}
@@ -167,7 +215,15 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
                       {textInput(id, "videoUrl", "Narrated MP4/WebM video URL")}
                       {textInput(id, "posterUrl", "Video poster image URL")}
                     </>}
-                    {id === "editorialLeft" || id === "editorialRight" ? textInput(id, "productSlug", "Fallback product slug") : null}
+                    {(id === "productStudio" || id === "editorialLeft" || id === "editorialRight") && (
+                      <label className="admin-field">
+                        <span>{id === "productStudio" ? "Product Studio featured product" : id === "editorialLeft" ? "Editorial left product" : "Editorial right product"}</span>
+                        <select value={block.productSlug} onChange={(event) => update(id, { productSlug: event.target.value })}>
+                          <option value="">Automatic product selection</option>
+                          {products.map((product) => <option key={product.slug} value={product.slug}>{product.title}</option>)}
+                        </select>
+                      </label>
+                    )}
                   </div>
                 )}
 

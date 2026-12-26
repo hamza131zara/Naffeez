@@ -7,14 +7,14 @@ import { setInventoryLevel } from "./actions";
 export const metadata = { title: "Inventory" };
 
 export default async function AdminInventoryPage({ searchParams }: {
-  searchParams: Promise<{ error?: string; updated?: string; filter?: string }>;
+  searchParams: Promise<{ error?: string; updated?: string; filter?: string; season?: string; audience?: string; q?: string }>;
 }) {
   await requireAdminPermission("inventory.view");
   const params = await searchParams;
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const { data: variants, error } = await admin.from("product_variants")
-    .select("id,sku,size_label,color_name,is_active,products!inner(id,title,slug,status),inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock,updated_at)")
+    .select("id,sku,size_label,color_name,is_active,products!inner(id,title,slug,status,season,audience),inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock,updated_at)")
     .eq("deployment_environment", environment)
     .order("created_at", { ascending: false })
     .limit(250);
@@ -30,17 +30,29 @@ export default async function AdminInventoryPage({ searchParams }: {
   }).filter((row) => row.product);
   const lowStock = rows.filter((row) => row.available <= row.threshold && row.variant.is_active);
   const noStock = rows.filter((row) => row.available <= 0 && row.variant.is_active);
-  const visibleRows = params.filter === "low"
-    ? rows.filter((row) => row.available <= row.threshold)
-    : params.filter === "out"
-      ? rows.filter((row) => row.available <= 0)
-      : rows;
+  const searchTerm = (params.q || "").trim().toLowerCase();
+  const visibleRows = rows.filter((row) => {
+    if (params.filter === "low" && row.available > row.threshold) return false;
+    if (params.filter === "out" && row.available > 0) return false;
+    if (params.season && (row.product.season || "").toLowerCase() !== params.season.toLowerCase()) return false;
+    if (params.audience && (row.product.audience || "men") !== params.audience) return false;
+    if (searchTerm) {
+      const haystack = [row.product.title, row.variant.sku, row.variant.size_label, row.variant.color_name].join(" ").toLowerCase();
+      if (!haystack.includes(searchTerm)) return false;
+    }
+    return true;
+  });
+  const seasonOptions = Array.from(new Set(rows.map((row) => row.product.season).filter((value): value is string => Boolean(value)))).sort();
 
   return <div className="admin-content">
     <header className="admin-page-heading">
       <div><p className="eyebrow">WEBSITE CONTROL CENTER</p><h1>Inventory</h1>
         <p>Adjust SKU-level stock and thresholds. Every adjustment is locked, recorded and audited.</p></div>
-      <span className="admin-role-pill">{rows.length} variants</span>
+      <div className="admin-heading-actions">
+        <span className="admin-role-pill">{rows.length} variants</span>
+        <Link className="button button--secondary" href="/admin/inventory/volumes">Purchase volumes</Link>
+        <Link className="button button--secondary" href="/admin/inventory/reports">Sales &amp; profit</Link>
+      </div>
     </header>
 
     {params.error && <p className="auth-message auth-message--error" role="alert">
@@ -62,6 +74,14 @@ export default async function AdminInventoryPage({ searchParams }: {
       <Link className={params.filter === "low" ? "is-active" : ""} href="/admin/inventory?filter=low">Low stock</Link>
       <Link className={params.filter === "out" ? "is-active" : ""} href="/admin/inventory?filter=out">Out of stock</Link>
     </nav>
+    <form method="get" className="admin-inventory-filters">
+      {params.filter && <input type="hidden" name="filter" value={params.filter} />}
+      <label className="admin-field"><span>Search product or SKU</span><input name="q" defaultValue={params.q || ""} placeholder="Product, SKU, size or colour" /></label>
+      <label className="admin-field"><span>Season</span><select name="season" defaultValue={params.season || ""}><option value="">All seasons</option>{seasonOptions.map((season) => <option value={season} key={season}>{season}</option>)}</select></label>
+      <label className="admin-field"><span>Audience</span><select name="audience" defaultValue={params.audience || ""}><option value="">All audiences</option><option value="men">Men</option><option value="unisex">Unisex</option><option value="women">Women</option><option value="kids">Kids</option><option value="all">All audiences</option></select></label>
+      <button className="button button--secondary" type="submit">Apply filters</button>
+      <Link className="text-action" href="/admin/inventory">Clear</Link>
+    </form>
 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">STOCK LEVELS</p><h2>{visibleRows.length} variant records</h2>
@@ -70,7 +90,7 @@ export default async function AdminInventoryPage({ searchParams }: {
         {visibleRows.map(({ variant, product, stock, onHand, reserved, threshold, available }) => <article className="admin-inventory-card" key={variant.id}>
           <div className="admin-inventory-heading">
             <div><Link href={"/admin/products/" + product.id}><strong>{product.title}</strong></Link>
-              <small>{variant.sku || "No SKU"} · {variant.size_label || "No size"} · {variant.color_name || "No colour"}</small></div>
+              <small>{variant.sku || "No SKU"} · {variant.size_label || "No size"} · {variant.color_name || "No colour"}</small><small>{product.season || "Season unspecified"} · {product.audience || "men"}</small></div>
             <span className={"admin-status-pill " + (available > threshold ? "is-published" : "")}>{available <= 0 ? "Out of stock" : available <= threshold ? "Low stock" : "In stock"}</span>
           </div>
           <div className="admin-stock-metrics">

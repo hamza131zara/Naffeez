@@ -1,16 +1,81 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { CheckoutForm } from "@/components/checkout-form";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 
-export const metadata = { title: "Checkout" };
+export const metadata = { title: "Secure checkout" };
 
-export default function CheckoutPage() {
-  return (
-    <div className="container page-section--compact">
+export default async function CheckoutPage({ searchParams }: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const supabase = await createSupabaseServerClient();
+  if (!supabase) redirect("/account/login?reason=not-configured&next=/checkout");
+  const { data: auth, error: authError } = await supabase.auth.getUser();
+  if (authError || !auth.user) redirect("/account/login?next=/checkout");
+
+  const environment = await getDeploymentEnvironment();
+  const admin = createSupabaseAdminClient();
+  const [{ data: addresses }, { data: profile }, { data: settings }, { data: methodRows }, params] = await Promise.all([
+    supabase.from("customer_addresses")
+      .select("id,label,recipient_name,phone,address_line1,address_line2,city,province,postal_code")
+      .eq("user_id", auth.user.id)
+      .order("is_default", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase.from("customer_profiles")
+      .select("full_name")
+      .eq("user_id", auth.user.id)
+      .maybeSingle(),
+    admin.from("checkout_settings")
+      .select("checkout_enabled")
+      .eq("deployment_environment", environment)
+      .maybeSingle(),
+    admin.from("checkout_payment_methods")
+      .select("method_code,display_name,provider_name,account_title,account_reference,bank_name,instructions,qr_storage_path")
+      .eq("deployment_environment", environment)
+      .eq("is_active", true)
+      .order("sort_order"),
+    searchParams
+  ]);
+
+  const methods = await Promise.all((methodRows || []).map(async (method) => {
+    let qrUrl: string | null = null;
+    if (method.qr_storage_path) {
+      const { data } = await admin.storage.from("payment-qr").createSignedUrl(method.qr_storage_path, 60 * 30);
+      qrUrl = data?.signedUrl || null;
+    }
+    return {
+      ...method,
+      method_code: method.method_code as "cod" | "easypaisa" | "bank_transfer",
+      qrUrl
+    };
+  }));
+
+  if (!settings?.checkout_enabled) {
+    return <div className="container page-section--compact">
       <div className="empty-state">
-        <p className="eyebrow">SECURE CHECKOUT</p>
-        <h1>Checkout setup is not complete yet.</h1>
-        <p>Final checkout depends on confirmed delivery areas, delivery charges, COD coverage, stock reservation rules and approved QR payment instructions. The app will not guess these values or accept an order with an unverified total.</p>
+        <p className="eyebrow">NAFFEEZ · SECURE CHECKOUT</p>
+        <h1>Checkout is being prepared.</h1>
+        <p>Online checkout is not enabled in this environment. The store team must configure delivery coverage, actual delivery charges and payment instructions first.</p>
         <Link className="button button--primary" href="/cart">Return to your bag</Link>
       </div>
-    </div>
-  );
+    </div>;
+  }
+
+  return <div className="container page-section--compact checkout-page">
+    <header className="page-intro">
+      <p className="eyebrow">NAFFEEZ · SECURE CHECKOUT</p>
+      <h1>Complete your order</h1>
+      <p>Signed in as {auth.user.email}. Prices, stock, delivery and offers are confirmed by the server.</p>
+    </header>
+    {params.error && <p className="auth-message auth-message--error" role="alert">
+      We could not place that order. Your order was not confirmed. Verify the quote and try again.
+    </p>}
+    {!profile?.full_name && <p className="auth-message auth-message--error">
+      Complete your name in <Link href="/account">account settings</Link> before checkout.
+    </p>}
+    <CheckoutForm addresses={addresses || []} methods={methods} idempotencyKey={randomUUID()} />
+  </div>;
 }

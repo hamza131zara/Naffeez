@@ -2,6 +2,7 @@ import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { AdminHeroCampaignManager, type HeroCampaignDraft } from "@/components/admin-hero-campaign-manager";
 import { AdminHomepageExperienceManager } from "@/components/admin-homepage-experience-manager";
 import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
+import { getPublishedProducts } from "@/lib/catalog/queries";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
@@ -202,6 +203,7 @@ export default async function StoreSettingsPage({ searchParams }: {
   const sizeGuideSetting = content.category_size_guides?.value_json;
   const sizeGuides = value(sizeGuideSetting, "guides", {}) as Record<string, Record<string, unknown>>;
   const experience = content.homepage_experience?.value_json;
+  const { products: homepageProducts } = await getPublishedProducts({ limit: 24 });
   const socialSetting = content.social_links?.value_json;
   const socialLinks = Array.isArray(socialSetting?.links) ? socialSetting.links as Array<Record<string, unknown>> : [];
   const socialFor = (platform: string) => socialLinks.find((link) => link.platform === platform);
@@ -276,17 +278,15 @@ export default async function StoreSettingsPage({ searchParams }: {
     <section className="admin-settings-panel admin-homepage-experience">
       <div className="admin-panel-heading">
         <div><p className="eyebrow">HOMEPAGE CONTROL CENTER</p><h2>Homepage section editor</h2>
-          <p>About Naffeez video and narration, headings, copy, images and every homepage section after the hero can be managed here. Switch blocks and individual text/media elements on or off, change copy and assets, control alignment and colors, and set the spacing before and after each section.</p></div>
+          <p>About Naffeez video and narration, headings, copy, images and product placements after the hero can be managed here. Select products for the main carousel, spotlights, Product Studio and editorial features, as well as controlling section content, visibility, alignment, colors and spacing.</p></div>
         <span className={"admin-status-pill " + (content.homepage_experience?.is_published ? "is-published" : "")}>{content.homepage_experience?.is_published ? "Published" : "Draft"}</span>
       </div>
       <form action={saveHomepageExperience} className="admin-campaign-form">
-        <AdminHomepageExperienceManager initialExperience={experience} initialSections={sections} />
-        <section className="admin-settings-panel">
-          <h3>Three product spotlights</h3>
-          <TextArea label="Featured product slugs (up to three, one per line)" name="featured_product_slugs" rows={3}
-            defaultValue={Array.isArray(value(experience, "featured_product_slugs", [])) ? (value(experience, "featured_product_slugs", []) as string[]).join("\n") : ""}
-            help="These three image-and-name tiles appear before Product Studio. Prices are never shown in this section." />
-        </section>
+        <AdminHomepageExperienceManager
+          initialExperience={experience}
+          initialSections={sections}
+          products={homepageProducts.map((product) => ({ slug: product.slug, title: product.title }))}
+        />
         <section className="admin-settings-panel admin-campaign-publish">
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_experience?.is_published ?? true} /> Publish homepage content</label>
           <p className="form-note">The saved section settings apply only to the Staging or Production environment shown at the top of this page. Uncheck the background option on any block to remove its custom color.</p>

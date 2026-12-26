@@ -24,7 +24,6 @@ export function ProductCard({ product, showMedia = true }: Props) {
   const [compared, setCompared] = useState(false);
   const [quickView, setQuickView] = useState(false);
   const [quickViewIndex, setQuickViewIndex] = useState(0);
-  const isStagingSample = product.slug.startsWith("sample-");
   const primary = product.images[0];
   const secondary = product.images.find((image) => image.id !== primary?.id && image.mediaRole !== "zoom");
   const quickViewImage = product.images[quickViewIndex] ?? primary;
@@ -94,7 +93,6 @@ export function ProductCard({ product, showMedia = true }: Props) {
               <span className="image-empty"><span>NAFFEEZ</span><small>Product photography will appear here</small></span>
             )}
           </Link>
-          {isStagingSample && <span className="sample-content-badge">STAGING SAMPLE · NOT FOR SALE</span>}
           <button className={"icon-action product-card__wishlist " + (saved ? "is-active" : "")} type="button" onClick={() => toggleList("naffeez-wishlist", saved, setSaved)} aria-pressed={saved} aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}><StoreIcon name="heart" size={18} /></button>
           <div className="product-card__hover-actions">
             <button type="button" className="icon-action" onClick={() => toggleList("naffeez-compare", compared, setCompared, 4)} aria-label="Toggle compare" aria-pressed={compared}><StoreIcon name="arrow-left-right" size={17} /></button>
@@ -108,7 +106,6 @@ export function ProductCard({ product, showMedia = true }: Props) {
         <div className="product-card__details">
           <Link href={"/products/" + product.slug} className="product-card__title">{product.title}</Link>
           <div className="product-card__price-line"><span className="product-card__price">{formatPKR(product.basePriceMinor)}</span>{compareAtPrice && <del className="product-card__compare-price">{formatPKR(compareAtPrice)}</del>}</div>
-          {isStagingSample && <small className="sample-content-note">Demo price · staging only</small>}
         </div>
       </article>
 

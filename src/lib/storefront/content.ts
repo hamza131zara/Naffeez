@@ -33,7 +33,11 @@ export function safePublicHttpsUrl(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 2048) return null;
   try {
     const parsed = new URL(value);
-    return parsed.protocol === "https:" ? parsed.toString() : null;
+    const host = parsed.hostname.toLowerCase();
+    const stockMediaDomains = ["unsplash.com", "pixabay.com", "pexels.com"];
+    const isStockMedia = stockMediaDomains.some((domain) => host === domain || host.endsWith("." + domain));
+    if (parsed.protocol !== "https:" || isStockMedia) return null;
+    return parsed.toString();
   } catch {
     return null;
   }

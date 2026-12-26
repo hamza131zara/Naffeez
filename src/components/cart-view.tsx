@@ -56,7 +56,7 @@ export function CartView() {
     window.dispatchEvent(new Event("naffeez:cart-updated"));
   }
 
-  const subtotal = lines.reduce((sum, line) => sum + line.unitPriceMinor * line.quantity, 0);
+  const subtotalEstimate = lines.reduce((sum, line) => sum + line.unitPriceMinor * line.quantity, 0);
 
   if (!ready) return <div className="loading-panel" aria-live="polite">Loading your bag…</div>;
   if (!lines.length) {
@@ -85,7 +85,7 @@ export function CartView() {
               <div className="quantity-control" aria-label={"Quantity for " + line.title}>
                 <button type="button" onClick={() => save(lines.map((item) => item.variantId === line.variantId ? { ...item, quantity: Math.max(1, item.quantity - 1) } : item))} aria-label="Decrease quantity">−</button>
                 <span>{line.quantity}</span>
-                <button type="button" onClick={() => save(lines.map((item) => item.variantId === line.variantId ? { ...item, quantity: item.quantity + 1 } : item))} aria-label="Increase quantity">+</button>
+                <button type="button" onClick={() => save(lines.map((item) => item.variantId === line.variantId ? { ...item, quantity: Math.min(10, item.quantity + 1) } : item))} aria-label="Increase quantity" disabled={line.quantity >= 10}>+</button>
               </div>
               <button className="text-button" type="button" onClick={() => save(lines.filter((item) => item.variantId !== line.variantId))}>Remove</button>
             </div>
@@ -95,11 +95,11 @@ export function CartView() {
       </div>
       <aside className="cart-summary">
         <p className="eyebrow">ORDER SUMMARY</p>
-        <div><span>Subtotal</span><strong>{formatPKR(subtotal)}</strong></div>
+        <div><span>Catalogue estimate</span><strong>{formatPKR(subtotalEstimate)}</strong></div>
         <div><span>Delivery</span><span>Calculated after address and coverage are configured</span></div>
-        <div className="cart-summary__total"><span>Subtotal</span><strong>{formatPKR(subtotal)}</strong></div>
-        <p className="form-note">This is a local guest cart. Current price, stock, delivery charges and the final payable amount must be confirmed by the server at checkout.</p>
-        <button className="button button--primary" type="button" disabled>Checkout setup pending</button>
+        <div className="cart-summary__total"><span>Catalogue estimate</span><strong>{formatPKR(subtotalEstimate)}</strong></div>
+        <p className="form-note">This bag is stored in your browser. Sign in is required at checkout. Prices, stock, delivery and vouchers are revalidated by the server before an order is created.</p>
+        <Link className="button button--primary" href="/checkout">Proceed to secure checkout</Link>
         <Link className="text-link" href="/shop">Continue shopping</Link>
       </aside>
     </div>

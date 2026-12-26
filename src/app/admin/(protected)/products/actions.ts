@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { Buffer } from "node:buffer";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -20,6 +21,7 @@ const productSchema = z.object({
   material: z.string().trim().max(120),
   fit: z.string().trim().max(120),
   season: z.string().trim().max(120),
+  audience: z.enum(["men", "unisex", "women", "kids", "all"]),
   status: z.enum(["draft", "published", "archived"])
 });
 const variantSchema = z.object({
@@ -56,6 +58,7 @@ export async function createProduct(formData: FormData) {
     material: field(formData, "material"),
     fit: field(formData, "fit"),
     season: field(formData, "season"),
+    audience: field(formData, "audience") || "men",
     status: field(formData, "status") || "draft"
   });
   if (!parsed.success) redirect("/admin/products?error=product");
@@ -80,6 +83,7 @@ export async function createProduct(formData: FormData) {
     material: parsed.data.material || null,
     fit: parsed.data.fit || null,
     season: parsed.data.season || null,
+    audience: parsed.data.audience,
     status: parsed.data.status,
     published_at: parsed.data.status === "published" ? now : null
   }).select("id,title,slug,status,base_price_minor").single();
@@ -110,6 +114,7 @@ export async function updateProduct(formData: FormData) {
     material: field(formData, "material"),
     fit: field(formData, "fit"),
     season: field(formData, "season"),
+    audience: field(formData, "audience") || "men",
     status: field(formData, "status")
   });
   if (!parsed.success) redirect("/admin/products/" + productId + "?error=product");
@@ -136,6 +141,7 @@ export async function updateProduct(formData: FormData) {
     material: parsed.data.material || null,
     fit: parsed.data.fit || null,
     season: parsed.data.season || null,
+    audience: parsed.data.audience,
     status: parsed.data.status,
     published_at: parsed.data.status === "published" ? (before.published_at || now) : null,
     updated_at: now
@@ -245,6 +251,7 @@ export async function createProductVariant(formData: FormData) {
     initialStock: field(formData, "initialStock") || "0"
   });
   if (!parsed.success) redirect("/admin/products?error=variant");
+  if (parsed.data.initialStock > 0) await requireAdminPermission("inventory.manage");
   let priceOverrideMinor: number | null = null;
   if (parsed.data.priceOverride) {
     const price = Number(parsed.data.priceOverride);
@@ -269,7 +276,7 @@ export async function createProductVariant(formData: FormData) {
 
   const { error: stockError } = await admin.from("inventory_levels").insert({
     variant_id: variant.id,
-    quantity_on_hand: parsed.data.initialStock,
+    quantity_on_hand: 0,
     quantity_reserved: 0,
     low_stock_threshold: 0
   });
@@ -278,14 +285,23 @@ export async function createProductVariant(formData: FormData) {
     redirect("/admin/products/" + parsed.data.productId + "?error=variant-stock");
   }
   if (parsed.data.initialStock > 0) {
-    const { error: movementError } = await admin.from("inventory_movements").insert({
-      variant_id: variant.id,
-      movement_type: "opening_stock",
-      quantity_delta: parsed.data.initialStock,
-      reason: "Opening stock when the variant was created",
-      actor_id: user.id
+    const openingCode = "OPEN-" + variant.id.slice(0, 8).toUpperCase();
+    const { error: volumeError } = await admin.rpc("admin_receive_inventory_volume", {
+      p_actor_id: user.id,
+      p_environment: environment,
+      p_volume_code: openingCode,
+      p_volume_label: "Opening stock — " + (parsed.data.sku || variant.id.slice(0, 8)),
+      p_volume_type: "opening",
+      p_supplier_name: null,
+      p_received_on: new Date().toISOString().slice(0, 10),
+      p_notes: "Opening quantity entered while creating this product variant. Acquisition cost was not recorded.",
+      p_items: [{ variant_id: variant.id, quantity: parsed.data.initialStock, unit_cost_minor: null }]
     });
-    if (movementError) redirect("/admin/products/" + parsed.data.productId + "?error=variant-stock");
+    if (volumeError) {
+      await admin.from("inventory_levels").delete().eq("variant_id", variant.id);
+      await admin.from("product_variants").delete().eq("id", variant.id);
+      redirect("/admin/products/" + parsed.data.productId + "?error=variant-stock");
+    }
   }
   await recordAdminAudit({ actorId: user.id, action: "product_variant.create", entityType: "product_variant", entityId: variant.id, after: variant });
   revalidateCatalog();
@@ -353,39 +369,234 @@ export async function setProductVariantActive(formData: FormData) {
   redirect("/admin/products/" + productId + "?variant-updated=1");
 }
 
+type ProductMediaPayload = {
+  bytes: Buffer;
+  mimeType: "image/jpeg" | "image/png" | "image/webp" | "image/avif";
+  extension: string;
+};
+
+const MEDIA_LIMIT_BYTES = 8 * 1024 * 1024;
+const MEDIA_BATCH_LIMIT_BYTES = 40 * 1024 * 1024;
+const MEDIA_BATCH_LIMIT = 10;
+
+function detectProductImage(bytes: Buffer): ProductMediaPayload["mimeType"] | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "image/jpeg";
+  if (bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) return "image/png";
+  if (bytes.length >= 12 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP") return "image/webp";
+  if (bytes.length >= 16 && bytes.toString("ascii", 4, 8) === "ftyp"
+    && ["avif", "avis"].includes(bytes.toString("ascii", 8, 12))) return "image/avif";
+  return null;
+}
+
+function imageExtension(mimeType: ProductMediaPayload["mimeType"]) {
+  return mimeType === "image/jpeg" ? "jpg" : mimeType.split("/")[1];
+}
+
+function googleDriveFileId(rawUrl: string): string | null {
+  try {
+    const url = new URL(rawUrl);
+    if (url.protocol !== "https:" || url.hostname !== "drive.google.com" || (url.port && url.port !== "443")) return null;
+    const pathMatch = url.pathname.match(/\/file\/d\/([A-Za-z0-9_-]{10,})/);
+    const id = pathMatch?.[1] || url.searchParams.get("id");
+    return id && /^[A-Za-z0-9_-]{10,}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
+function allowedDriveHost(url: URL) {
+  return url.protocol === "https:"
+    && (!url.port || url.port === "443")
+    && (url.hostname === "drive.google.com"
+      || url.hostname === "drive.usercontent.google.com"
+      || url.hostname.endsWith(".googleusercontent.com"));
+}
+
+async function readDriveBodyLimited(response: Response): Promise<Buffer> {
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Google Drive returned an empty response.");
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MEDIA_LIMIT_BYTES) {
+        await reader.cancel();
+        throw new Error("Each image must be 8 MB or smaller.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return Buffer.concat(chunks.map((chunk) => Buffer.from(chunk)));
+}
+
+async function fetchGoogleDriveImage(rawUrl: string): Promise<ProductMediaPayload> {
+  const id = googleDriveFileId(rawUrl);
+  if (!id) throw new Error("Use a valid public Google Drive file-sharing link.");
+  let target = "https://drive.google.com/uc?export=download&id=" + encodeURIComponent(id);
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const current = new URL(target);
+    if (!allowedDriveHost(current)) throw new Error("The Google Drive download redirected to an unsupported host.");
+    const response = await fetch(current, {
+      method: "GET",
+      redirect: "manual",
+      cache: "no-store",
+      signal: AbortSignal.timeout(25_000),
+      headers: { "user-agent": "Mozilla/5.0 NaffeezProductMediaImporter/1.0" }
+    });
+
+    if ([301, 302, 303, 307, 308].includes(response.status)) {
+      const location = response.headers.get("location");
+      if (!location) throw new Error("Google Drive returned an incomplete download redirect.");
+      target = new URL(location, current).toString();
+      continue;
+    }
+    if (!response.ok) throw new Error("Google Drive could not provide the image. Check link access permissions.");
+    const sizeHeader = Number(response.headers.get("content-length") || 0);
+    if (sizeHeader > MEDIA_LIMIT_BYTES) throw new Error("Each image must be 8 MB or smaller.");
+    const bytes = await readDriveBodyLimited(response);
+    const mimeType = detectProductImage(bytes);
+    if (!mimeType) throw new Error("The shared Drive file is not a supported JPEG, PNG, WebP or AVIF image.");
+    return { bytes, mimeType, extension: imageExtension(mimeType) };
+  }
+  throw new Error("Google Drive redirected too many times. Try a direct public file-sharing link.");
+}
+
+async function persistProductMediaBatch(args: {
+  admin: ReturnType<typeof createSupabaseAdminClient>;
+  productId: string;
+  productTitle: string;
+  altText: string;
+  actorId: string;
+  images: ProductMediaPayload[];
+}) {
+  const { admin, productId, productTitle, altText, actorId, images } = args;
+  const { data: lastMedia } = await admin.from("product_media")
+    .select("sort_order")
+    .eq("product_id", productId)
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  let nextOrder = (lastMedia?.sort_order ?? -1) + 1;
+  const paths: string[] = [];
+  const rows: Array<{ product_id: string; storage_path: string; alt_text: string; sort_order: number; media_role: string }> = [];
+
+  for (const image of images) {
+    const storagePath = productId + "/" + randomUUID() + "." + image.extension;
+    const { error } = await admin.storage.from("product-media").upload(storagePath, image.bytes, {
+      contentType: image.mimeType,
+      upsert: false
+    });
+    if (error) {
+      if (paths.length) await admin.storage.from("product-media").remove(paths);
+      return { ok: false as const };
+    }
+    paths.push(storagePath);
+    rows.push({
+      product_id: productId,
+      storage_path: storagePath,
+      alt_text: altText || productTitle,
+      sort_order: nextOrder++,
+      media_role: "gallery"
+    });
+  }
+
+  const { data: inserted, error: insertError } = await admin.from("product_media")
+    .insert(rows)
+    .select("id,storage_path");
+  if (insertError || !inserted || inserted.length !== rows.length) {
+    await admin.storage.from("product-media").remove(paths);
+    return { ok: false as const };
+  }
+
+  for (const item of inserted) {
+    await recordAdminAudit({
+      actorId,
+      action: "product_media.bulk_upload",
+      entityType: "product_media",
+      entityId: item.id,
+      after: { product_id: productId, storage_path: item.storage_path }
+    });
+  }
+  return { ok: true as const, count: inserted.length };
+}
+
 export async function uploadProductMedia(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const productId = field(formData, "productId");
-  const file = formData.get("file");
   const altText = field(formData, "altText");
-  if (!uuidSchema.safeParse(productId).success || !(file instanceof File)) redirect("/admin/products?error=media");
-  const allowed = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
-  if (!allowed.has(file.type) || file.size < 1 || file.size > 8 * 1024 * 1024) redirect("/admin/products/" + productId + "?error=media-type");
+  const files = formData.getAll("files").filter((entry): entry is File => entry instanceof File && entry.size > 0);
+  if (!uuidSchema.safeParse(productId).success || files.length < 1 || files.length > MEDIA_BATCH_LIMIT) {
+    redirect("/admin/products/" + productId + "?error=media");
+  }
+
+  let totalBytes = 0;
+  const images: ProductMediaPayload[] = [];
+  for (const file of files) {
+    totalBytes += file.size;
+    if (file.size > MEDIA_LIMIT_BYTES || totalBytes > MEDIA_BATCH_LIMIT_BYTES) {
+      redirect("/admin/products/" + productId + "?error=media-size");
+    }
+    const bytes = Buffer.from(await file.arrayBuffer());
+    const mimeType = detectProductImage(bytes);
+    if (!mimeType) redirect("/admin/products/" + productId + "?error=media-type");
+    images.push({ bytes, mimeType, extension: imageExtension(mimeType) });
+  }
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
-  const { data: product } = await admin.from("products").select("id,title").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  const { data: product } = await admin.from("products").select("id,title")
+    .eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!product) redirect("/admin/products?error=missing");
-  const extension = file.type === "image/jpeg" ? "jpg" : file.type.split("/")[1];
-  const storagePath = productId + "/" + randomUUID() + "." + extension;
-  const { error: uploadError } = await admin.storage.from("product-media").upload(storagePath, Buffer.from(await file.arrayBuffer()), {
-    contentType: file.type, upsert: false
+
+  const result = await persistProductMediaBatch({
+    admin, productId, productTitle: product.title, altText, actorId: user.id, images
   });
-  if (uploadError) redirect("/admin/products/" + productId + "?error=upload");
-  const { data: media, error } = await admin.from("product_media").insert({
-    product_id: productId,
-    storage_path: storagePath,
-    alt_text: altText || product.title,
-    sort_order: 0,
-    media_role: "gallery"
-  }).select("id,storage_path").single();
-  if (error || !media) {
-    await admin.storage.from("product-media").remove([storagePath]);
-    redirect("/admin/products/" + productId + "?error=media-save");
-  }
-  await recordAdminAudit({ actorId: user.id, action: "product_media.upload", entityType: "product_media", entityId: media.id, after: { product_id: productId, storage_path: storagePath } });
+  if (!result.ok) redirect("/admin/products/" + productId + "?error=media-save");
   revalidateCatalog();
-  redirect("/admin/products/" + productId + "?media-added=1");
+  redirect("/admin/products/" + productId + "?media-added=" + result.count);
+}
+
+export async function importProductMediaFromDrive(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const productId = field(formData, "productId");
+  const altText = field(formData, "altText");
+  const urls = field(formData, "urls").split(/\r?\n/).map((url) => url.trim()).filter(Boolean);
+  if (!uuidSchema.safeParse(productId).success || urls.length < 1 || urls.length > MEDIA_BATCH_LIMIT) {
+    redirect("/admin/products/" + productId + "?error=drive-links");
+  }
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: product } = await admin.from("products").select("id,title")
+    .eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  if (!product) redirect("/admin/products?error=missing");
+
+  let images: ProductMediaPayload[];
+  try {
+    images = [];
+    let totalBytes = 0;
+    for (const url of urls) {
+      const image = await fetchGoogleDriveImage(url);
+      totalBytes += image.bytes.length;
+      if (totalBytes > MEDIA_BATCH_LIMIT_BYTES) throw new Error("The total image batch must not exceed 40 MB.");
+      images.push(image);
+    }
+  } catch {
+    redirect("/admin/products/" + productId + "?error=drive-import");
+  }
+
+  const result = await persistProductMediaBatch({
+    admin, productId, productTitle: product.title, altText, actorId: user.id, images
+  });
+  if (!result.ok) redirect("/admin/products/" + productId + "?error=media-save");
+  revalidateCatalog();
+  redirect("/admin/products/" + productId + "?media-added=" + result.count);
 }
 
 export async function deleteProductMedia(formData: FormData) {
