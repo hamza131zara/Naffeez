@@ -36,7 +36,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     .eq("id", orderId)
     .eq("deployment_environment", environment)
     .maybeSingle();
-  if (!order) notFound();
+  if (!order?.user_id) notFound();
   const sessionOwnsOrder = Boolean(auth.user && auth.user.id === order.user_id);
   const tokenOwnsOrder = verifyGuestOrderAccessToken(
     orderId,
