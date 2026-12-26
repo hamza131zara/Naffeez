@@ -61,6 +61,23 @@ export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, s
     return Number(converted.toFixed(1)).toString();
   };
   const instructions = (guide?.measurementGuide ?? "").split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  const isBottoms = /bottom|trouser|pant/i.test(categoryLabel)
+    || headers.some((header) => /waist|hip|inseam|outseam|thigh|rise/i.test(header));
+  const fallbackInstructions = headers.slice(1).map((header) => {
+    const label = header.replace(/\s*\([^)]*\)\s*/g, "").trim();
+    const key = label.toLowerCase();
+    if (/chest|bust/.test(key)) return label + ": Lay the garment flat and measure straight across just below the armholes.";
+    if (/waist/.test(key)) return label + ": Measure across the waistband with the garment laid flat.";
+    if (/hip|seat/.test(key)) return label + ": Measure straight across the widest part of the hip area.";
+    if (/inseam/.test(key)) return label + ": Measure from the crotch seam down the inside leg to the hem.";
+    if (/outseam|body length|length/.test(key)) return label + ": Measure from the top edge or shoulder point shown by the garment to the hem.";
+    if (/thigh/.test(key)) return label + ": Measure across the upper leg at the point specified by the garment.";
+    if (/rise/.test(key)) return label + ": Measure from the crotch seam to the top of the waistband.";
+    if (/sleeve/.test(key)) return label + ": Measure from the shoulder seam to the sleeve opening.";
+    if (/shoulder/.test(key)) return label + ": Measure straight across from one shoulder seam to the other.";
+    return label + ": Measure the garment at this point while it is laid flat, then compare it with a similar garment that fits you.";
+  });
+  const displayedInstructions = instructions.length ? instructions : fallbackInstructions;
 
   return (
     <div className="size-guide-backdrop" role="presentation" onMouseDown={(event) => {
@@ -108,19 +125,28 @@ export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, s
                 {guide?.diagramUrl ? (
                   <Image src={guide.diagramUrl} alt={categoryLabel + " garment measurement diagram"} width={720} height={560} unoptimized />
                 ) : (
-                  <svg viewBox="0 0 360 280" role="img" aria-label="Illustration of garment measurement positions">
-                    <path d="M112 48 L145 28 Q180 48 215 28 L248 48 L298 80 L270 126 L242 110 L242 250 L118 250 L118 110 L90 126 L62 80 Z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
-                    <path d="M145 28 Q180 72 215 28" fill="none" stroke="currentColor" strokeWidth="2"/>
-                    <path d="M120 135 L240 135" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5"/>
-                    <path d="M180 78 L180 244" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5"/>
-                    <path d="M120 135 L240 135 M180 78 L180 244" stroke="currentColor" strokeWidth="2"/>
-                    <circle cx="180" cy="135" r="5" fill="currentColor"/>
-                    <text x="249" y="130" fontSize="13" fill="currentColor">A · CHEST</text>
-                    <text x="188" y="170" fontSize="13" fill="currentColor">B</text>
-                    <text x="188" y="186" fontSize="11" fill="currentColor">LENGTH</text>
-                    <text x="24" y="70" fontSize="12" fill="currentColor">C · SLEEVE</text>
-                    <path d="M78 76 L98 100" stroke="currentColor" strokeWidth="1.5"/>
-                  </svg>
+                  {isBottoms ? (
+                    <svg viewBox="0 0 360 280" role="img" aria-label="Illustration of trouser measurement positions">
+                      <path d="M112 28 H248 L238 102 L219 252 H179 L180 126 L181 252 H141 L122 102 Z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
+                      <path d="M112 52 H248 M112 28 L112 52 M248 28 L248 52" stroke="currentColor" strokeWidth="2"/>
+                      <path d="M180 58 L180 245 M122 102 L238 102" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5"/>
+                      <path d="M128 86 H232" stroke="currentColor" strokeWidth="2"/>
+                      <text x="256" y="48" fontSize="12" fill="currentColor">WAIST</text>
+                      <text x="190" y="172" fontSize="12" fill="currentColor">INSEAM</text>
+                      <text x="22" y="99" fontSize="12" fill="currentColor">THIGH</text>
+                    </svg>
+                  ) : (
+                    <svg viewBox="0 0 360 280" role="img" aria-label="Illustration of shirt measurement positions">
+                      <path d="M112 48 L145 28 Q180 48 215 28 L248 48 L298 80 L270 126 L242 110 L242 250 L118 250 L118 110 L90 126 L62 80 Z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
+                      <path d="M145 28 Q180 72 215 28" fill="none" stroke="currentColor" strokeWidth="2"/>
+                      <path d="M120 135 L240 135" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5"/>
+                      <path d="M180 78 L180 244" stroke="currentColor" strokeWidth="2" strokeDasharray="5 5"/>
+                      <circle cx="180" cy="135" r="5" fill="currentColor"/>
+                      <text x="249" y="130" fontSize="13" fill="currentColor">CHEST</text>
+                      <text x="188" y="186" fontSize="11" fill="currentColor">LENGTH</text>
+                      <text x="24" y="70" fontSize="12" fill="currentColor">SLEEVE</text>
+                    </svg>
+                  )}
                 )}
                 <p>GARMENT MEASUREMENT REFERENCE</p>
               </section>
@@ -135,13 +161,9 @@ export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, s
 
           <section className="size-guide-instructions">
             <h3>How to measure</h3>
-            {instructions.length ? instructions.map((line, index) => <p key={index}>{line}</p>) : (
-              <>
-                <p><strong>Chest:</strong> Measure straight across the garment below the armhole.</p>
-                <p><strong>Body length:</strong> Measure from the highest shoulder point to the bottom hem.</p>
-                <p><strong>Sleeve:</strong> Measure from the shoulder seam to the sleeve opening.</p>
-              </>
-            )}
+            {displayedInstructions.length
+              ? displayedInstructions.map((line, index) => <p key={index}>{line}</p>)
+              : <p>Follow the measurement labels in the chart and compare them with a similar garment that fits you.</p>}
           </section>
           <p className="size-guide-drawer__footnote">Measurements refer to the garment, not the body. Small variations may occur between designs. If you are between sizes, use the product fit description and contact Naffeez for help.</p>
         </div>
