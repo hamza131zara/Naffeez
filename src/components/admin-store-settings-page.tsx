@@ -456,7 +456,7 @@ export async function AdminStoreSettingsPage({
             </div>
             <div className="admin-form-grid">
               <TextField label="Customer-facing chart title" name={"guide_" + category.slug + "_title"} defaultValue={String(guide.title ?? (category.name + " Size Guide"))} />
-              <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_sample"} defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>
+              {environment === "staging" && <label className="admin-checkbox"><input type="checkbox" name={"guide_" + category.slug + "_sample"} defaultChecked={guide.is_sample === true} /> Mark measurements as Staging sample data</label>}
               <div className="admin-field admin-field--wide">
                 <AdminSizeChartTable
                   name={"guide_" + category.slug + "_chart"}
