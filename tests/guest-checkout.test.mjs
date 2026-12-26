@@ -20,7 +20,7 @@ test("checkout silently creates an anonymous session instead of redirecting to s
   assert.match(guestSession, /signInAnonymously\(\)/);
   assert.match(guestSession, /router\.refresh\(\)/);
   assert.match(checkoutPage, /CheckoutGuestSessionBootstrap/);
-  assert.match(checkoutPage, /auth\.user\.is_anonymous/);
+  assert.match(checkoutPage, /No registration, password or sign-in is required/);
   assert.doesNotMatch(checkoutPage, /redirect\("\/account\/login\?next=\/checkout"\)/);
 });
 
@@ -40,7 +40,7 @@ test("guest checkout requires the customer contact and delivery details needed f
   assert.match(checkoutActions, /guestCheckoutDetailsSchema/);
   assert.match(checkoutActions, /phonePattern/);
   assert.match(checkoutActions, /resolveCheckoutAddress/);
-  assert.match(checkoutActions, /parsed\.guestDetails && user\.is_anonymous !== true/);
+  assert.doesNotMatch(checkoutActions, /parsed\.guestDetails && user\.is_anonymous !== true/);
   assert.match(checkoutActions, /second_phone: details\.secondPhone/);
   assert.match(checkoutActions, /contact_email: details\.email/);
 });
@@ -125,4 +125,15 @@ test("admin orders highlights new online orders and links directly to the invoic
 
 test("admin order emails use the Super Admin address when no support inbox is configured", () => {
   assert.match(notificationDispatch, /SUPPORT_INBOX_EMAIL.*NAFFEEZ_SUPER_ADMIN_EMAIL/);
+});
+
+
+test("signed-in and guest customers use the same delivery form without saved-address or profile blockers", () => {
+  assert.match(checkoutPage, /Sign-in is optional/);
+  assert.match(checkoutPage, /Existing signed-in customers keep the order linked to their account/);
+  assert.match(checkoutForm, /No account is required/);
+  assert.doesNotMatch(checkoutForm, /Add a delivery address first|Choose a saved address/);
+  assert.doesNotMatch(checkoutPage, /Complete your name in/);
+  assert.doesNotMatch(guestTestText, /parsed\.guestDetails && user\.is_anonymous !== true/);
+  assert.match(actionText, /insert\(\{ \.\.\.address, user_id: userId \}\)/);
 });
