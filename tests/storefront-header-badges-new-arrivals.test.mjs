@@ -44,7 +44,7 @@ test("New Arrivals reuses the Selected Pieces product carousel and only promotes
   assert.match(homepage, /const newArrivalProducts = availableCatalogProducts/);
   assert.match(homepage, /variant\.isActive && variant\.availableQuantity > 0/);
   assert.match(homepage, /selectedInStockProducts/);
-  assert.match(homepage, /ProductCarousel products=\{newArrivalProducts\}/);
+  assert.match(homepage, /ProductCarousel products=\{newArrivalProducts\} forceCarousel ariaLabel="New arrivals product carousel"/);
   assert.match(homepage, /ariaLabel="New arrivals product carousel"/);
   assert.match(carousel, /const INTERVAL_MS = 3000/);
   assert.match(carousel, /ariaLabel = "Selected products carousel"/);
