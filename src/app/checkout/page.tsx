@@ -13,6 +13,24 @@ export const dynamic = "force-dynamic";
 export default async function CheckoutPage({ searchParams }: {
   searchParams: Promise<{ error?: string }>;
 }) {
+  const environmentCheck = await getDeploymentEnvironment();
+  const adminCheck = createSupabaseAdminClient();
+  const { data: checkoutSwitch } = await adminCheck.from("checkout_settings")
+    .select("checkout_enabled")
+    .eq("deployment_environment", environmentCheck)
+    .maybeSingle();
+
+  if (!checkoutSwitch?.checkout_enabled) {
+    return <div className="container page-section--compact">
+      <div className="empty-state">
+        <p className="eyebrow">NAFFEEZ · CHECKOUT</p>
+        <h1>Checkout is temporarily unavailable.</h1>
+        <p>Please return to your bag or contact Naffeez support.</p>
+        <Link className="button button--primary" href="/cart">Return to your bag</Link>
+      </div>
+    </div>;
+  }
+
   const supabase = await createSupabaseServerClient();
   if (!supabase) redirect("/account/login?reason=not-configured&next=/checkout");
   const { data: auth } = await supabase.auth.getUser();

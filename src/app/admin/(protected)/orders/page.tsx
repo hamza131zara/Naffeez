@@ -37,6 +37,20 @@ export default async function AdminOrdersPage({ searchParams }: {
     query = query.or("order_number.ilike." + pattern + ",customer_name_snapshot.ilike." + pattern + ",customer_phone_snapshot.ilike." + pattern + ",customer_second_phone_snapshot.ilike." + pattern);
   }
   const { data: orders, error, count } = await query;
+  const { data: newOrders } = await admin.from("orders")
+    .select("id,order_number,customer_name_snapshot,customer_phone_snapshot,customer_email_snapshot,total_minor,created_at")
+    .eq("deployment_environment", environment)
+    .eq("status", "new")
+    .order("created_at", { ascending: false })
+    .limit(20);
+  const newOrderIds = (newOrders || []).map((order) => order.id);
+  const { data: newOrderPayments } = newOrderIds.length
+    ? await admin.from("order_payments")
+        .select("order_id,method_code,payment_status")
+        .eq("deployment_environment", environment)
+        .in("order_id", newOrderIds)
+    : { data: [] };
+  const paymentByOrder = new Map((newOrderPayments || []).map((payment) => [payment.order_id, payment]));
   const canCreate = hasAdminPermission(role, "orders.create");
   const totalPages = Math.max(1, Math.ceil((count || 0) / 50));
 
@@ -49,6 +63,35 @@ export default async function AdminOrdersPage({ searchParams }: {
 
     {params.error && <p className="auth-message auth-message--error" role="alert">The requested order operation could not be completed ({params.error}).</p>}
     {error && <p className="auth-message auth-message--error" role="alert">Orders could not be loaded. Check the database connection and try again.</p>}
+
+    {(newOrders || []).length > 0 && <section className="admin-settings-panel" aria-labelledby="new-orders-heading">
+      <div className="admin-panel-heading">
+        <div>
+          <p className="eyebrow">ACTION REQUIRED</p>
+          <h2 id="new-orders-heading">New orders awaiting confirmation</h2>
+          <p>{newOrders!.length} new online order{newOrders!.length === 1 ? "" : "s"} need review.</p>
+        </div>
+        <span className="admin-status-pill">{newOrders!.length} new</span>
+      </div>
+      <div className="admin-table-wrap">
+        <table className="admin-table">
+          <thead><tr><th>Order</th><th>Customer</th><th>Contact</th><th>Payment</th><th>Total</th><th>Invoice</th></tr></thead>
+          <tbody>{newOrders!.map((order) => {
+            const payment = paymentByOrder.get(order.id);
+            return <tr key={order.id}>
+              <td><strong>{order.order_number}</strong><small>{new Date(order.created_at).toLocaleString("en-PK")}</small></td>
+              <td>{order.customer_name_snapshot}</td>
+              <td><a className="text-action" href={"tel:" + order.customer_phone_snapshot}>{order.customer_phone_snapshot}</a>
+                {order.customer_email_snapshot && <small>{order.customer_email_snapshot}</small>}
+              </td>
+              <td>{payment?.method_code?.replaceAll("_", " ") || "—"}<small>{payment?.payment_status?.replaceAll("_", " ") || "—"}</small></td>
+              <td>{formatPKR(order.total_minor)}</td>
+              <td><Link className="text-action" href={"/admin/orders/" + order.id + "/invoice"}>View / print / download</Link></td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div>
+    </section>}
 
     <section className="admin-metric-grid">
       <div><span>Matching orders</span><strong>{count || 0}</strong></div>
