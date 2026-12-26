@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { refreshCartThumbnails } from "@/app/cart/actions";
 import { formatPKR } from "@/lib/format";
 import { parseCartLines } from "@/lib/cart/cart-helpers.mjs";
 
@@ -36,10 +37,31 @@ export function CartView() {
     let active = true;
 
     async function syncCart() {
-      const next = await Promise.resolve().then(readCartSnapshot);
+      const next = readCartSnapshot();
       if (!active) return;
       setLines(next);
       setReady(true);
+      if (!next.length) return;
+
+      // Cart data lives in localStorage, so its private Storage signed URLs may
+      // have expired since the shopper first added the product. Re-sign them
+      // from the current published media paths every time the bag is opened.
+      try {
+        const refreshedBySlug = await refreshCartThumbnails([...new Set(next.map((line) => line.slug))]);
+        if (!active) return;
+
+        const refreshed = next.map((line) => ({
+          ...line,
+          image: refreshedBySlug[line.slug] ?? line.image
+        }));
+        const changed = refreshed.some((line, index) => line.image !== next[index]?.image);
+        if (changed) {
+          setLines(refreshed);
+          window.localStorage.setItem(CART_KEY, JSON.stringify(refreshed));
+        }
+      } catch (error) {
+        console.warn("[cart] Thumbnail refresh was unavailable", error);
+      }
     }
 
     void syncCart();
@@ -76,7 +98,18 @@ export function CartView() {
         {lines.map((line) => (
           <article className="cart-line" key={line.variantId}>
             <div className="cart-line__image">
-              {line.image && <Image src={line.image} alt="" fill sizes="120px" unoptimized />}
+              {line.image
+                ? <Image
+                    src={line.image}
+                    alt=""
+                    fill
+                    sizes="120px"
+                    unoptimized
+                    onError={() => setLines((current) => current.map((item) =>
+                      item.variantId === line.variantId ? { ...item, image: null } : item
+                    ))}
+                  />
+                : <span className="cart-line__image-placeholder" aria-hidden="true">NAFFEEZ</span>}
             </div>
             <div className="cart-line__details">
               <Link href={"/products/" + line.slug}>{line.title}</Link>
