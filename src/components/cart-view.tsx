@@ -98,7 +98,7 @@ export function CartView() {
         <div><span>Catalogue estimate</span><strong>{formatPKR(subtotalEstimate)}</strong></div>
         <div><span>Delivery</span><span>Calculated after address and coverage are configured</span></div>
         <div className="cart-summary__total"><span>Catalogue estimate</span><strong>{formatPKR(subtotalEstimate)}</strong></div>
-        <p className="form-note">This bag is stored in your browser. Sign in is required at checkout. Prices, stock, delivery and vouchers are revalidated by the server before an order is created.</p>
+        <p className="form-note">This bag is stored in your browser. Sign-in is optional; continue as a guest or while signed in. Prices, stock, delivery and vouchers are revalidated when you place the order.</p>
         <Link className="button button--primary" href="/checkout">Proceed to secure checkout</Link>
         <Link className="text-link" href="/shop">Continue shopping</Link>
       </aside>
