@@ -69,12 +69,21 @@ export default async function HomePage() {
     };
   });
   const selectedPieceSlugs = homeBlocks.selectedPieces.productSlugs.filter(Boolean);
-  const selectedPieceProducts = selectedPieceSlugs.length
-    ? selectedPieceSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
-    : catalog.products;
-  const newArrivalProducts = catalog.products
-    .filter((product) => product.variants.some((variant) => variant.isActive && variant.availableQuantity > 0))
-    .slice(0, 8);
+  const availableCatalogProducts = catalog.products.filter((product) =>
+    product.variants.some((variant) => variant.isActive && variant.availableQuantity > 0)
+  );
+  const selectedInStockProducts = selectedPieceSlugs
+    .map((slug) => catalog.products.find((product) => product.slug === slug))
+    .filter((product): product is (typeof catalog.products)[number] =>
+      Boolean(product && product.variants.some((variant) => variant.isActive && variant.availableQuantity > 0))
+    );
+  const selectedPieceProducts = [
+    ...selectedInStockProducts,
+    ...availableCatalogProducts.filter((product) =>
+      !selectedInStockProducts.some((selected) => selected.id === product.id)
+    )
+  ].slice(0, 8);
+  const newArrivalProducts = availableCatalogProducts.slice(0, 8);
   const featuredSlugs = homeBlocks.spotlights.productSlugs.filter(Boolean);
   const spotlightProducts = (featuredSlugs.length
     ? featuredSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
