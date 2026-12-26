@@ -118,7 +118,7 @@ function SizeChartEditor({
       </label>}
       {!allowSampleMeasurements && <input type="hidden" name="custom_sample" value="off" />}
       <div className="admin-size-chart-editor-form__actions">
-        <button className="button button--primary" type="submit">{chart ? "Save chart changes" : "Create size chart"}</button>
+        <button className="button button--primary" type="submit">{chart ? "Save reusable chart" : "Create reusable chart"}</button>
         {onCancel && <button className="button button--secondary" type="button" onClick={onCancel}>Cancel</button>}
       </div>
       {chart && <p className="admin-field-help admin-field--wide">Chart ID: {chart.slug}. Existing product assignments stay connected when you edit this chart.</p>}
@@ -146,7 +146,7 @@ export function AdminSizeChartLibrary({
     <section className="admin-settings-panel admin-size-chart-library">
       <div className="admin-panel-heading">
         <div>
-          <p className="eyebrow">SIZE CHART LIBRARY</p>
+          <p className="eyebrow">REUSABLE CHART LIBRARY</p>
           <h2>Saved size charts</h2>
           <p>Each chart has a title, TOPS/BOTTOMS group and subcategory. Assign the appropriate chart to a product when you create or edit it.</p>
         </div>
@@ -158,7 +158,7 @@ export function AdminSizeChartLibrary({
         </button>
       </div>
       {createOpen && <section className="admin-size-chart-editor-card">
-        <div className="admin-panel-heading"><div><p className="eyebrow">NEW CHART</p><h3>Create a reusable size chart</h3></div></div>
+        <div className="admin-panel-heading"><div><p className="eyebrow">NEW CHART</p><h3>Create a reusable chart</h3></div></div>
         {categories.length
           ? <SizeChartEditor categories={categories} allowSampleMeasurements={allowSampleMeasurements} onCancel={() => setCreateOpen(false)} />
           : <p className="auth-message auth-message--error">Create an active TOPS or BOTTOMS subcategory before adding a chart.</p>}
