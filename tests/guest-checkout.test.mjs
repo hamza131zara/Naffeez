@@ -93,11 +93,12 @@ test("guest orders keep the existing payment proof flow bound to the temporary c
 });
 
 
-test("checkout availability is checked before preparing a guest session", () => {
-  const settingsGate = checkoutPage.indexOf("if (!checkoutSwitch?.checkout_enabled)");
+test("checkout availability and delivery readiness are checked before preparing a guest session", () => {
+  const settingsGate = checkoutPage.indexOf("if (checkoutSwitch?.checkout_enabled !== true || !readiness.ready)");
   const guestBootstrap = checkoutPage.indexOf("<CheckoutGuestSessionBootstrap />");
   assert.ok(settingsGate >= 0);
   assert.ok(guestBootstrap > settingsGate);
+  assert.match(checkoutPage, /getCheckoutReadiness/);
 });
 
 test("guest checkout is one details form with COD first and required email and postal code", () => {
