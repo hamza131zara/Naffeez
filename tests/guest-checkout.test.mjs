@@ -155,3 +155,14 @@ test("checkout validation and order errors preserve entered details instead of r
   assert.match(orderAction, /return \{ status: "error", message: publicCheckoutError\(error\.message\) \}/);
   assert.doesNotMatch(orderAction, /redirect\("\/checkout\?error=(details|checkout)"\)/);
 });
+
+
+test("checkout accepts canonical PostgreSQL UUID variant IDs regardless of the RFC version nibble", () => {
+  const productionMediumVariantId = "c87314c2-22d3-b3a5-4ec8-8fe097a2a624";
+  const postgresUuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  assert.match(productionMediumVariantId, postgresUuidPattern);
+  assert.match(checkoutActions, /const postgresUuid = z\.string\(\)\.regex\(/);
+  assert.match(checkoutActions, /variant_id: postgresUuid\.transform\(/);
+  assert.match(checkoutActions, /new Set\(parsed\.data\.map\(\(item\) => item\.variant_id\.toLowerCase\(\)\)\)/);
+  assert.match(checkoutActions, /const uuid = z\.string\(\)\.uuid\(\)/);
+});
