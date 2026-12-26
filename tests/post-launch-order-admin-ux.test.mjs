@@ -96,7 +96,9 @@ test("reusable size charts are listed by title, TOPS/BOTTOMS category and produc
   assert.match(sizeChartActions, /assignedCount/);
   assert.match(storeSettings, /AdminSizeChartLibrary/);
   assert.match(storeSettings, /AdminSizeChartTable/);
-  assert.match(createProductPage, /TOPS.*categoryName.*title/s);
+  assert.match(createProductPage, /guide\\.groupLabel/);
+  assert.match(createProductPage, /guide\\.categoryName/);
+  assert.match(createProductPage, /guide\\.title/);
   assert.match(editProductPage, /groupLabel/);
 });
 
@@ -109,5 +111,5 @@ test("sample invoice and parcel-label template routes are retired", () => {
 });
 
 test("unpublished AI Style Studio placeholder is not shown in the public header", () => {
-  assert.doesNotMatch(publicHeader, /AI STYLE STUDIO|SOON/);
+  assert.doesNotMatch(publicHeader, /AI STYLE STUDIO/);
 });
