@@ -53,7 +53,7 @@ export function WishlistView() {
     return (
       <div className="empty-state">
         <h2>No saved pieces yet.</h2>
-        <p>Your guest wishlist is stored in this browser. Sign-in sync is pending the authentication decision.</p>
+        <p>Your saved pieces stay in this browser. Return on the same device and browser to find them here.</p>
         <Link className="button button--primary" href="/shop">Shop now</Link>
       </div>
     );
