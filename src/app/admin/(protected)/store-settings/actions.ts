@@ -635,7 +635,7 @@ export async function saveCustomSizeGuide(formData: FormData) {
   const { user } = await requireAdminPermission("storefront.manage");
   const slug = text(formData, "custom_slug");
   const title = text(formData, "custom_title");
-  const group = text(formData, "custom_group");
+  const categorySlug = text(formData, "custom_category_slug");
   const note = text(formData, "custom_note");
   const chart = String(formData.get("custom_chart") ?? "").trim();
   const diagramUrl = text(formData, "custom_diagram_url");
@@ -645,16 +645,16 @@ export async function saveCustomSizeGuide(formData: FormData) {
   const parsed = z.object({
     slug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).min(2).max(120),
     title: z.string().trim().min(2).max(120),
-    group: z.enum(["tops", "bottoms", "custom"]),
+    categorySlug: z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).min(2).max(120),
     note: z.string().max(500),
     chart: z.string().min(1).max(6000),
     diagramUrl: optionalHttpsUrl,
     measurementGuide: z.string().max(2000),
     enabled: z.boolean(),
     isSample: z.boolean()
-  }).safeParse({ slug, title, group, note, chart, diagramUrl, measurementGuide, enabled, isSample });
+  }).safeParse({ slug, title, categorySlug, note, chart, diagramUrl, measurementGuide, enabled, isSample });
   const hasCompleteChart = (value: string) => {
-    const rows = value.split(/\r?\n/).map((line) => line.split("|").map((cell) => cell.trim())).filter((row) => row.some(Boolean));
+    const rows = value.split(/\\r?\\n/).map((line) => line.split("|").map((cell) => cell.trim())).filter((row) => row.some(Boolean));
     if (rows.length < 2 || rows[0].length < 2) return false;
     const width = rows[0].length;
     return rows.slice(1).every((row) => row.length === width && row.every((cell) => cell.length > 0));
@@ -665,13 +665,26 @@ export async function saveCustomSizeGuide(formData: FormData) {
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
-  const [{ data: category }, { data: previousContent }] = await Promise.all([
-    admin.from("categories").select("id").eq("slug", parsed.data.slug)
-      .eq("deployment_environment", environment).maybeSingle(),
+  const [{ data: category }, { data: allCategories }, { data: previousContent }] = await Promise.all([
+    admin.from("categories").select("id,name,slug,parent_id,is_active")
+      .eq("slug", parsed.data.categorySlug)
+      .eq("deployment_environment", environment)
+      .maybeSingle(),
+    admin.from("categories").select("id,name,slug,parent_id,is_active")
+      .eq("deployment_environment", environment),
     admin.from("storefront_content").select("value_json").eq("key", "category_size_guides")
       .eq("deployment_environment", environment).maybeSingle()
   ]);
-  if (category) redirect("/admin/store-settings/size-guides?error=custom-size-guide-slug");
+  if (!category || !category.is_active || !category.parent_id) {
+    redirect("/admin/store-settings/size-guides?error=custom-size-guide-category");
+  }
+  const parent = (allCategories || []).find((item) => item.id === category.parent_id);
+  if (!parent || !["tops", "bottoms"].includes(parent.slug)) {
+    redirect("/admin/store-settings/size-guides?error=custom-size-guide-category");
+  }
+  const { data: slugCollision } = await admin.from("categories").select("id")
+    .eq("slug", parsed.data.slug).eq("deployment_environment", environment).maybeSingle();
+  if (slugCollision) redirect("/admin/store-settings/size-guides?error=custom-size-guide-slug");
 
   const previousValue = previousContent?.value_json && typeof previousContent.value_json === "object"
     && !Array.isArray(previousContent.value_json) ? previousContent.value_json as Record<string, unknown> : {};
@@ -694,12 +707,14 @@ export async function saveCustomSizeGuide(formData: FormData) {
     diagram_url = mediaBatch.urls.get(parsed.data.slug + ":diagram") ?? "";
   } catch (error) {
     const reason = safeMediaImportReason(error);
-    redirect("/admin/store-settings/size-guides?error=size-guide-media&mediaReason=" + encodeURIComponent(reason) + "");
+    redirect("/admin/store-settings/size-guides?error=size-guide-media&mediaReason=" + encodeURIComponent(reason));
   }
 
   const guide = {
     title: parsed.data.title,
-    group: parsed.data.group,
+    group: parent.slug,
+    category_slug: category.slug,
+    category_name: category.name,
     enabled: parsed.data.enabled,
     note: parsed.data.note,
     chart: parsed.data.chart,
@@ -724,6 +739,54 @@ export async function saveCustomSizeGuide(formData: FormData) {
     after: { slug: parsed.data.slug, ...guide }
   });
   redirect("/admin/store-settings/size-guides?updated=custom-size-guide");
+}
+
+export async function deleteCustomSizeGuide(formData: FormData) {
+  const { user } = await requireAdminPermission("storefront.manage");
+  const slug = text(formData, "custom_slug");
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
+    redirect("/admin/store-settings/size-guides?error=custom-size-guide");
+  }
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const [{ data: previousContent }, { count: assignedCount }] = await Promise.all([
+    admin.from("storefront_content").select("value_json")
+      .eq("key", "category_size_guides").eq("deployment_environment", environment).maybeSingle(),
+    admin.from("products").select("id", { count: "exact", head: true })
+      .eq("deployment_environment", environment).eq("size_guide_slug", slug)
+  ]);
+  const previousValue = previousContent?.value_json && typeof previousContent.value_json === "object"
+    && !Array.isArray(previousContent.value_json) ? previousContent.value_json as Record<string, unknown> : {};
+  const previousGuides = previousValue.guides && typeof previousValue.guides === "object"
+    && !Array.isArray(previousValue.guides) ? previousValue.guides as Record<string, unknown> : {};
+  const existing = previousGuides[slug];
+  if (!existing || typeof existing !== "object" || Array.isArray(existing)
+    || (existing as Record<string, unknown>).custom !== true) {
+    redirect("/admin/store-settings/size-guides?error=custom-size-guide-missing");
+  }
+  if ((assignedCount || 0) > 0) {
+    redirect("/admin/store-settings/size-guides?error=custom-size-guide-in-use");
+  }
+
+  const nextGuides = { ...previousGuides };
+  delete nextGuides[slug];
+  try {
+    await savePublicContent(user.id, "category_size_guides", {
+      ...previousValue,
+      guides: nextGuides
+    }, true);
+  } catch {
+    redirect("/admin/store-settings/size-guides?error=save");
+  }
+  await recordAdminAudit({
+    actorId: user.id,
+    action: "storefront_content.custom_size_guide.delete",
+    entityType: "category_size_guides",
+    before: { slug, guide: existing },
+    after: { slug, removed: true }
+  });
+  redirect("/admin/store-settings/size-guides?updated=custom-size-guide-removed");
 }
 
 export async function saveSocialLinks(formData: FormData) {
