@@ -10,9 +10,10 @@ test("Naffeez favicon contains the approved circular N mark", () => {
   assert.match(icon, /viewBox="0 0 1280 1280"/);
   assert.match(icon, /<circle[^>]+fill="#000000"/);
   assert.match(icon, /<path[^>]+fill="#ffffff"/);
+  assert.equal(publicIcon, icon);
 });
 
 test("web app manifest advertises the Naffeez icon", () => {
-  assert.match(manifest, /src: "\/icon\.svg"/);
+  assert.match(manifest, /src: "\/naffeez-icon\.svg"/);
   assert.match(manifest, /type: "image\/svg\+xml"/);
 });
