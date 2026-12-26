@@ -9,6 +9,8 @@ const addToBag = read("src/components/add-to-bag-button.tsx");
 const wishlist = read("src/components/wishlist-view.tsx");
 const carousel = read("src/components/product-carousel.tsx");
 const homepage = read("src/app/page.tsx");
+const homepageExperience = read("src/lib/storefront/homepage-experience.ts");
+const homepageManager = read("src/components/admin-homepage-experience-manager.tsx");
 const styles = read("src/app/globals.css");
 
 test("guest wishlist count reads unique saved product IDs and refreshes from same-tab and cross-tab events", () => {
@@ -39,14 +41,19 @@ test("header badges remain labelled for assistive technology and keep counts rea
   assert.match(header, /count > 99 \? "99\+"/);
 });
 
-test("New Arrivals reuses the Selected Pieces product carousel and only promotes in-stock products", () => {
+test("New Arrivals has a complete admin block and remains an in-stock automatic product carousel", () => {
+  assert.match(homepageExperience, /"newArrivals"/);
+  assert.match(homepageExperience, /newArrivals:\s*\{[\s\S]*?enabled: true/);
+  assert.match(homepageManager, /newArrivals: "New arrivals product carousel"/);
+  assert.match(homepageManager, /block\.productLimit/);
+  assert.match(homepageManager, /newest published products[\s\S]*?in-stock variant/);
   assert.match(homepage, /const availableCatalogProducts = catalog\.products/);
-  assert.match(homepage, /const newArrivalProducts = availableCatalogProducts/);
-  assert.match(homepage, /variant\.isActive && variant\.availableQuantity > 0/);
-  assert.match(homepage, /selectedInStockProducts/);
+  assert.match(homepage, /const newArrivalProducts = availableCatalogProducts\.slice\(0, homeBlocks\.newArrivals\.productLimit\)/);
+  assert.match(homepage, /homeBlocks\.newArrivals\.enabled && newArrivalProducts\.length > 0/);
+  assert.match(homepage, /renderBlockHeading\(homeBlocks\.newArrivals\)/);
   assert.match(homepage, /ProductCarousel products=\{newArrivalProducts\} forceCarousel ariaLabel="New arrivals product carousel"/);
-  assert.match(homepage, /ariaLabel="New arrivals product carousel"/);
+  assert.match(homepage, /variant\.isActive && variant\.availableQuantity > 0/);
+  assert.match(homepageManager, /Unsaved browser draft detected/);
   assert.match(carousel, /const INTERVAL_MS = 3000/);
-  assert.match(carousel, /ariaLabel = "Selected products carousel"/);
   assert.match(carousel, /aria-label=\{ariaLabel\}/);
 });

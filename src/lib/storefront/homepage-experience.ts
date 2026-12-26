@@ -2,6 +2,8 @@ export const HOMEPAGE_BLOCK_IDS = [
   "benefits",
   "categories",
   "selectedPieces",
+  "ticker",
+  "newArrivals",
   "community",
   "perksIntro",
   "voucherBanner",
@@ -9,7 +11,6 @@ export const HOMEPAGE_BLOCK_IDS = [
   "spotlights",
   "productStudio",
   "fullWidthBanner",
-  "ticker",
   "editorialLeft",
   "editorialRight",
   "reviews",
@@ -80,6 +81,7 @@ export type HomepageBlock = {
   ctaFontSize: number;
   marginTopPx: number;
   marginBottomPx: number;
+  productLimit: number;
   items: HomepageBenefitItem[];
   cards: HomepageContentCard[];
   tickerItems: HomepageTickerItem[];
@@ -199,6 +201,19 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
       { enabled: true, text: "Discover Naffeez Product Studio", href: "/shop" }
     ]
   },
+  newArrivals: {
+    enabled: true,
+    showEyebrow: true, eyebrow: "JUST ARRIVED",
+    showTitle: true, title: "New arrivals",
+    showBody: true, body: "The latest Naffeez pieces, currently available to order.",
+    showCta: true, ctaLabel: "View all new arrivals", ctaHref: "/new-arrivals",
+    showMedia: false, mediaUrl: "", mediaAlt: "", videoUrl: "", posterUrl: "",
+    productSlug: "", productSlugs: [], categorySlugs: [],
+    mark: "", code: "", finePrint: "", showFinePrint: false,
+    textAlign: "left", backgroundEnabled: false, backgroundScope: "section",
+    backgroundColor: "#f5f5f5", textColor: "#111111",
+    marginTopPx: 0, marginBottomPx: 0, productLimit: 8, items: []
+  },
   reviews: {
     enabled: false, showEyebrow: true, eyebrow: "REAL WORDS, REAL EXPERIENCES", showTitle: true, title: "What customers say",
     showBody: false, body: "", showCta: false, ctaLabel: "", ctaHref: "/contact",
@@ -235,6 +250,9 @@ function booleanValue(value: unknown, fallback: boolean) {
 }
 function numberValue(value: unknown, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(160, Math.round(value))) : fallback;
+}
+function productLimitValue(value: unknown, fallback = 8) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.max(4, Math.min(12, Math.round(value))) : fallback;
 }
 function fontSizeValue(value: unknown, fallback: number) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(8, Math.min(80, Math.round(value))) : fallback;
@@ -409,6 +427,7 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       ctaFontSize: fontSizeValue(merged.ctaFontSize, 12),
       marginTopPx: numberValue(merged.marginTopPx, base.marginTopPx),
       marginBottomPx: numberValue(merged.marginBottomPx, base.marginBottomPx),
+      productLimit: productLimitValue(merged.productLimit, id === "newArrivals" ? 8 : 8),
       cards: (Array.isArray(merged.cards) ? merged.cards : Array.isArray(base.cards) ? base.cards : []).slice(0, 10).map((raw) => {
         const row = asRecord(raw);
         return {

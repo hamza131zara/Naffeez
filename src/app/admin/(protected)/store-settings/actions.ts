@@ -375,6 +375,7 @@ export async function saveHomepageExperience(formData: FormData) {
     ctaFontSize: z.number().int().min(8).max(80),
     marginTopPx: z.number().int().min(0).max(160),
     marginBottomPx: z.number().int().min(0).max(160),
+    productLimit: z.number().int().min(4).max(12),
     cards: z.array(homepageCardSchema).max(10),
     tickerItems: z.array(homepageTickerItemSchema).max(12),
     items: z.array(benefitItemSchema).max(4)

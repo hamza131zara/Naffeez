@@ -9,7 +9,7 @@ test("homepage ticker is followed by New Arrivals immediately before Community",
   const selectedEnd = homepage.indexOf("</section>}", selectedStart);
   const tickerStart = homepage.indexOf("{homeBlocks.ticker.enabled && tickerItems.length > 0 && <section");
   const tickerEnd = homepage.indexOf("</section>}", tickerStart);
-  const arrivalsStart = homepage.indexOf("{newArrivalProducts.length > 0 && <section");
+  const arrivalsStart = homepage.indexOf("{homeBlocks.newArrivals.enabled && newArrivalProducts.length > 0 && <section");
   const arrivalsEnd = homepage.indexOf("</section>}", arrivalsStart);
   const communityStart = homepage.indexOf("{homeBlocks.community.enabled && <section");
 
