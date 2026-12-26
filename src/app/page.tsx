@@ -72,6 +72,9 @@ export default async function HomePage() {
   const selectedPieceProducts = selectedPieceSlugs.length
     ? selectedPieceSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
     : catalog.products;
+  const newArrivalProducts = catalog.products
+    .filter((product) => product.variants.some((variant) => variant.isActive && variant.availableQuantity > 0))
+    .slice(0, 8);
   const featuredSlugs = homeBlocks.spotlights.productSlugs.filter(Boolean);
   const spotlightProducts = (featuredSlugs.length
     ? featuredSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
@@ -302,6 +305,18 @@ export default async function HomePage() {
             </div>)}
           </div>
         </div>
+      </section>}
+
+      {newArrivalProducts.length > 0 && <section className="container page-section homepage-managed-section homepage-new-arrivals">
+        <div className="section-heading motion-text-reveal">
+          <div>
+            <p className="eyebrow">JUST ARRIVED</p>
+            <h2>New arrivals</h2>
+            <p className="section-heading__description">The latest Naffeez pieces, currently available to order.</p>
+          </div>
+          <Link className="text-link" href="/new-arrivals">View all new arrivals ↗</Link>
+        </div>
+        <ProductCarousel products={newArrivalProducts} ariaLabel="New arrivals product carousel" />
       </section>}
 
       {homeBlocks.community.enabled && <section className={"container page-section homepage-community homepage-managed-section" + (homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) ? "" : " homepage-community--no-media")} style={blockSectionStyle(homeBlocks.community)}>
