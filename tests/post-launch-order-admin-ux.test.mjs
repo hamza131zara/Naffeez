@@ -96,9 +96,9 @@ test("reusable size charts are listed by title, TOPS/BOTTOMS category and produc
   assert.match(sizeChartActions, /assignedCount/);
   assert.match(storeSettings, /AdminSizeChartLibrary/);
   assert.match(storeSettings, /AdminSizeChartTable/);
-  assert.match(createProductPage, /guide\\.groupLabel/);
-  assert.match(createProductPage, /guide\\.categoryName/);
-  assert.match(createProductPage, /guide\\.title/);
+  assert.match(createProductPage, /guide\.groupLabel/);
+  assert.match(createProductPage, /guide\.categoryName/);
+  assert.match(createProductPage, /guide\.title/);
   assert.match(editProductPage, /groupLabel/);
 });
 
