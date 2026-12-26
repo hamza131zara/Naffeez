@@ -121,12 +121,19 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     if (!rawGuide || typeof rawGuide !== "object" || Array.isArray(rawGuide)) return [];
     const guide = rawGuide as Record<string, unknown>;
     if (guide.enabled !== true) return [];
-    const category = categoryRecords.find((item) => item.slug === slug);
-    const group = guide.group === "bottoms" ? "BOTTOMS" : guide.group === "custom" ? "CUSTOM" : "TOPS";
+    const linkedCategorySlug = typeof guide.category_slug === "string" ? guide.category_slug : slug;
+    const category = categoryRecords.find((item) => item.slug === linkedCategorySlug);
+    const parent = category ? categoryRecords.find((item) => item.id === category.parent_id) : null;
+    const groupLabel = parent?.slug === "bottoms" || guide.group === "bottoms"
+      ? "BOTTOMS"
+      : parent?.slug === "tops" || guide.group === "tops"
+        ? "TOPS"
+        : "CUSTOM";
     return [{
       slug,
-      title: typeof guide.title === "string" ? guide.title : (category?.name || group + " Size Guide"),
-      categoryName: category?.name || group
+      title: typeof guide.title === "string" ? guide.title : (category?.name || groupLabel + " Size Guide"),
+      categoryName: category?.name || (typeof guide.category_name === "string" ? guide.category_name : groupLabel),
+      groupLabel
     }];
   });
   const mediaColourOptions = Array.from(new Map(existingVariants.filter((item) => item.colorName).map((item) => {
@@ -198,7 +205,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <label className="admin-field"><span>Original price (PKR, optional)</span><input name="compareAtPrice" type="number" min="0" max="10000000" step="0.01" defaultValue={product.compare_at_price_minor === null ? "" : (product.compare_at_price_minor / 100).toFixed(2)} /></label>
         <AdminProductCategoryFields categories={categoryOptions} defaultCategoryId={product.category_id || ""} />
         <label className="admin-field"><span>Product type</span><select name="productType" defaultValue={product.product_type || "styles"}><option value="stuff">Stuff</option><option value="styles">Styles</option><option value="variant">Variant</option></select></label>
-        <label className="admin-field"><span>Size chart</span><select name="sizeGuideSlug" defaultValue={defaultSizeGuideSlug}><option value="">Use selected sub-category chart automatically</option>{enabledSizeGuides.map((guide) => <option key={guide.slug} value={guide.slug}>{guide.categoryName} · {guide.title}</option>)}</select><small>Enable and maintain charts in Store Settings → Category size guides.</small></label>
+        <label className="admin-field"><span>Size chart</span><select name="sizeGuideSlug" defaultValue={defaultSizeGuideSlug}><option value="">Use selected sub-category chart automatically</option>{enabledSizeGuides.map((guide) => <option key={guide.slug} value={guide.slug}>{guide.groupLabel} · {guide.categoryName} · {guide.title}</option>)}</select><small>Choose the exact chart for this product. Create and manage reusable charts in Site Settings → Category Size Guides.</small></label>
         <label className="admin-field"><span>Material / fabric</span><input name="material" maxLength={120} defaultValue={product.material || ""} /></label>
         <label className="admin-field"><span>Fit</span><input name="fit" maxLength={120} defaultValue={product.fit || ""} /></label>
         <label className="admin-field"><span>Season</span><input name="season" list="naffeez-season-options-edit" maxLength={120} defaultValue={product.season || ""} placeholder="Winter, summer, seasonal…" /></label>
