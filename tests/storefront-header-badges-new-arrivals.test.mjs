@@ -40,7 +40,8 @@ test("header badges remain labelled for assistive technology and keep counts rea
 });
 
 test("New Arrivals reuses the Selected Pieces product carousel and only promotes in-stock products", () => {
-  assert.match(homepage, /const newArrivalProducts = catalog\.products/);
+  assert.match(homepage, /const availableCatalogProducts = catalog\\.products/);
+  assert.match(homepage, /const newArrivalProducts = availableCatalogProducts/);
   assert.match(homepage, /variant\.isActive && variant\.availableQuantity > 0/);
   assert.match(homepage, /selectedInStockProducts/);
   assert.match(homepage, /ProductCarousel products=\{newArrivalProducts\}/);
