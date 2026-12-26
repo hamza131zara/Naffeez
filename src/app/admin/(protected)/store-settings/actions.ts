@@ -691,6 +691,10 @@ export async function saveCustomSizeGuide(formData: FormData) {
   const previousGuides = previousValue.guides && typeof previousValue.guides === "object"
     && !Array.isArray(previousValue.guides) ? previousValue.guides as Record<string, unknown> : {};
 
+  const existingGuide = previousGuides[parsed.data.slug] && typeof previousGuides[parsed.data.slug] === "object"
+    && !Array.isArray(previousGuides[parsed.data.slug])
+    ? previousGuides[parsed.data.slug] as Record<string, unknown>
+    : {};
   const fileValue = formData.get("custom_diagram_file");
   const file = fileValue instanceof File && fileValue.size > 0 ? fileValue : undefined;
   const mediaEntries: StorefrontMediaBatchEntry[] = parsed.data.diagramUrl || file ? [{
@@ -701,10 +705,12 @@ export async function saveCustomSizeGuide(formData: FormData) {
     expected: "image"
   }] : [];
   let mediaBatch: StorefrontMediaBatchResult | null = null;
-  let diagram_url = parsed.data.diagramUrl;
+  let diagram_url = parsed.data.diagramUrl || String(existingGuide.diagram_url || "");
   try {
-    mediaBatch = await importStorefrontMediaBatch(admin, mediaEntries, environment, "size-guides");
-    diagram_url = mediaBatch.urls.get(parsed.data.slug + ":diagram") ?? "";
+    if (mediaEntries.length) {
+      mediaBatch = await importStorefrontMediaBatch(admin, mediaEntries, environment, "size-guides");
+      diagram_url = mediaBatch.urls.get(parsed.data.slug + ":diagram") ?? "";
+    }
   } catch (error) {
     const reason = safeMediaImportReason(error);
     redirect("/admin/store-settings/size-guides?error=size-guide-media&mediaReason=" + encodeURIComponent(reason));
