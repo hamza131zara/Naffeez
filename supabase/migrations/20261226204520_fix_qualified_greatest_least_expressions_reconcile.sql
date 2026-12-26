@@ -1,7 +1,5 @@
--- PostgreSQL GREATEST and LEAST are special SQL expressions, not
--- schema-qualified functions. Qualifying them as pg_catalog.greatest/least
--- makes PostgreSQL look for ordinary functions and fail (42883).
--- Repair existing public/private routines while preserving all other logic.
+-- Repair only existing public/private routines that incorrectly qualify
+-- PostgreSQL special GREATEST/LEAST expressions as pg_catalog functions.
 do $repair$
 declare
   target record;

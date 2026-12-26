@@ -1,6 +1,4 @@
--- Align the Production free-shipping announcement with the live checkout rule.
--- Production delivery currently offers Lahore free delivery and nationwide free
--- delivery for orders above PKR 5,000.
+-- Keep the Production announcement consistent with the configured free-shipping threshold.
 update public.storefront_content
 set value_json = jsonb_set(
       coalesce(value_json, '{}'::jsonb),
