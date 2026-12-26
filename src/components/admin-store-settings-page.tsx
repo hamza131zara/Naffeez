@@ -13,7 +13,6 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   saveAnnouncement,
   saveHomepageCampaign,
-  saveHomepageSections,
   savePrivateDeliveryPolicies,
   savePrivatePaymentInstructions,
   savePrivateStoreProfile,
@@ -46,7 +45,7 @@ const PAGE_META: Record<StoreSettingsSection, { eyebrow: string; title: string; 
   homepage: {
     eyebrow: "WEBSITE CONTROL CENTER",
     title: "Homepage Settings",
-    description: "Manage the announcement bar, homepage campaign carousel and primary section visibility."
+    description: "Manage the announcement bar and hero campaigns. All homepage section switches and content settings are managed in the Homepage Section Editor."
   },
   "homepage-sections": {
     eyebrow: "HOMEPAGE CONTROL CENTER",
@@ -385,19 +384,16 @@ export async function AdminStoreSettingsPage({
     </section>
 
     <section className="admin-settings-panel">
-      <div className="admin-panel-heading"><div><p className="eyebrow">HOMEPAGE LAYOUT</p><h2>Section visibility</h2>
-        <p>Hide a section without deleting its products or content.</p></div></div>
-      <form action={saveHomepageSections} className="admin-form-grid">
-        {[
-          ["show_categories", "Shop by category", true],
-          ["show_featured_products", "Selected products", true],
-          ["show_product_studio", "Product Studio feature", true],
-          ["show_journal", "Journal teaser", true]
-        ].map(([key, label, fallback]) => <label className="admin-checkbox" key={String(key)}>
-          <input type="checkbox" name={String(key)} defaultChecked={value(sections, String(key), fallback) as boolean} /> {String(label)}
-        </label>)}
-        <button className="button button--primary" type="submit">Save homepage sections</button>
-      </form>
+      <div className="admin-panel-heading">
+        <div>
+          <p className="eyebrow">HOMEPAGE LAYOUT</p>
+          <h2>Section visibility and content</h2>
+          <p>All homepage section switches, text, media, product placements, colors and spacing are managed in one place to avoid conflicting settings.</p>
+        </div>
+      </div>
+      <a className="button button--secondary" href="/admin/store-settings/homepage-sections">
+        Open Homepage Section Editor ↗
+      </a>
     </section>
       </>
     )}
