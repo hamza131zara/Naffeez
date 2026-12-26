@@ -423,3 +423,16 @@ test("homepage normalizer and shared components safely handle missing optional a
   assert.ok(editor.includes("Array.isArray(current[id].cards)"));
   assert.ok(editor.includes("Array.isArray(current.ticker.tickerItems)"));
 });
+
+
+test("homepage section visibility has a single authoritative editor and no duplicate legacy switches", () => {
+  const settings = read("src/components/admin-store-settings-page.tsx");
+  const manager = read("src/components/admin-homepage-experience-manager.tsx");
+  assert.ok(settings.includes('href="/admin/store-settings/homepage-sections"'));
+  assert.ok(settings.includes("Open Homepage Section Editor"));
+  assert.ok(!settings.includes('name="show_categories"'));
+  assert.ok(!settings.includes('name="show_featured_products"'));
+  assert.ok(!settings.includes('name="show_product_studio"'));
+  assert.ok(!settings.includes('name="show_journal"'));
+  assert.ok(manager.includes("Enable this homepage section"));
+});
