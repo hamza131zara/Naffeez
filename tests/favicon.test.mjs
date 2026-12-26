@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const icon = readFileSync(new URL("../src/app/icon.svg", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("../src/app/manifest.ts", import.meta.url), "utf8");
+const publicIcon = readFileSync(new URL("../public/naffeez-icon.svg", import.meta.url), "utf8");
 
 test("Naffeez favicon contains the approved circular N mark", () => {
   assert.match(icon, /viewBox="0 0 1280 1280"/);
