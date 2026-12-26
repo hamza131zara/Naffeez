@@ -90,3 +90,39 @@ test("guest orders keep the existing payment proof flow bound to the temporary c
   assert.match(paymentProof, /submitCheckoutPaymentProof/);
   assert.match(checkoutActions, /checkout_submit_payment_proof/);
 });
+
+
+test("checkout availability is checked before preparing a guest session", () => {
+  const settingsGate = checkoutPage.indexOf("if (!checkoutSwitch?.checkout_enabled)");
+  const guestBootstrap = checkoutPage.indexOf("<CheckoutGuestSessionBootstrap />");
+  assert.ok(settingsGate >= 0);
+  assert.ok(guestBootstrap > settingsGate);
+});
+
+test("guest checkout is one details form with COD first and required email and postal code", () => {
+  assert.match(checkoutForm, /methods\.find\(\(method\) => method\.method_code === "cod"\)/);
+  assert.match(checkoutForm, /const orderedMethods = useMemo/);
+  assert.match(checkoutForm, /orderedMethods\.map/);
+  assert.match(checkoutForm, /Email address/);
+  assert.match(checkoutForm, /required maxLength=\{254\}/);
+  assert.match(checkoutForm, /Postal code/);
+  assert.match(checkoutForm, /pattern="\[0-9\]\{5\}"/);
+  assert.match(checkoutForm, /Place order/);
+  assert.doesNotMatch(checkoutForm, /VERIFY ORDER|Verify prices, delivery/);
+  assert.match(checkoutActions, /dispatchOrderEmails\(environment\)/);
+  assert.match(checkoutActions, /email: z\.string\(\)\.trim\(\)\.email\(\)\.max\(254\)/);
+  assert.match(checkoutActions, /postalCode: z\.string\(\)\.trim\(\)\.regex\(\/\^\\d\{5\}\$\//);
+});
+
+test("admin orders highlights new online orders and links directly to the invoice", () => {
+  assert.match(adminOrders, /New orders awaiting confirmation/);
+  assert.match(adminOrders, /customer_email_snapshot/);
+  assert.match(adminOrders, /paymentByOrder/);
+  assert.match(adminOrders, /\/invoice/);
+  assert.match(invoicePreview, /Download PDF/);
+  assert.match(invoicePreview, /download=1/);
+});
+
+test("admin order emails use the Super Admin address when no support inbox is configured", () => {
+  assert.match(notificationDispatch, /SUPPORT_INBOX_EMAIL.*NAFFEEZ_SUPER_ADMIN_EMAIL/);
+});
