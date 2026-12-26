@@ -87,7 +87,7 @@ function messageFor(
     }
     case "admin_new_order":
       title = "New Naffeez order · " + number;
-      intro = "A new " + String(order.source || "online") + " order was created.";
+      intro = "A new online order was placed. Review the customer details and invoice in the Naffeez Admin Orders page.";
       break;
     case "admin_payment_review":
       title = "Payment proof needs review · " + number;
@@ -142,7 +142,7 @@ export async function dispatchNotificationOutbox(
   const origin = publicOrigin(originValue);
   if (!origin) return { claimed: 0, sent: 0, retried: 0, blocked: 0, configReady: false };
 
-  const adminInbox = process.env.SUPPORT_INBOX_EMAIL?.trim();
+  const adminInbox = process.env.SUPPORT_INBOX_EMAIL?.trim() || process.env.NAFFEEZ_SUPER_ADMIN_EMAIL?.trim();
   const admin = createSupabaseAdminClient();
   const { data, error } = await admin.rpc("claim_notification_outbox", {
     p_environment: environment,
