@@ -113,12 +113,10 @@ const guestCheckoutDetailsSchema = z.object({
 
 function parseCheckoutForm(formData: FormData) {
   const items = parseItems(field(formData, "items_json"));
-  const guestMode = field(formData, "guest_mode") === "1";
-  const addressId = uuid.safeParse(field(formData, "address_id"));
   const payment = z.enum(["cod", "easypaisa", "bank_transfer"]).safeParse(field(formData, "payment_method_code"));
   const voucher = field(formData, "voucher_code").toUpperCase().slice(0, 32);
   const giftCard = field(formData, "gift_card_code").replace(/\s+/g, "").toUpperCase().slice(0, 64);
-  const guestDetails = guestMode ? guestCheckoutDetailsSchema.safeParse({
+  const guestDetails = guestCheckoutDetailsSchema.safeParse({
     recipientName: field(formData, "recipient_name"),
     phone: field(formData, "phone"),
     secondPhone: field(formData, "second_phone"),
@@ -129,17 +127,15 @@ function parseCheckoutForm(formData: FormData) {
     province: field(formData, "province"),
     postalCode: field(formData, "postal_code"),
     note: field(formData, "delivery_note")
-  }) : null;
+  });
 
-  if (!items || !payment.success ||
-      (!guestMode && !addressId.success) ||
-      (guestMode && !guestDetails?.success) ||
+  if (!items || !payment.success || !guestDetails.success ||
       (giftCard && !/^[A-Z0-9-]{8,64}$/.test(giftCard))) return null;
 
   return {
     items,
-    addressId: guestMode ? null : addressId.data,
-    guestDetails: guestMode && guestDetails?.success ? guestDetails.data : null,
+    addressId: null,
+    guestDetails: guestDetails.data,
     payment: payment.data,
     voucher: voucher || null,
     giftCardHash: hashGiftCard(giftCard)
@@ -166,20 +162,6 @@ async function resolveCheckoutAddress(
     return null;
   }
 
-  const { data: existingAddress, error: addressLookupError } = await admin.from("customer_addresses")
-    .select("id")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (addressLookupError) {
-    console.error("[checkout] Guest address lookup failed", {
-      code: addressLookupError.code,
-      message: addressLookupError.message
-    });
-    return null;
-  }
-
   const address = {
     label: "Checkout delivery",
     recipient_name: details.recipientName,
@@ -192,13 +174,11 @@ async function resolveCheckoutAddress(
     province: details.province || null,
     postal_code: details.postalCode || null,
     delivery_instructions: details.note || null,
-    is_default: true
+    is_default: false
   };
-  const saved = existingAddress
-    ? await admin.from("customer_addresses").update(address)
-        .eq("id", existingAddress.id).eq("user_id", userId).select("id").single()
-    : await admin.from("customer_addresses").insert({ ...address, user_id: userId })
-        .select("id").single();
+  const saved = await admin.from("customer_addresses")
+    .insert({ ...address, user_id: userId })
+    .select("id").single();
 
   if (saved.error || !saved.data?.id) {
     console.error("[checkout] Guest delivery details could not be saved", {
@@ -235,10 +215,6 @@ export async function previewCheckoutQuote(
     status: "error",
     message: "Enter your full name, valid phone number, delivery address and city. The second phone, email, province, postal code and delivery note are optional."
   };
-  if (parsed.guestDetails && user.is_anonymous !== true) {
-    return { status: "error", message: "Use a saved delivery address when signed in to your Naffeez account." };
-  }
-
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
   const resolvedAddressId = parsed.guestDetails
@@ -275,7 +251,6 @@ export async function createCustomerCheckoutOrder(formData: FormData) {
   const parsed = parseCheckoutForm(formData);
   const idempotency = uuid.safeParse(field(formData, "idempotency_key"));
   if (!parsed || !idempotency.success) redirect("/checkout?error=details");
-  if (parsed.guestDetails && user.is_anonymous !== true) redirect("/checkout?error=details");
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();

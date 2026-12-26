@@ -72,7 +72,7 @@ test("server quote reads catalogue prices and validates stock, address and deliv
   assert.ok(checkoutForm.includes("action={createCustomerCheckoutOrder}"));
   assert.ok(checkoutForm.includes("Place order"));
   assert.ok(!checkoutForm.includes("Verify prices, delivery & offers"));
-  assert.ok(checkoutPage.includes('from("customer_addresses")'));
+  assert.ok(checkoutActions.includes('from("customer_addresses")'));
 });
 
 test("online order creation reserves inventory atomically and is idempotent", () => {
@@ -185,10 +185,14 @@ test("customer order and cart pages preserve signed-in account ownership", () =>
   assert.ok(customerOrdersPage.includes('.eq("user_id", data.user.id)'));
   assert.ok(customerOrderPage.includes('.eq("user_id", auth.user.id)'));
   assert.ok(cartView.includes("Proceed to secure checkout"));
+  assert.ok(cartView.includes("Sign-in is optional"));
+  assert.ok(!cartView.includes("Sign in is required at checkout"));
   assert.ok(checkoutPage.includes("CheckoutGuestSessionBootstrap"));
-  assert.ok(checkoutPage.includes("auth.user.is_anonymous"));
+  assert.ok(checkoutPage.includes("No registration, password or sign-in is required"));
   assert.ok(checkoutPage.includes("Continue without an account"));
   assert.ok(checkoutPage.includes("/account/login?next=/checkout"), "Existing customers retain an optional sign-in link");
+  assert.ok(!checkoutPage.includes("Complete your name in"));
+  assert.ok(!checkoutForm.includes("Add a delivery address first"));
   assert.doesNotMatch(checkoutPage, /if \(!auth\.user\) redirect\("\/account\/login\?next=\/checkout"\)/);
 });
 

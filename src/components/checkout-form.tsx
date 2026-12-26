@@ -20,20 +20,6 @@ type CartLine = {
   image: string | null;
 };
 
-type Address = {
-  id: string;
-  label: string;
-  recipient_name: string;
-  phone: string;
-  address_line1: string;
-  address_line2: string | null;
-  city: string;
-  province: string | null;
-  postal_code: string | null;
-  second_phone?: string | null;
-  contact_email?: string | null;
-};
-
 type PaymentMethod = {
   method_code: "cod" | "easypaisa" | "bank_transfer";
   display_name: string;
@@ -75,15 +61,11 @@ function parseCartSnapshot(snapshot: string): CartLine[] {
 }
 
 export function CheckoutForm({
-  addresses,
   methods,
-  idempotencyKey,
-  guestMode
+  idempotencyKey
 }: {
-  addresses: Address[];
   methods: PaymentMethod[];
   idempotencyKey: string;
-  guestMode: boolean;
 }) {
   const cartSnapshot = useSyncExternalStore(
     subscribeToCart,
@@ -92,7 +74,6 @@ export function CheckoutForm({
   );
   const lines = useMemo(() => parseCartSnapshot(cartSnapshot), [cartSnapshot]);
   const ready = cartSnapshot !== SERVER_CART_SNAPSHOT;
-  const [addressId, setAddressId] = useState(addresses[0]?.id ?? "");
   const orderedMethods = useMemo(
     () => [...methods].sort((a, b) =>
       (a.method_code === "cod" ? -1 : 0) - (b.method_code === "cod" ? -1 : 0)
@@ -126,7 +107,7 @@ export function CheckoutForm({
 
   const isValidGuestPhone = (value: string) =>
     /^[+0-9() .-]{7,24}$/.test(value) && value.replace(/\D/g, "").length >= 7;
-  const guestDetailsValid = !guestMode || (
+  const guestDetailsValid =
     guestDetails.recipientName.trim().length >= 2 &&
     isValidGuestPhone(guestDetails.phone.trim()) &&
     (!guestDetails.secondPhone.trim() || isValidGuestPhone(guestDetails.secondPhone.trim())) &&
@@ -134,9 +115,8 @@ export function CheckoutForm({
     guestDetails.addressLine1.trim().length >= 5 &&
     guestDetails.city.trim().length >= 2 &&
     /^\d{5}$/.test(guestDetails.postalCode.trim()) &&
-    guestDetails.note.length <= 500
-  );
-  const canPlaceOrder = guestMode ? guestDetailsValid : Boolean(addressId);
+    guestDetails.note.length <= 500;
+  const canPlaceOrder = guestDetailsValid;
 
   function updateGuestDetail(field: keyof typeof guestDetails, value: string) {
     setGuestDetails((current) => ({ ...current, [field]: value }));
@@ -175,15 +155,6 @@ export function CheckoutForm({
     </div>;
   }
 
-  if (!guestMode && !addresses.length) {
-    return <div className="empty-state">
-      <p className="eyebrow">DELIVERY ADDRESS</p>
-      <h1>Add a delivery address first.</h1>
-      <p>Save an address in your account or continue through guest checkout in a private browser session.</p>
-      <Link className="button button--primary" href="/account">Manage your addresses</Link>
-    </div>;
-  }
-
   if (!methods.length) {
     return <div className="empty-state">
       <p className="eyebrow">PAYMENT METHODS</p>
@@ -196,12 +167,10 @@ export function CheckoutForm({
   const hiddenFields = (
     <>
       <input type="hidden" name="items_json" value={itemsJson} />
-      <input type="hidden" name="address_id" value={addressId} />
       <input type="hidden" name="payment_method_code" value={paymentMethod} />
       <input type="hidden" name="voucher_code" value={voucherCode} />
       <input type="hidden" name="gift_card_code" value={giftCardCode} />
-      <input type="hidden" name="guest_mode" value={guestMode ? "1" : "0"} />
-      {guestMode && <>
+      <input type="hidden" name="guest_mode" value="1" />
         <input type="hidden" name="recipient_name" value={guestDetails.recipientName} />
         <input type="hidden" name="phone" value={guestDetails.phone} />
         <input type="hidden" name="second_phone" value={guestDetails.secondPhone} />
@@ -212,16 +181,15 @@ export function CheckoutForm({
         <input type="hidden" name="province" value={guestDetails.province} />
         <input type="hidden" name="postal_code" value={guestDetails.postalCode} />
         <input type="hidden" name="delivery_note" value={guestDetails.note} />
-      </>}
     </>
   );
 
   return <div className="checkout-layout">
     <div className="checkout-main">
-      {guestMode ? <section className="checkout-panel">
+      <section className="checkout-panel">
         <p className="eyebrow">01 · DELIVERY DETAILS</p>
         <h2>Where should we send your order?</h2>
-        <p className="form-note">No account or password is needed. Enter the details our delivery team will use to contact you and deliver your parcel.</p>
+        <p className="form-note">No account is required. Enter your contact and delivery details. If you are signed in, this order stays linked to your account.</p>
         <div className="checkout-code-grid">
           <label className="checkout-field">
             <span>Full name</span>
@@ -250,27 +218,7 @@ export function CheckoutForm({
             <input value={guestDetails.postalCode} onChange={(event) => updateGuestDetail("postalCode", event.target.value)} required inputMode="numeric" pattern="[0-9]{5}" minLength={5} maxLength={5} autoComplete="postal-code" placeholder="5-digit postal code" />
           </label>
         </div>
-      </section> : <section className="checkout-panel">
-        <p className="eyebrow">01 · DELIVERY ADDRESS</p>
-        <h2>Where should we send it?</h2>
-        <label className="checkout-field">
-          <span>Choose a saved address</span>
-          <select value={addressId} onChange={(event) => setAddressId(event.target.value)} required>
-            <option value="" disabled>Select an address</option>
-            {addresses.map((address) => <option value={address.id} key={address.id}>
-              {address.label} · {address.recipient_name} · {address.city}
-            </option>)}
-          </select>
-        </label>
-        {addresses.filter((address) => address.id === addressId).map((address) =>
-          <div className="checkout-address-preview" key={address.id}>
-            <strong>{address.recipient_name} · {address.phone}</strong>
-            <span>{address.address_line1}{address.address_line2 ? ", " + address.address_line2 : ""}</span>
-            <span>{address.city}{address.province ? ", " + address.province : ""}{address.postal_code ? " · " + address.postal_code : ""}, Pakistan</span>
-          </div>
-        )}
-        <Link className="text-link" href="/account">Add or edit saved addresses ↗</Link>
-      </section>}
+      </section>
 
       <section className="checkout-panel">
         <p className="eyebrow">02 · PAYMENT METHOD</p>
