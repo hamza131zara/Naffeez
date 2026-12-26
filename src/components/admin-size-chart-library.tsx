@@ -181,7 +181,11 @@ export function AdminSizeChartLibrary({
                       <button type="button" onClick={() => { setEditingSlug(editingSlug === chart.slug ? null : chart.slug); setCreateOpen(false); }}>
                         {editingSlug === chart.slug ? "Close editor" : "Edit chart"}
                       </button>
-                      <form action={deleteCustomSizeGuide}>
+                      <form action={deleteCustomSizeGuide} onSubmit={(event) => {
+                        if (!window.confirm("Remove “" + chart.title + "”? Products assigned to this chart must be reassigned first.")) {
+                          event.preventDefault();
+                        }
+                      }}>
                         <input type="hidden" name="custom_slug" value={chart.slug} />
                         <button type="submit" className="text-action--danger">Remove chart</button>
                       </form>
