@@ -30,7 +30,7 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
     .eq("id", orderId)
     .eq("deployment_environment", environment)
     .maybeSingle();
-  if (!order) notFound();
+  if (!order?.user_id) notFound();
 
   const sessionOwnsOrder = Boolean(auth.user && auth.user.id === order.user_id);
   const tokenOwnsOrder = verifyGuestOrderAccessToken(orderId, order.user_id, messages.access);
@@ -85,7 +85,7 @@ export default async function CustomerOrderDetailPage({ params, searchParams }: 
     {messages.created && <p className="auth-message auth-message--success" role="status">
       Your order has been created. Review your payment instructions below.
     </p>}
-    {auth.user.is_anonymous && <p className="form-note">
+    {auth.user?.is_anonymous && sessionOwnsOrder && <p className="form-note">
       This order was placed using guest checkout. No password or permanent customer account was required. Keep this browser session available if you need to view the order or submit a payment receipt.
     </p>}
     {messages.link === "sent" && <p className="auth-message auth-message--success" role="status">A fresh secure order link has been emailed to your order email address.</p>}
