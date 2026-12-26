@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useActionState, useMemo, useState, useSyncExternalStore } from "react";
 import { parseCartLines } from "@/lib/cart/cart-helpers.mjs";
 import {
-  createCustomerCheckoutOrder
+  createCustomerCheckoutOrder,
+  type CheckoutActionState
 } from "@/app/checkout/actions";
 
 type CartLine = {
@@ -79,6 +80,10 @@ export function CheckoutForm({
       (a.method_code === "cod" ? -1 : 0) - (b.method_code === "cod" ? -1 : 0)
     ),
     [methods]
+  );
+  const [checkoutState, formAction, isPending] = useActionState<CheckoutActionState, FormData>(
+    createCustomerCheckoutOrder,
+    { status: "idle", message: "" }
   );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod["method_code"]>(
     methods.find((method) => method.method_code === "cod")?.method_code ?? methods[0]?.method_code ?? "cod"
@@ -302,11 +307,14 @@ export function CheckoutForm({
           </div>
         </div>
       </div>)}
-      <form action={createCustomerCheckoutOrder} className="checkout-place-form">
+      <form action={formAction} className="checkout-place-form">
         {hiddenFields}
         <input type="hidden" name="idempotency_key" value={idempotencyKey} />
-        <button className="button button--primary" type="submit" disabled={!canPlaceOrder}>
-          Place order
+        {checkoutState.status === "error" && <p className="auth-message auth-message--error" role="alert" aria-live="assertive">
+          {checkoutState.message}
+        </p>}
+        <button className="button button--primary" type="submit" disabled={!canPlaceOrder || isPending}>
+          {isPending ? "Placing order…" : "Place order"}
         </button>
       </form>
       <p className="form-note">Your final total, delivery charge, stock and payment are checked securely when you place the order.</p>

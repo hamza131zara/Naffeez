@@ -69,7 +69,8 @@ test("server quote reads catalogue prices and validates stock, address and deliv
   assert.ok(checkoutActions.includes("p_items: parsed.items"));
   assert.ok(checkoutActions.includes("p_gift_card_hash"));
   assert.ok(checkoutForm.includes("variant_id: line.variantId"));
-  assert.ok(checkoutForm.includes("action={createCustomerCheckoutOrder}"));
+  assert.ok(checkoutForm.includes("useActionState<CheckoutActionState, FormData>"));
+  assert.ok(checkoutForm.includes("action={formAction}"));
   assert.ok(checkoutForm.includes("Place order"));
   assert.ok(!checkoutForm.includes("Verify prices, delivery & offers"));
   assert.ok(checkoutActions.includes('from("customer_addresses")'));

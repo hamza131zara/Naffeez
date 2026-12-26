@@ -137,3 +137,21 @@ test("signed-in and guest customers use the same delivery form without saved-add
   assert.doesNotMatch(checkoutActions, /parsed\.guestDetails && user\.is_anonymous !== true/);
   assert.match(checkoutActions, /insert\(\{ \.\.\.address, user_id: userId \}\)/);
 });
+
+
+test("checkout validation and order errors preserve entered details instead of redirecting and clearing the form", () => {
+  assert.match(checkoutForm, /useActionState<CheckoutActionState, FormData>/);
+  assert.match(checkoutForm, /action=\{formAction\}/);
+  assert.match(checkoutForm, /checkoutState\.status === "error"/);
+  assert.match(checkoutForm, /isPending \? "Placing order/);
+  assert.match(checkoutActions, /type CheckoutParseResult/);
+  assert.match(checkoutActions, /Please check these fields:/);
+  assert.match(checkoutActions, /Your entries have been kept/);
+  const orderAction = checkoutActions.slice(
+    checkoutActions.indexOf("export async function createCustomerCheckoutOrder"),
+    checkoutActions.indexOf("export async function submitCheckoutPaymentProof")
+  );
+  assert.match(orderAction, /if \(!parseResult\.ok\) return \{ status: "error", message: parseResult\.message \}/);
+  assert.match(orderAction, /return \{ status: "error", message: publicCheckoutError\(error\.message\) \}/);
+  assert.doesNotMatch(orderAction, /redirect\("\/checkout\?error=(details|checkout)"\)/);
+});
