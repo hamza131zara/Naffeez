@@ -10,6 +10,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
+import { dispatchNotificationOutbox } from "@/lib/notifications/dispatch";
 
 type CartItem = { variant_id: string; quantity: number };
 type GuestCheckoutDetails = {
@@ -63,6 +64,21 @@ async function requireCustomer() {
   return { user: data.user };
 }
 
+async function dispatchOrderEmails(environment: "staging" | "production") {
+  const origin = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!origin) return;
+  try {
+    const result = await dispatchNotificationOutbox(environment, origin, 5);
+    if (!result.configReady) {
+      console.warn("[checkout] Email provider is not configured; order emails remain queued.");
+    }
+  } catch (error) {
+    console.error("[checkout] Immediate email dispatch failed", {
+      message: error instanceof Error ? error.message : "Unknown email error"
+    });
+  }
+}
+
 function parseItems(value: string): CartItem[] | null {
   try {
     const raw: unknown = JSON.parse(value);
@@ -86,12 +102,12 @@ const guestCheckoutDetailsSchema = z.object({
   recipientName: z.string().trim().min(2).max(120),
   phone: z.string().trim().refine(isValidGuestPhone, "Enter a valid phone number with at least 7 digits"),
   secondPhone: z.string().trim().max(24).refine((value) => !value || isValidGuestPhone(value)),
-  email: z.string().trim().max(254).refine((value) => !value || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)),
+  email: z.string().trim().email().max(254),
   addressLine1: z.string().trim().min(5).max(240),
   addressLine2: z.string().trim().max(240),
   city: z.string().trim().min(2).max(100),
   province: z.string().trim().max(100),
-  postalCode: z.string().trim().max(24),
+  postalCode: z.string().trim().regex(/^\d{5}$/, "Enter a valid 5-digit postal code"),
   note: z.string().trim().max(500)
 });
 
@@ -299,6 +315,7 @@ export async function createCustomerCheckoutOrder(formData: FormData) {
   }
   if (!orderId || !uuid.safeParse(orderId).success) redirect("/checkout?error=checkout");
 
+  await dispatchOrderEmails(environment);
   revalidatePath("/account/orders");
   revalidatePath("/admin/orders");
   revalidatePath("/admin/payments");
