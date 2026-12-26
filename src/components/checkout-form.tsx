@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
-import { formatPKR } from "@/lib/format";
 import { parseCartLines } from "@/lib/cart/cart-helpers.mjs";
 import {
   createCustomerCheckoutOrder
