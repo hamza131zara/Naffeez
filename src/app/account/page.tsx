@@ -12,15 +12,16 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
   if (!supabase) redirect("/account/login?reason=not-configured");
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) redirect("/account/login");
-  const [{ data: profile }, { data: addresses }, params] = await Promise.all([
+  const [{ data: profile }, { data: addresses }, { data: adminMembership }, params] = await Promise.all([
     supabase.from("customer_profiles").select("*").eq("user_id", authData.user.id).maybeSingle(),
     supabase.from("customer_addresses").select("*").eq("user_id", authData.user.id).order("is_default", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("current_admin_membership").select("role").maybeSingle(),
     searchParams
   ]);
   return <div className="container page-section account-page">
     <div className="account-heading">
       <div><p className="eyebrow">YOUR NAFFEEZ ACCOUNT</p><h1>Account settings</h1><p>Manage your details and saved delivery addresses.</p></div>
-      <form action={signOutCustomer}><button className="button button--secondary" type="submit">Sign out</button></form>
+      <div className="account-heading__actions">{adminMembership && <Link className="button button--primary" href="/admin">Admin panel</Link>}<form action={signOutCustomer}><button className="button button--secondary" type="submit">Sign out</button></form></div>
     </div>
     {params.updated && <p className="auth-message auth-message--success" role="status">Your account details have been saved.</p>}
     {params.error && <p className="auth-message auth-message--error" role="alert">We could not save those changes. Please review the fields and try again.</p>}
