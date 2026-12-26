@@ -36,7 +36,10 @@ export function InvoiceDocumentPreview({
           <h1>{previewOnly ? "Invoice template preview" : snapshot.invoice_number}</h1>
           <p>{previewOnly ? "Sample layout only" : "Order " + (order.order_number || "")}</p>
         </div>
-        {!previewOnly && <Link className="button button--secondary" href={pdfPath}>Open PDF</Link>}
+        {!previewOnly && <div className="admin-page-heading__actions">
+          <Link className="button button--secondary" href={pdfPath}>Open PDF</Link>
+          <Link className="button button--primary" href={pdfPath + "?download=1"}>Download PDF</Link>
+        </div>}
       </header>
 
       <section className="invoice-document">
