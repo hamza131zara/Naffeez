@@ -476,6 +476,7 @@ export async function AdminStoreSettingsPage({
         <button className="button button--primary" type="submit">Save category size guides</button>
       </form>
       </div>
+    </details>
 
       <AdminSizeChartLibrary
         charts={customSizeGuides}
