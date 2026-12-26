@@ -9,6 +9,6 @@ export default function manifest(): MetadataRoute.Manifest {
     display: "standalone",
     background_color: "#080808",
     theme_color: "#080808",
-    icons: []
+    icons: [{ src: "/naffeez-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" }]
   };
 }
