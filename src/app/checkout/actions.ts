@@ -136,7 +136,7 @@ function parseCheckoutForm(formData: FormData): CheckoutParseResult {
   }
 
   const voucher = field(formData, "voucher_code").toUpperCase().slice(0, 32);
-  const giftCard = field(formData, "gift_card_code").replace(/\\s+/g, "").toUpperCase().slice(0, 64);
+  const giftCard = field(formData, "gift_card_code").replace(/\s+/g, "").toUpperCase().slice(0, 64);
   const guestDetails = guestCheckoutDetailsSchema.safeParse({
     recipientName: field(formData, "recipient_name"),
     phone: field(formData, "phone"),
