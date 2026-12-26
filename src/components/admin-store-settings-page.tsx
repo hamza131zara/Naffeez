@@ -434,6 +434,7 @@ export async function AdminStoreSettingsPage({
     )}
 
     {section === "size-guides" && (
+    <>
     <details className="admin-settings-panel admin-size-guide-manager" id="category-size-guides">
       <summary className="admin-size-guide-manager__summary">
         <span><strong>Subcategory default charts</strong><small>Optional fallback charts used when a product does not have a specific chart assigned.</small></span>
@@ -493,7 +494,7 @@ export async function AdminStoreSettingsPage({
         })}
         allowSampleMeasurements={environment === "staging"}
       />
-    </section>
+    </>
     )}
 
     {section === "identity" && (isSuperAdmin ? <section className="admin-settings-panel" id="store-identity-contact">
