@@ -184,7 +184,9 @@ test("admin settings, promotions and payment review are role-gated", () => {
 test("customer order and cart pages preserve signed-in account ownership", () => {
   assert.ok(customerOrdersPage.includes("supabase.auth.getUser()"));
   assert.ok(customerOrdersPage.includes('.eq("user_id", data.user.id)'));
-  assert.ok(customerOrderPage.includes('.eq("user_id", auth.user.id)'));
+  assert.ok(customerOrderPage.includes("auth.user.id === order.user_id"));
+  assert.ok(customerOrderPage.includes("verifyGuestOrderAccessToken"));
+  assert.ok(customerOrderPage.includes("sessionOwnsOrder"));
   assert.ok(cartView.includes("Proceed to secure checkout"));
   assert.ok(cartView.includes("Sign-in is optional"));
   assert.ok(!cartView.includes("Sign in is required at checkout"));
