@@ -124,8 +124,7 @@ export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, s
               <section className="size-guide-diagram">
                 {guide?.diagramUrl ? (
                   <Image src={guide.diagramUrl} alt={categoryLabel + " garment measurement diagram"} width={720} height={560} unoptimized />
-                ) : (
-                  {isBottoms ? (
+                ) : isBottoms ? (
                     <svg viewBox="0 0 360 280" role="img" aria-label="Illustration of trouser measurement positions">
                       <path d="M112 28 H248 L238 102 L219 252 H179 L180 126 L181 252 H141 L122 102 Z" fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round"/>
                       <path d="M112 52 H248 M112 28 L112 52 M248 28 L248 52" stroke="currentColor" strokeWidth="2"/>
@@ -146,7 +145,6 @@ export function CategorySizeGuideDrawer({ open, onClose, guide, categoryLabel, s
                       <text x="188" y="186" fontSize="11" fill="currentColor">LENGTH</text>
                       <text x="24" y="70" fontSize="12" fill="currentColor">SLEEVE</text>
                     </svg>
-                  )}
                 )}
                 <p>GARMENT MEASUREMENT REFERENCE</p>
               </section>
