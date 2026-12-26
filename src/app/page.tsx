@@ -144,7 +144,7 @@ export default async function HomePage() {
   const studioImageUrl = safePublicHttpsUrl(homeBlocks.productStudio.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
   const fullWidthBannerImageUrl = safePublicHttpsUrl(homeBlocks.fullWidthBanner.mediaUrl);
   const communityVideoUrl = safePublicVideoUrl(homeBlocks.community.videoUrl);
-  const communityPosterUrl = safePublicHttpsUrl(homeBlocks.community.posterUrl);
+  const communityPosterUrl = safePublicHttpsUrl(homeBlocks.community.posterUrl) ?? safePublicHttpsUrl(homeBlocks.community.mediaUrl);
   const giftImageUrl = safePublicHttpsUrl(homeBlocks.giftFeature.mediaUrl);
   const editorialLeftImageUrl = safePublicHttpsUrl(homeBlocks.editorialLeft.mediaUrl) ?? editorialLeftProduct?.images[0]?.src ?? null;
   const editorialRightImageUrl = safePublicHttpsUrl(homeBlocks.editorialRight.mediaUrl) ?? editorialRightProduct?.images[0]?.src ?? null;
@@ -330,8 +330,7 @@ export default async function HomePage() {
           ) : communityPosterUrl ? (
             <div className="homepage-community__poster">
               <Image src={communityPosterUrl} alt={homeBlocks.community.mediaAlt || "Naffeez community story preview"} fill unoptimized sizes="(max-width: 900px) 100vw, 50vw" />
-              <span>ABOUT NAFFEEZ · VIDEO PREVIEW</span>
-              <small>Add a direct MP4/WebM with voice narration in Admin → Store Settings.</small>
+              <span>ABOUT NAFFEEZ</span>
             </div>
           ) : null}
         </div>}
