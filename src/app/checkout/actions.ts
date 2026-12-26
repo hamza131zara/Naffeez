@@ -45,6 +45,9 @@ export type CheckoutActionState = {
 };
 
 const uuid = z.string().uuid();
+// PostgreSQL accepts canonical UUID values even when their version nibble is not RFC 4122.
+// Production catalogue variant IDs include those valid database UUID values.
+const postgresUuid = z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
 
 function field(formData: FormData, name: string) {
   return String(formData.get(name) ?? "").trim();
@@ -83,11 +86,11 @@ function parseItems(value: string): CartItem[] | null {
   try {
     const raw: unknown = JSON.parse(value);
     const parsed = z.array(z.object({
-      variant_id: uuid,
+      variant_id: postgresUuid.transform((value) => value.toLowerCase()),
       quantity: z.number().int().min(1).max(10)
     })).min(1).max(20).safeParse(raw);
     if (!parsed.success) return null;
-    if (new Set(parsed.data.map((item) => item.variant_id)).size !== parsed.data.length) return null;
+    if (new Set(parsed.data.map((item) => item.variant_id.toLowerCase())).size !== parsed.data.length) return null;
     return parsed.data;
   } catch {
     return null;
