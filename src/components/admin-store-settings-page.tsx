@@ -3,6 +3,7 @@ import "server-only";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { AdminHeroCampaignManager, type HeroCampaignDraft } from "@/components/admin-hero-campaign-manager";
 import { AdminHomepageExperienceManager } from "@/components/admin-homepage-experience-manager";
+import { AdminSizeChartTable } from "@/components/admin-size-chart-table";
 import { AdminSizeChartLibrary } from "@/components/admin-size-chart-library";
 import { AdminStoreNavigationManager } from "@/components/admin-store-navigation-manager";
 import { normalizeStoreNavigation } from "@/lib/storefront/navigation";
