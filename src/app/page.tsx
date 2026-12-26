@@ -69,9 +69,21 @@ export default async function HomePage() {
     };
   });
   const selectedPieceSlugs = homeBlocks.selectedPieces.productSlugs.filter(Boolean);
-  const selectedPieceProducts = selectedPieceSlugs.length
-    ? selectedPieceSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
-    : catalog.products;
+  const availableCatalogProducts = catalog.products.filter((product) =>
+    product.variants.some((variant) => variant.isActive && variant.availableQuantity > 0)
+  );
+  const selectedInStockProducts = selectedPieceSlugs
+    .map((slug) => catalog.products.find((product) => product.slug === slug))
+    .filter((product): product is (typeof catalog.products)[number] =>
+      Boolean(product && product.variants.some((variant) => variant.isActive && variant.availableQuantity > 0))
+    );
+  const selectedPieceProducts = [
+    ...selectedInStockProducts,
+    ...availableCatalogProducts.filter((product) =>
+      !selectedInStockProducts.some((selected) => selected.id === product.id)
+    )
+  ].slice(0, 8);
+  const newArrivalProducts = availableCatalogProducts.slice(0, 8);
   const featuredSlugs = homeBlocks.spotlights.productSlugs.filter(Boolean);
   const spotlightProducts = (featuredSlugs.length
     ? featuredSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
@@ -141,7 +153,7 @@ export default async function HomePage() {
   const studioImageUrl = safePublicHttpsUrl(homeBlocks.productStudio.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
   const fullWidthBannerImageUrl = safePublicHttpsUrl(homeBlocks.fullWidthBanner.mediaUrl);
   const communityVideoUrl = safePublicVideoUrl(homeBlocks.community.videoUrl);
-  const communityPosterUrl = safePublicHttpsUrl(homeBlocks.community.posterUrl);
+  const communityPosterUrl = safePublicHttpsUrl(homeBlocks.community.posterUrl) ?? safePublicHttpsUrl(homeBlocks.community.mediaUrl);
   const giftImageUrl = safePublicHttpsUrl(homeBlocks.giftFeature.mediaUrl);
   const editorialLeftImageUrl = safePublicHttpsUrl(homeBlocks.editorialLeft.mediaUrl) ?? editorialLeftProduct?.images[0]?.src ?? null;
   const editorialRightImageUrl = safePublicHttpsUrl(homeBlocks.editorialRight.mediaUrl) ?? editorialRightProduct?.images[0]?.src ?? null;
@@ -304,6 +316,18 @@ export default async function HomePage() {
         </div>
       </section>}
 
+      {newArrivalProducts.length > 0 && <section className="container page-section homepage-managed-section homepage-new-arrivals">
+        <div className="section-heading motion-text-reveal">
+          <div>
+            <p className="eyebrow">JUST ARRIVED</p>
+            <h2>New arrivals</h2>
+            <p className="section-heading__description">The latest Naffeez pieces, currently available to order.</p>
+          </div>
+          <Link className="text-link" href="/new-arrivals">View all new arrivals ↗</Link>
+        </div>
+        <ProductCarousel products={newArrivalProducts} ariaLabel="New arrivals product carousel" />
+      </section>}
+
       {homeBlocks.community.enabled && <section className={"container page-section homepage-community homepage-managed-section" + (homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) ? "" : " homepage-community--no-media")} style={blockSectionStyle(homeBlocks.community)}>
         {homeBlocks.community.showMedia && (communityVideoUrl || communityPosterUrl) && <div className="homepage-community__media">
           {communityVideoUrl ? (
@@ -315,8 +339,7 @@ export default async function HomePage() {
           ) : communityPosterUrl ? (
             <div className="homepage-community__poster">
               <Image src={communityPosterUrl} alt={homeBlocks.community.mediaAlt || "Naffeez community story preview"} fill unoptimized sizes="(max-width: 900px) 100vw, 50vw" />
-              <span>ABOUT NAFFEEZ · VIDEO PREVIEW</span>
-              <small>Add a direct MP4/WebM with voice narration in Admin → Store Settings.</small>
+              <span>ABOUT NAFFEEZ</span>
             </div>
           ) : null}
         </div>}

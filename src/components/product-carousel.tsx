@@ -6,7 +6,7 @@ import { ProductCard } from "@/components/product-card";
 
 const INTERVAL_MS = 3000;
 
-export function ProductCarousel({ products, forceCarousel = false, showMedia = true }: { products: Product[]; forceCarousel?: boolean; showMedia?: boolean }) {
+export function ProductCarousel({ products, forceCarousel = false, showMedia = true, ariaLabel = "Selected products carousel" }: { products: Product[]; forceCarousel?: boolean; showMedia?: boolean; ariaLabel?: string }) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [step, setStep] = useState(0);
@@ -70,7 +70,7 @@ export function ProductCarousel({ products, forceCarousel = false, showMedia = t
         <button type="button" className="product-carousel__nav" onClick={() => moveBy(-1)} aria-label="Previous products">‹</button>
         <button type="button" className="product-carousel__nav" onClick={() => moveBy(1)} aria-label="Next products">›</button>
       </div>
-      <div className="product-carousel__viewport" ref={viewportRef} aria-label="Selected products carousel" onTouchStart={(event) => setTouchStartX(event.touches[0]?.clientX ?? null)} onTouchEnd={handleTouchEnd}>
+      <div className="product-carousel__viewport" ref={viewportRef} aria-label={ariaLabel} onTouchStart={(event) => setTouchStartX(event.touches[0]?.clientX ?? null)} onTouchEnd={handleTouchEnd}>
         <div
           className={"product-carousel__track" + (animated ? " is-animated" : "")}
           ref={trackRef}
