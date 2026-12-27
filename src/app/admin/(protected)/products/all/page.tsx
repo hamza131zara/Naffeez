@@ -15,6 +15,7 @@ export default async function AdminAllProductsPage({ searchParams }: {
     error?: string;
     deleted?: string;
     "status-updated"?: string;
+    productId?: string;
     q?: string;
     filterStatus?: string;
     categoryId?: string;
@@ -77,7 +78,6 @@ export default async function AdminAllProductsPage({ searchParams }: {
     </header>
     <AdminProductSectionNav active="all" />
     {params.deleted && <p className="auth-message auth-message--success" role="status">Product deleted.</p>}
-    {params["status-updated"] && <p className="auth-message auth-message--success" role="status">Product status updated.</p>}
     {params.error && <p className="auth-message auth-message--error" role="alert">The product list action could not be completed ({params.error}).</p>}
 
     <div className="admin-product-list-metrics" aria-label="Current page product summary">
@@ -147,6 +147,7 @@ export default async function AdminAllProductsPage({ searchParams }: {
                   <button className="text-action" type="submit">Restore to draft</button>
                 </form>}
                 {product.status === "archived" && !canManage && <span className="text-action" aria-label="Archived product">Archived</span>}
+                {params["status-updated"] && params.productId === product.id && <p className="auth-message auth-message--success admin-action-feedback" role="status">Product status updated to {product.status}.</p>}
               </div></td>
             </tr>;
           })}</tbody>
