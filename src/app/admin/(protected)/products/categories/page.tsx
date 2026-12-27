@@ -1,7 +1,7 @@
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
-import { createCategory, setCategoryActive } from "../actions";
+import { createCategory, setCategoryActive, updateCategory } from "../actions";
 import { AdminProductSectionNav } from "@/components/admin-product-section-nav";
 
 export const metadata = { title: "Product Categories" };
@@ -18,7 +18,7 @@ export default async function AdminProductCategoriesPage({ searchParams }: {
     .select("id,name,slug,parent_id,description,sort_order,is_active")
     .eq("deployment_environment", environment)
     .order("sort_order", { ascending: true });
-  const categoryRecords = (categories || []) as Array<{ id: string; name: string; slug: string; parent_id: string | null; is_active: boolean; sort_order: number }>;
+  const categoryRecords = (categories || []) as Array<{ id: string; name: string; slug: string; parent_id: string | null; description: string | null; is_active: boolean; sort_order: number }>;
 
   return <div className="admin-content">
     <header className="admin-page-heading">
@@ -51,6 +51,17 @@ export default async function AdminProductCategoriesPage({ searchParams }: {
               <div className="admin-category-tree__child" key={category.id}>
                 <span><strong>{category.name}</strong><small>/{category.slug}</small></span>
                 <span className={"admin-status-pill " + (category.is_active ? "is-published" : "")}>{category.is_active ? "Enabled" : "Disabled"}</span>
+                <details className="admin-category-tree__edit">
+                  <summary>Edit details</summary>
+                  <form action={updateCategory} className="admin-category-edit-form">
+                    <input type="hidden" name="categoryId" value={category.id} />
+                    <label className="admin-field"><span>Name</span><input name="name" required minLength={2} maxLength={80} defaultValue={category.name} /></label>
+                    <label className="admin-field"><span>URL slug</span><input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" defaultValue={category.slug} /></label>
+                    <label className="admin-field"><span>Display order</span><input name="sortOrder" type="number" min="0" max="10000" defaultValue={category.sort_order} /></label>
+                    <label className="admin-field admin-field--wide"><span>Description</span><input name="description" maxLength={600} defaultValue={category.description || ""} /></label>
+                    <button className="button button--secondary" type="submit">Save sub-category</button>
+                  </form>
+                </details>
                 <form action={setCategoryActive}>
                   <input type="hidden" name="categoryId" value={category.id} />
                   <input type="hidden" name="active" value={String(!category.is_active)} />
