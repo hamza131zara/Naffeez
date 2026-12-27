@@ -9,6 +9,7 @@ import { AdminProductMediaUrlImporter } from "@/components/admin-product-media-u
 import { AdminProductSizeMatrix } from "@/components/admin-product-size-matrix";
 import { AdminProductCategoryFields } from "@/components/admin-product-category-fields";
 import { normalizeHomepageBlocks } from "@/lib/storefront/homepage-experience";
+import { DEFAULT_PRODUCT_DISPLAY_SETTINGS, type ProductDisplaySettings } from "@/lib/catalog/types";
 import {
   deleteProduct,
   deleteProductMedia,
@@ -44,7 +45,7 @@ type RouteParams = Promise<{ productId: string }>;
 
 export default async function AdminProductDetailPage({ params, searchParams }: {
   params: RouteParams;
-  searchParams: Promise<{ error?: string; fields?: string; mediaReason?: string; matrixReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "size-matrix-created"?: string; "media-added"?: string; "media-order-updated"?: string; "media-colour-updated"?: string }>;
+  searchParams: Promise<{ error?: string; fields?: string; mediaReason?: string; matrixReason?: string; "placement-error"?: string; "placements-updated"?: string; created?: string; updated?: string; "variant-created"?: string; "variant-updated"?: string; "size-matrix-created"?: string; "media-added"?: string; "media-order-updated"?: string; "media-colour-updated"?: string }>;
 }) {
   const { productId } = await params;
   const { role } = await requireAdminPermission("products.view");
@@ -57,7 +58,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const [{ data: product }, { data: categories }, { data: homepageContent }, { data: placementProducts }, { data: sizeGuideContent }] = await Promise.all([
+  const [{ data: product }, { data: categories }, { data: homepageContent }, { data: placementProducts }, { data: sizeGuideContent }, { data: displaySettingsContent }] = await Promise.all([
     admin.from("products")
       .select("id,title,slug,description,status,base_price_minor,compare_at_price_minor,category_id,product_type,size_guide_slug,material,fit,season,audience,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,media_type,poster_storage_path,source_provider,variant_id,zoom_storage_path,detail_label)")
       .eq("id", productId)
@@ -66,9 +67,14 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     admin.from("categories").select("id,name,slug,parent_id,is_active,sort_order").eq("deployment_environment", environment).order("sort_order", { ascending: true }),
     admin.from("storefront_content").select("value_json").eq("key", "homepage_experience").eq("deployment_environment", environment).maybeSingle(),
     admin.from("products").select("slug,title,status").eq("deployment_environment", environment).eq("status", "published").not("slug", "like", "sample-%").order("title", { ascending: true }).limit(100),
-    admin.from("storefront_content").select("value_json").eq("key", "category_size_guides").eq("deployment_environment", environment).maybeSingle()
+    admin.from("storefront_content").select("value_json").eq("key", "category_size_guides").eq("deployment_environment", environment).maybeSingle(),
+    admin.from("storefront_content").select("value_json").eq("key", "product_display_settings:" + productId).eq("deployment_environment", environment).maybeSingle()
   ]);
   if (!product) notFound();
+  const rawProductDisplaySettings = displaySettingsContent?.value_json && typeof displaySettingsContent.value_json === "object" && !Array.isArray(displaySettingsContent.value_json)
+    ? displaySettingsContent.value_json as Partial<ProductDisplaySettings>
+    : {};
+  const productDisplaySettings = { ...DEFAULT_PRODUCT_DISPLAY_SETTINGS, ...rawProductDisplaySettings };
 
   const orderedProductMedia = (product.product_media || []).slice().sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
   const media = await Promise.all(orderedProductMedia.map(async (item) => {
@@ -164,37 +170,8 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       </div>
     </header>
 
-    {queryParams.error && <p className="auth-message auth-message--error" role="alert">
-      {queryParams.error === "product" ? invalidProductFields.length
-        ? "Product changes were not saved. Complete or correct: " + invalidProductFields.join(", ") + ". The title must contain at least 2 characters, and a sub-category must be selected."
-        : "Product details are incomplete or invalid. Check the title, slug, price and selected sub-category."
-        : queryParams.error === "compare-price" ? "Original price must be greater than the sale price."
-        : queryParams.error === "category-environment" ? "Choose an active sub-category belonging to TOPS or BOTTOMS in this deployment environment."
-        : queryParams.error === "variant-size" ? "Enter one size per variant (for example M). To offer S, M, L and XL, create four separate variants and assign stock to each."
-        : queryParams.error === "size-matrix-duplicate" ? "The same size was selected more than once. Choose each size only once."
-        : queryParams.error === "variant-exists" ? "That colour already has this size. The size was not duplicated. Update its stock in Inventory or choose another size/colour."
-        : queryParams.error === "size-guide" ? "Choose an enabled size chart from Store Settings → Category size guides."
-        : queryParams.error === "media-colour" ? "The selected colour variant is no longer available. Refresh the editor and try again."
-        : queryParams.error === "size-matrix" ? "The size and stock matrix could not be saved. " + (queryParams.matrixReason || "Check the colour, sizes, quantities and stock source, then try again.")
-        : queryParams.error === "media-import" ? <><span>One or more media links could not be imported.</span><br /><strong>Import details:</strong> {queryParams.mediaReason || "Check the public file URL, sharing permissions, supported media type and size."}</>
-        : queryParams.error === "media-size" ? "Media size limit exceeded: images up to 8 MiB, videos up to 25 MiB, and up to 40 MiB total per batch."
-        : queryParams.error === "media-type" ? "Unsupported media. Use JPEG, PNG, WebP, AVIF, MP4 or WebM files."
-        : queryParams.error === "media-save" ? "The files were validated but could not be saved to Naffeez storage. Please retry or contact the administrator."
-        : queryParams.error === "media-links" ? "Add between 1 and 10 public media URLs, one per line."
-        : queryParams.error === "media" ? "Select between 1 and 10 supported image or video files."
-        : queryParams.error === "media-hover-needs-two" ? "Upload at least two product images before selecting a hover image."
-        : queryParams.error === "media-order" ? "The card image order could not be updated. Please retry."
-        : "The last operation could not be completed (" + queryParams.error + ")."}
-    </p>}
-    {(queryParams.created || queryParams.updated || queryParams["variant-created"] || queryParams["size-matrix-created"] || queryParams["media-added"] || queryParams["media-order-updated"]) && <p className="auth-message auth-message--success" role="status">Product changes saved.</p>}
-    {queryParams["size-matrix-created"] && <p className="auth-message auth-message--success" role="status">Size variants and stock quantities saved. The storefront will show each size&apos;s current availability.</p>}
-    <nav className="admin-product-workflow-nav" aria-label="Product management steps">
-      <a href="#product-details"><span>01</span> Product details</a>
-      <a href="#product-variants"><span>02</span> Sizes & stock</a>
-      <a href="#product-gallery"><span>03</span> Product photos</a>
-      <a href="#homepage-placements"><span>04</span> Homepage locations</a>
-    </nav>
-
+    <div className="admin-product-editor-shell">
+      <div className="admin-product-editor-main">
     <section className="admin-settings-panel" id="product-details">
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT DETAILS</p><h2>Core information</h2>
         <p>Prices are stored as integer minor units (PKR × 100).</p></div>
@@ -216,51 +193,23 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <label className="admin-field"><span>Audience</span><select name="audience" defaultValue={product.audience || "men"}><option value="men">Men</option><option value="unisex">Unisex</option><option value="women">Women</option><option value="kids">Kids</option><option value="all">All audiences</option></select></label>
         <label className="admin-field"><span>Publication status</span><select name="status" defaultValue={product.status}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
         <label className="admin-field admin-field--wide"><span>Description</span><textarea name="description" rows={5} maxLength={12000} defaultValue={product.description || ""} /></label>
+        <fieldset className="admin-product-display-options admin-field--wide">
+          <legend>Customer-facing information</legend>
+          <p>Select which details customers should see. Colour and size choices remain available whenever needed for purchasing.</p>
+          <div className="admin-product-display-options__grid">
+            <label className="admin-checkbox"><input type="checkbox" name="showDescription" defaultChecked={productDisplaySettings.showDescription} /> Show product description</label>
+            <label className="admin-checkbox"><input type="checkbox" name="showFit" defaultChecked={productDisplaySettings.showFit} /> Show fit information</label>
+            <label className="admin-checkbox"><input type="checkbox" name="showFabric" defaultChecked={productDisplaySettings.showFabric} /> Show fabric / material details</label>
+            <label className="admin-checkbox"><input type="checkbox" name="showSeason" defaultChecked={productDisplaySettings.showSeason} /> Show season information</label>
+            <label className="admin-checkbox"><input type="checkbox" name="showSizeGuide" defaultChecked={productDisplaySettings.showSizeGuide} /> Show size guide link</label>
+            <label className="admin-checkbox"><input type="checkbox" name="showDeliveryReturns" defaultChecked={productDisplaySettings.showDeliveryReturns} /> Show delivery & returns information</label>
+          </div>
+        </fieldset>
         <button className="button button--primary" type="submit">Save product details</button>
+        {queryParams.error && ["product","compare-price","category-environment","size-guide","save","display-settings"].includes(queryParams.error) && <p className="auth-message auth-message--error admin-action-feedback" id="product-details-feedback" role="alert">{queryParams.error === "compare-price" ? "Original price must be higher than the sale price." : queryParams.error === "category-environment" ? "Choose an active sub-category belonging to TOPS or BOTTOMS." : queryParams.error === "size-guide" ? "Choose an enabled size chart." : queryParams.error === "display-settings" ? "Product details were saved, but the display choices could not be saved. Please retry." : "Product details could not be saved. Check the form and try again."}</p>}
+        {(queryParams.created || queryParams.updated) && <p className="auth-message auth-message--success admin-action-feedback" id="product-details-feedback" role="status">{queryParams.created ? "Product created. Continue by adding sizes, stock and photos." : "Product details and customer-facing display settings saved."}</p>}
+
       </form> : <p>You have read-only access to this product.</p>}
-    </section>
-
-    {queryParams["placement-error"] && <p className="auth-message auth-message--error" role="alert">
-      {queryParams["placement-error"] === "occupied" ? "That position is already assigned to another product. Choose an available position; other product placements have not been changed."
-        : queryParams["placement-error"] === "publish-first" ? "Publish this product before assigning it to homepage locations."
-        : "Homepage placements could not be saved. Please retry."}
-    </p>}
-    {queryParams["placements-updated"] && <p className="auth-message auth-message--success" role="status">This product’s homepage placements were saved. Other products’ positions were preserved.</p>}
-
-    <section className="admin-settings-panel" id="homepage-placements">
-      <div className="admin-panel-heading"><div><p className="eyebrow">STOREFRONT PLACEMENT</p><h2>Where this product appears</h2>
-        <p>Choose the homepage locations for this product. Occupied positions are protected. Moving this product changes only its own position and never shifts another product.</p></div></div>
-      {product.status !== "published" && <p className="form-note">Publish this product before assigning new homepage placements. Existing placements can still be removed.</p>}
-      {canManage ? <form action={updateProductHomepagePlacements} className="admin-form-grid admin-product-placement-form">
-        <input type="hidden" name="productId" value={product.id} />
-        <label className="admin-field"><span>Selected Pieces · carousel position</span>
-          <select name="selectedPiecesPosition" defaultValue={selectedPiecesPosition >= 0 ? String(selectedPiecesPosition + 1) : ""}>
-            <option value="">Not shown in this carousel</option>
-            {Array.from({ length: 8 }, (_, index) => {
-              const occupant = homepageBlocks.selectedPieces.productSlugs[index] || "";
-              const disabled = Boolean(occupant && occupant !== product.slug);
-              return <option key={index} value={String(index + 1)} disabled={disabled}>Position {index + 1} · {occupant === product.slug ? "This product" : placementLabel(occupant)}</option>;
-            })}
-          </select>
-        </label>
-        <label className="admin-field"><span>Product spotlights · position</span>
-          <select name="spotlightsPosition" defaultValue={spotlightPosition >= 0 ? String(spotlightPosition + 1) : ""}>
-            <option value="">Not shown in spotlights</option>
-            {Array.from({ length: 3 }, (_, index) => {
-              const occupant = homepageBlocks.spotlights.productSlugs[index] || "";
-              const disabled = Boolean(occupant && occupant !== product.slug);
-              return <option key={index} value={String(index + 1)} disabled={disabled}>Spotlight {index + 1} · {occupant === product.slug ? "This product" : placementLabel(occupant)}</option>;
-            })}
-          </select>
-        </label>
-        <div className="admin-product-placement-options">
-          <label className="admin-checkbox"><input type="checkbox" name="productStudioEnabled" defaultChecked={homepageBlocks.productStudio.productSlug === product.slug} disabled={Boolean(homepageBlocks.productStudio.productSlug && homepageBlocks.productStudio.productSlug !== product.slug) || (product.status !== "published" && homepageBlocks.productStudio.productSlug !== product.slug)} /> Feature in Product Studio {homepageBlocks.productStudio.productSlug && homepageBlocks.productStudio.productSlug !== product.slug ? "· occupied by " + placementLabel(homepageBlocks.productStudio.productSlug) : ""}</label>
-          <label className="admin-checkbox"><input type="checkbox" name="editorialLeftEnabled" defaultChecked={homepageBlocks.editorialLeft.productSlug === product.slug} disabled={Boolean(homepageBlocks.editorialLeft.productSlug && homepageBlocks.editorialLeft.productSlug !== product.slug) || (product.status !== "published" && homepageBlocks.editorialLeft.productSlug !== product.slug)} /> Feature in Editorial · left {homepageBlocks.editorialLeft.productSlug && homepageBlocks.editorialLeft.productSlug !== product.slug ? "· occupied by " + placementLabel(homepageBlocks.editorialLeft.productSlug) : ""}</label>
-          <label className="admin-checkbox"><input type="checkbox" name="editorialRightEnabled" defaultChecked={homepageBlocks.editorialRight.productSlug === product.slug} disabled={Boolean(homepageBlocks.editorialRight.productSlug && homepageBlocks.editorialRight.productSlug !== product.slug) || (product.status !== "published" && homepageBlocks.editorialRight.productSlug !== product.slug)} /> Feature in Editorial · right {homepageBlocks.editorialRight.productSlug && homepageBlocks.editorialRight.productSlug !== product.slug ? "· occupied by " + placementLabel(homepageBlocks.editorialRight.productSlug) : ""}</label>
-        </div>
-        <p className="admin-field-help">Each location is independent. Leave a location unassigned to keep this product out of it. To free an occupied slot, open the product currently assigned there and remove its placement first.</p>
-        <button className="button button--primary" type="submit">Save this product’s placements</button>
-      </form> : <p>You have read-only access to homepage placements.</p>}
     </section>
 
     <section className="admin-settings-panel" id="product-variants">
@@ -300,6 +249,9 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         })}
       </div>}
       {canManage && <AdminProductSizeMatrix productId={product.id} existingVariants={existingVariants} sourceVariants={sizeMatrixSources} canManageInventory={hasAdminPermission(role, "inventory.manage")} />}
+      {queryParams.error && ["variant-size","variant","variant-save","variant-stock","size-matrix","size-matrix-duplicate","variant-exists"].includes(queryParams.error) && <p className="auth-message auth-message--error admin-action-feedback" id="product-variants-feedback" role="alert">{queryParams.matrixReason || "Check the colour, individual sizes, SKU values and stock quantities, then retry."}</p>}
+      {(queryParams["variant-created"] || queryParams["variant-updated"] || queryParams["size-matrix-created"]) && <p className="auth-message auth-message--success admin-action-feedback" id="product-variants-feedback" role="status">{queryParams["size-matrix-created"] ? "Size variants and stock quantities saved." : "Variant details saved."}</p>}
+
     </section>
 
     <section className="admin-settings-panel" id="product-gallery">
@@ -376,7 +328,57 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
           clearDraft={Boolean(queryParams["media-added"])}
         />
       </div>}
+      {queryParams.error && ["media-import","media-size","media-type","media-save","media-links","media","media-hover-needs-two","media-order","media-colour"].includes(queryParams.error) && <p className="auth-message auth-message--error admin-action-feedback" id="product-gallery-feedback" role="alert">{queryParams.mediaReason || "Media could not be saved. Check the file type, size, colour assignment and URL permissions, then retry."}</p>}
+      {(queryParams["media-added"] || queryParams["media-order-updated"] || queryParams["media-colour-updated"]) && <p className="auth-message auth-message--success admin-action-feedback" id="product-gallery-feedback" role="status">{queryParams["media-added"] ? queryParams["media-added"] + " media file(s) added." : queryParams["media-colour-updated"] ? queryParams["media-colour-updated"] + " photo(s) reassigned." : "Photo order saved."}</p>}
+
     </section>
+
+    {queryParams["placement-error"] && <p className="auth-message auth-message--error" role="alert">
+      {queryParams["placement-error"] === "occupied" ? "That position is already assigned to another product. Choose an available position; other product placements have not been changed."
+        : queryParams["placement-error"] === "publish-first" ? "Publish this product before assigning it to homepage locations."
+        : "Homepage placements could not be saved. Please retry."}
+    </p>}
+    {queryParams["placements-updated"] && <p className="auth-message auth-message--success" role="status">This product’s homepage placements were saved. Other products’ positions were preserved.</p>}
+
+    <section className="admin-settings-panel" id="homepage-placements">
+      <div className="admin-panel-heading"><div><p className="eyebrow">STOREFRONT PLACEMENT</p><h2>Where this product appears</h2>
+        <p>Choose the homepage locations for this product. Occupied positions are protected. Moving this product changes only its own position and never shifts another product.</p></div></div>
+      {product.status !== "published" && <p className="form-note">Publish this product before assigning new homepage placements. Existing placements can still be removed.</p>}
+      {canManage ? <form action={updateProductHomepagePlacements} className="admin-form-grid admin-product-placement-form">
+        <input type="hidden" name="productId" value={product.id} />
+        <label className="admin-field"><span>Selected Pieces · carousel position</span>
+          <select name="selectedPiecesPosition" defaultValue={selectedPiecesPosition >= 0 ? String(selectedPiecesPosition + 1) : ""}>
+            <option value="">Not shown in this carousel</option>
+            {Array.from({ length: 8 }, (_, index) => {
+              const occupant = homepageBlocks.selectedPieces.productSlugs[index] || "";
+              const disabled = Boolean(occupant && occupant !== product.slug);
+              return <option key={index} value={String(index + 1)} disabled={disabled}>Position {index + 1} · {occupant === product.slug ? "This product" : placementLabel(occupant)}</option>;
+            })}
+          </select>
+        </label>
+        <label className="admin-field"><span>Product spotlights · position</span>
+          <select name="spotlightsPosition" defaultValue={spotlightPosition >= 0 ? String(spotlightPosition + 1) : ""}>
+            <option value="">Not shown in spotlights</option>
+            {Array.from({ length: 3 }, (_, index) => {
+              const occupant = homepageBlocks.spotlights.productSlugs[index] || "";
+              const disabled = Boolean(occupant && occupant !== product.slug);
+              return <option key={index} value={String(index + 1)} disabled={disabled}>Spotlight {index + 1} · {occupant === product.slug ? "This product" : placementLabel(occupant)}</option>;
+            })}
+          </select>
+        </label>
+        <div className="admin-product-placement-options">
+          <label className="admin-checkbox"><input type="checkbox" name="productStudioEnabled" defaultChecked={homepageBlocks.productStudio.productSlug === product.slug} disabled={Boolean(homepageBlocks.productStudio.productSlug && homepageBlocks.productStudio.productSlug !== product.slug) || (product.status !== "published" && homepageBlocks.productStudio.productSlug !== product.slug)} /> Feature in Product Studio {homepageBlocks.productStudio.productSlug && homepageBlocks.productStudio.productSlug !== product.slug ? "· occupied by " + placementLabel(homepageBlocks.productStudio.productSlug) : ""}</label>
+          <label className="admin-checkbox"><input type="checkbox" name="editorialLeftEnabled" defaultChecked={homepageBlocks.editorialLeft.productSlug === product.slug} disabled={Boolean(homepageBlocks.editorialLeft.productSlug && homepageBlocks.editorialLeft.productSlug !== product.slug) || (product.status !== "published" && homepageBlocks.editorialLeft.productSlug !== product.slug)} /> Feature in Editorial · left {homepageBlocks.editorialLeft.productSlug && homepageBlocks.editorialLeft.productSlug !== product.slug ? "· occupied by " + placementLabel(homepageBlocks.editorialLeft.productSlug) : ""}</label>
+          <label className="admin-checkbox"><input type="checkbox" name="editorialRightEnabled" defaultChecked={homepageBlocks.editorialRight.productSlug === product.slug} disabled={Boolean(homepageBlocks.editorialRight.productSlug && homepageBlocks.editorialRight.productSlug !== product.slug) || (product.status !== "published" && homepageBlocks.editorialRight.productSlug !== product.slug)} /> Feature in Editorial · right {homepageBlocks.editorialRight.productSlug && homepageBlocks.editorialRight.productSlug !== product.slug ? "· occupied by " + placementLabel(homepageBlocks.editorialRight.productSlug) : ""}</label>
+        </div>
+        <p className="admin-field-help">Each location is independent. Leave a location unassigned to keep this product out of it. To free an occupied slot, open the product currently assigned there and remove its placement first.</p>
+        <button className="button button--primary" type="submit">Save this product’s placements</button>
+        {queryParams["placement-error"] && <p className="auth-message auth-message--error admin-action-feedback" id="homepage-placements-feedback" role="alert">{queryParams["placement-error"] === "occupied" ? "That position is already assigned. Choose an available slot." : queryParams["placement-error"] === "publish-first" ? "Publish this product before assigning homepage placements." : "Homepage placements could not be saved. Please retry."}</p>}
+        {queryParams["placements-updated"] && <p className="auth-message auth-message--success admin-action-feedback" id="homepage-placements-feedback" role="status">Homepage placements saved. Other products’ positions were preserved.</p>}
+
+      </form> : <p>You have read-only access to homepage placements.</p>}
+    </section>
+
 
     {canManage && <section className="admin-settings-panel admin-danger-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">DANGER ZONE</p><h2>Delete product</h2>
@@ -386,5 +388,16 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <button className="button button--secondary" type="submit">Delete product permanently</button>
       </form>
     </section>}
+      </div>
+      <aside className="admin-product-editor-aside">
+        <nav className="admin-product-workflow-nav" aria-label="Product management steps">
+          <a href="#product-details"><span>01</span><span><strong>Product details</strong><small>Name, category and customer display</small></span></a>
+          <a href="#product-variants"><span>02</span><span><strong>Sizes & stock</strong><small>Colours, size matrix and SKUs</small></span></a>
+          <a href="#product-gallery"><span>03</span><span><strong>Product photos</strong><small>Gallery, main image and video</small></span></a>
+          <a href="#homepage-placements"><span>04</span><span><strong>Homepage locations</strong><small>Feature and campaign positions</small></span></a>
+        </nav>
+        <div className="admin-product-editor-tip"><strong>Before publishing</strong><p>Check every size, enter real stock, choose a clear main photo and preview the customer page.</p></div>
+      </aside>
+    </div>
   </div>;
 }
