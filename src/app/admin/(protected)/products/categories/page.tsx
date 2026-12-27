@@ -59,16 +59,16 @@ export default async function AdminProductCategoriesPage({ searchParams }: {
                     <label className="admin-field"><span>Display order</span><input name="sortOrder" type="number" min="0" max="10000" defaultValue={category.sort_order} /></label>
                     <label className="admin-field admin-field--wide"><span>Description</span><input name="description" maxLength={600} defaultValue={category.description || ""} /></label>
                     <button className="button button--secondary" type="submit">Save sub-category</button>
-                    {(params.error === "category-update" || params.error === "category-root") && params["category-updated"] === category.id && <p className="auth-message auth-message--error admin-action-feedback" role="alert">Sub-category details could not be updated. Check its name, URL slug and display order.</p>}
-                    {params["category-updated"] === category.id && <p className="auth-message auth-message--success admin-action-feedback" role="status">Sub-category details saved.</p>}
+                    {(params.error === "category-update" || params.error === "category-root" || params.error === "category-parent") && params["category-updated"] === category.id && <p className="auth-message auth-message--error admin-action-feedback" role="alert">Sub-category details could not be updated. Check its name, URL slug and display order.</p>}
+                    {!params.error && params["category-updated"] === category.id && <p className="auth-message auth-message--success admin-action-feedback" role="status">Sub-category details saved.</p>}
                   </form>
                 </details>
                 <form action={setCategoryActive}>
                   <input type="hidden" name="categoryId" value={category.id} />
                   <input type="hidden" name="active" value={String(!category.is_active)} />
                   <button className="text-action" type="submit">{category.is_active ? "Disable" : "Enable"}</button>
-                  {params.error === "category-save" && params["category-active-updated"] === category.id && <p className="auth-message auth-message--error admin-action-feedback" role="alert">Sub-category visibility could not be changed. Refresh and try again.</p>}
-                  {params["category-active-updated"] === category.id && <p className="auth-message auth-message--success admin-action-feedback" role="status">Sub-category visibility updated.</p>}
+                  {(params.error === "category-save" || params.error === "category-root") && params["category-active-updated"] === category.id && <p className="auth-message auth-message--error admin-action-feedback" role="alert">Sub-category visibility could not be changed. Refresh and try again.</p>}
+                  {!params.error && params["category-active-updated"] === category.id && <p className="auth-message auth-message--success admin-action-feedback" role="status">Sub-category visibility updated.</p>}
                 </form>
               </div>
             ))}
