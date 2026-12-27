@@ -442,7 +442,7 @@ export async function createCategory(formData: FormData) {
   const { data: parent } = await admin.from("categories").select("id,slug,parent_id,is_active")
     .eq("id", parsed.data.parentId).eq("deployment_environment", environment).maybeSingle();
   if (!parent || parent.parent_id || !parent.is_active || !["tops", "bottoms"].includes(parent.slug)) {
-    redirect("/admin/products/categories?error=category-parent&category-updated=" + encodeURIComponent(parsed.data.categoryId));
+    redirect("/admin/products/categories?error=category-parent");
   }
   const { data, error } = await admin.from("categories").insert({
     deployment_environment: environment,
@@ -483,7 +483,7 @@ export async function updateCategory(formData: FormData) {
   const { data: parent } = await admin.from("categories").select("id,slug,parent_id,is_active")
     .eq("id", before.parent_id).eq("deployment_environment", environment).maybeSingle();
   if (!parent || parent.parent_id || !["tops", "bottoms"].includes(parent.slug)) {
-    redirect("/admin/products/categories?error=category-parent");
+    redirect("/admin/products/categories?error=category-parent&category-updated=" + encodeURIComponent(parsed.data.categoryId));
   }
   const { data, error } = await admin.from("categories").update({
     name: parsed.data.name,
