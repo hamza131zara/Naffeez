@@ -303,6 +303,39 @@ export async function AdminStoreSettingsPage({
   });
   const isSuperAdmin = role === "super_admin";
   const pageMeta = PAGE_META[section];
+  const settingsErrorMessage = () => {
+    switch (params.error) {
+      case "announcement": return "Enter at least three characters for the announcement text.";
+      case "announcement-save": return "The announcement could not be saved. Check the fields and retry.";
+      case "campaign": return "Check the campaign names and settings. Keep at least one slide configured.";
+      case "campaign-save": return "The campaign changes could not be saved. Please retry.";
+      case "campaign-none-enabled": return "Enable at least one campaign before publishing the homepage carousel.";
+      case "campaign-media": return "Campaign " + (params.campaign || "") + " is enabled but has no hero image or video. Add media or disable that campaign.";
+      case "campaign-poster": return "Campaign " + (params.campaign || "") + " has a video but no poster image. Add a poster or a hero image fallback.";
+      case "campaign-video-url": return "Use an HTTPS MP4/WebM file URL, an individual Google Drive file shared as Anyone with the link, or a Pexels/Pixabay video page that exposes a downloadable video file.";
+      case "campaign-media-import": return "Campaign media could not be imported. " + (params.mediaReason || "Check Drive sharing, file format and size.");
+      case "homepage-experience": return "The homepage layout data is invalid. Check the section settings and try again.";
+      case "homepage-save": return "The homepage content and layout could not be saved. Please retry.";
+      case "homepage-media-import": return "Homepage media could not be imported. " + (params.mediaReason || "Check the direct-download URL, sharing permissions, media format and size.");
+      case "homepage-products-query": return "The product catalogue could not be checked, so the homepage was not changed. Refresh the editor and try again.";
+      case "homepage-categories-query": return "The active categories could not be checked, so the homepage was not changed. Refresh the editor and try again.";
+      case "size-guide": return "Each enabled category size guide needs a title and a chart with headings and at least one size row.";
+      case "size-guide-save": return "Category size guides could not be saved. Please retry.";
+      case "size-guide-media": return "A category measurement diagram could not be imported. " + (params.mediaReason || "Use a directly downloadable image URL or upload the image from your device.");
+      case "navigation": return "Check that at least one navigation link is visible and that every label and internal page path is valid.";
+      case "custom-size-guide": return "A reusable chart needs a unique slug, a title, and a complete measurement table with at least one size row.";
+      case "custom-size-guide-slug": return "The generated chart ID conflicts with a category. Rename the chart and try again.";
+      case "custom-size-guide-category": return "Choose an active subcategory under TOPS or BOTTOMS.";
+      case "custom-size-guide-in-use": return "This chart is assigned to one or more products. Assign those products to another chart before removing it.";
+      case "custom-size-guide-missing": return "That saved chart could not be found. Refresh the library and try again.";
+      case "profile": return "Check the store contact and invoice fields.";
+      case "policies": return "Check the delivery and policy fields.";
+      case "payments": return "Check the COD, bank and Easypaisa fields.";
+      case "private": return "The private business settings could not be saved. Please retry.";
+      default: return params.error ? "Some settings could not be saved. Check the fields and try again (" + params.error + ")." : "";
+    }
+  };
+  const settingsError = settingsErrorMessage();
 
   let privateSettings: Record<string, Record<string, unknown>> = {};
   if (isSuperAdmin) {
@@ -320,34 +353,12 @@ export async function AdminStoreSettingsPage({
       <span className="admin-role-pill">{isSuperAdmin ? "Owner controls" : "Content controls"}</span>
     </header>
 
-    {params.updated && <p className="auth-message auth-message--success" role="status">Settings saved successfully ({params.updated === "custom-size-guide-removed" ? "size chart removed" : params.updated}).</p>}
-    {params["products-cleaned"] && <p className="auth-message auth-message--success" role="status">Your homepage changes were saved. One or more old product selections were cleared because those products are no longer published with usable gallery images. Your valid product selections were kept.</p>}
-    {params["categories-cleaned"] && <p className="auth-message auth-message--success" role="status">Your homepage changes were saved. A category selection was removed because that category is no longer active. All other selected categories and their order were kept.</p>}
-    {params.error && <p className="auth-message auth-message--error" role="alert">
-      {params.error === "campaign-none-enabled" ? "Enable at least one campaign before publishing the homepage carousel."
-        : params.error === "campaign-media" ? "Campaign " + (params.campaign || "") + " is enabled but has no hero image or video. Add media or disable that campaign."
-        : params.error === "campaign-poster" ? "Campaign " + (params.campaign || "") + " has a video but no poster image. Add a poster or a hero image fallback."
-        : params.error === "campaign-video-url" ? "Use an HTTPS MP4/WebM file URL, an individual Google Drive file shared as Anyone with the link, or a Pexels/Pixabay video page that exposes a downloadable video file."
-        : params.error === "campaign-media-import" ? <><span>One or more campaign media files could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Check Drive sharing, file format and size."}</>
-        : params.error === "homepage-media-import" ? <><span>One or more homepage media links could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Check the direct-download URL, sharing permissions, media format and size."}</>
-        : params.error === "size-guide-media" ? <><span>A category measurement diagram could not be imported.</span><br /><strong>Import details:</strong> {params.mediaReason || "Use a directly downloadable image URL or upload the image from your device."}</>
-        : params.error === "size-guide" ? "Each enabled category size guide needs a title and a chart with headings and at least one size row."
-        : params.error === "navigation" ? "Check that at least one navigation link is visible and that every label and internal page path is valid."
-        : params.error === "custom-size-guide" ? "A reusable chart needs a unique slug, a title, and a complete measurement table with at least one size row."
-        : params.error === "custom-size-guide-slug" ? "The generated chart ID conflicts with a category. Rename the chart and try again."
-        : params.error === "custom-size-guide-category" ? "Choose an active subcategory under TOPS or BOTTOMS."
-        : params.error === "custom-size-guide-in-use" ? "This chart is assigned to one or more products. Assign those products to another chart before removing it."
-        : params.error === "custom-size-guide-missing" ? "That saved chart could not be found. Refresh the library and try again."
-        : params.error === "homepage-products-query" ? "The product catalogue could not be checked, so the homepage was not changed. Refresh the editor and try again."
-        : params.error === "homepage-categories-query" ? "The active categories could not be checked, so the homepage was not changed. Refresh the editor and try again."
-        : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
-    </p>}
-
     {section === "navigation" && (
     <section className="admin-settings-panel" id="store-navigation">
       <div className="admin-panel-heading"><div><p className="eyebrow">STOREFRONT NAVBAR</p><h2>Customise the customer navigation</h2>
         <p>Control the visible link names, page destinations, order and visibility for desktop and mobile.</p></div></div>
       <AdminStoreNavigationManager initialItems={navigationItems} />
+      {params.error === "navigation" && <p className="auth-message auth-message--error admin-action-feedback" role="alert">{settingsError}</p>}
     </section>
     )}
 
@@ -363,6 +374,8 @@ export async function AdminStoreSettingsPage({
         <TextField label="Announcement text" name="text" defaultValue={String(value(announcement, "text", "THE NAFFEEZ EDIT · MODERN MENSWEAR"))} />
         <label className="admin-checkbox"><input type="checkbox" name="enabled" defaultChecked={value(announcement, "enabled", true) as boolean} /> Show announcement</label>
         <button className="button button--primary" type="submit">Save announcement</button>
+        {params.updated === "announcement" && <p className="auth-message auth-message--success admin-action-feedback" role="status">Announcement settings saved.</p>}
+        {["announcement","announcement-save"].includes(params.error || "") && <p className="auth-message auth-message--error admin-action-feedback" role="alert">{settingsError}</p>}
       </form>
     </section>
 
@@ -379,6 +392,8 @@ export async function AdminStoreSettingsPage({
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_campaign?.is_published ?? true} /> Publish the enabled campaign slides</label>
           <p className="form-note">Each campaign is retained when you save. Only slides with “Include this campaign in the homepage carousel” checked and valid media appear live. You may disable one, several or all campaigns; when all are disabled, the homepage uses the default hero fallback. Uncheck “Publish the enabled campaign slides” to save the entire campaign collection as an unpublished draft. Empty slides remain disabled until you add media. Videos advance when they finish; image-only slides display for 9 seconds.</p>
           <button className="button button--primary" type="submit">Save homepage campaigns</button>
+          {params.updated === "campaign" && <p className="auth-message auth-message--success admin-action-feedback" role="status">Homepage campaigns saved. Enabled slides with valid media are now applied to this environment.</p>}
+          {["campaign","campaign-save","campaign-none-enabled","campaign-media","campaign-poster","campaign-video-url","campaign-media-import"].includes(params.error || "") && <p className="auth-message auth-message--error admin-action-feedback" role="alert">{settingsError}</p>}
         </div>
       </form>
     </section>
@@ -424,6 +439,10 @@ export async function AdminStoreSettingsPage({
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_experience?.is_published ?? true} /> Publish homepage content</label>
           <p className="form-note">The saved section settings apply only to the Staging or Production environment shown at the top of this page. Uncheck the background option on any block to remove its custom color.</p>
           <button className="button button--primary" type="submit">Save homepage content and layout</button>
+          {params.updated === "homepage-experience" && <p className="auth-message auth-message--success admin-action-feedback" role="status">Homepage content and section layout saved.</p>}
+          {params["products-cleaned"] && <p className="auth-message auth-message--success admin-action-feedback" role="status">Old product selections that are no longer publishable were cleared. Valid product selections were kept.</p>}
+          {params["categories-cleaned"] && <p className="auth-message auth-message--success admin-action-feedback" role="status">Inactive category selections were removed. All other selected categories and their order were kept.</p>}
+          {["homepage-experience","homepage-save","homepage-media-import","homepage-products-query","homepage-categories-query"].includes(params.error || "") && <p className="auth-message auth-message--error admin-action-feedback" role="alert">{settingsError}</p>}
         </section>
       </form>
     </section>
@@ -472,6 +491,8 @@ export async function AdminStoreSettingsPage({
         })}
         <p className="form-note">Size charts are saved separately for the current environment. Staging values do not affect Production.</p>
         <button className="button button--primary" type="submit">Save category size guides</button>
+        {params.updated === "size-guides" && <p className="auth-message auth-message--success admin-action-feedback" role="status">Category size guides saved for this environment.</p>}
+        {["size-guide","size-guide-save","size-guide-media","custom-size-guide","custom-size-guide-slug","custom-size-guide-category","custom-size-guide-in-use","custom-size-guide-missing"].includes(params.error || "") && <p className="auth-message auth-message--error admin-action-feedback" role="alert">{settingsError}</p>}
       </form>
       </div>
     </details>
@@ -510,6 +531,8 @@ export async function AdminStoreSettingsPage({
           <TextField label="Tax registration number (optional)" name="tax_registration_number" defaultValue={String(value(profile, "tax_registration_number", ""))} />
           <TextField label="Invoice number prefix" name="invoice_prefix" defaultValue={String(value(profile, "invoice_prefix", environment === "staging" ? "NAF-STG" : "NAF"))} help="Affects future invoices only. Staging sequence is separately prefixed NAF-STG by default." />
           <button className="button button--primary" type="submit">Save store identity</button>
+          {params.updated === "private-profile" && <p className="auth-message auth-message--success admin-action-feedback" role="status">Store identity and contact details saved.</p>}
+          {["profile","private"].includes(params.error || "") && <p className="auth-message auth-message--error admin-action-feedback" role="alert">{settingsError}</p>}
         </form>
       </section> : <section className="admin-settings-panel"><p className="eyebrow">OWNER-ONLY SETTINGS</p><h2>Store Identity & Contact</h2><p>Your current role does not have permission to view this private store setting. Contact the Super Admin if access is required.</p></section>)}
 
@@ -525,6 +548,8 @@ export async function AdminStoreSettingsPage({
           <TextArea label="Exchange and returns policy" name="exchange_return_policy" rows={4} defaultValue={String(value(policies, "exchange_return_policy", ""))} />
           <TextArea label="Cash on Delivery rules" name="cod_rules" defaultValue={String(value(policies, "cod_rules", ""))} />
           <button className="button button--primary" type="submit">Save delivery and policies</button>
+          {params.updated === "policies" && <p className="auth-message auth-message--success admin-action-feedback" role="status">Delivery and policy settings saved.</p>}
+          {["policies","private"].includes(params.error || "") && <p className="auth-message auth-message--error admin-action-feedback" role="alert">{settingsError}</p>}
         </form>
       </section> : <section className="admin-settings-panel"><p className="eyebrow">OWNER-ONLY SETTINGS</p><h2>Delivery & Policies</h2><p>Your current role does not have permission to view this private store setting. Contact the Super Admin if access is required.</p></section>)}
 
@@ -540,6 +565,8 @@ export async function AdminStoreSettingsPage({
           <TextField label="Easypaisa number" name="easypaisa_number" defaultValue={String(value(payments, "easypaisa_number", ""))} />
           <TextArea label="Customer payment instructions" name="payment_instructions" defaultValue={String(value(payments, "payment_instructions", ""))} />
           <button className="button button--primary" type="submit">Save private payment instructions</button>
+          {params.updated === "payments" && <p className="auth-message auth-message--success admin-action-feedback" role="status">Payment instructions saved.</p>}
+          {["payments","private"].includes(params.error || "") && <p className="auth-message auth-message--error admin-action-feedback" role="alert">{settingsError}</p>}
         </form>
       </section> : <section className="admin-settings-panel"><p className="eyebrow">OWNER-ONLY SETTINGS</p><h2>COD, Bank & Easypaisa</h2><p>Your current role does not have permission to view this private store setting. Contact the Super Admin if access is required.</p></section>)}
 
