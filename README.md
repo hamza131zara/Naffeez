@@ -1,78 +1,146 @@
 # Naffeez
 
-Premium men's fashion e-commerce platform for Pakistan. The approved direction is a monochrome editorial storefront with Light/Dark/System themes, a Product Studio shopping experience, admin-managed products and inventory, COD and manually verified Easypaisa/bank QR payments, invoices, a Journal and customer notification preferences.
+Naffeez is a men's fashion e-commerce project for Pakistan. Its product direction is a monochrome editorial storefront with product discovery, Product Studio pages, guest shopping, inventory-aware variants, order processing, customer notifications and admin-managed merchandising.
 
-**Website:** https://naffeez.com  
-**Launch language:** English  
-**Launch currency:** PKR  
-**Initial catalog:** Casual Shirts, Dress Shirts, Seasonal Trousers, Winter Trousers and Hoodies.
+- **Public storefront:** https://naffeezz.com
+- **Repository:** https://github.com/hamza131zara/Naffeez
+- **Launch language:** English
+- **Currency:** PKR
+- **Primary audience:** Customers shopping men's clothing in Pakistan
 
-AI styling, virtual try-on, face previews, 360° spin processing and geometry-based 3D are future modules, not MVP purchase dependencies.
+## Repository and deployment status
 
-## Project status
+The default branch is not the same code line as the deployed Production storefront. Keep these environments separate.
 
-- [x] Phase 1 — Product/UI/UX baseline accepted.
-- [x] Phase 2 — Technical documentation approved and merged into `main`.
-- [x] Phase 3 — Visual design, both themes, motion directions, customer/admin workflows and frontend architecture accepted and merged into `main`.
-- [ ] Phase 4 — MVP development in progress on `phase-4/mvp-implementation`.
-- [ ] Phase 5 — QA, security, accessibility and performance.
-- [ ] Phase 6 — Production deployment and maintenance.
+| Purpose | Branch / service | Guidance |
+|---|---|---|
+| Repository default and foundational development baseline | `main` | General repository maintenance and reviewed foundation work. |
+| Current Production release candidate | `naffeez-production-release-candidate-2026-12-22` | Render Production deploys this branch manually. |
+| Public storefront | [naffeezz.com](https://naffeezz.com) | Production domain. |
+| Staging integration | `phase-4-2e-admin-inventory-media` | Separate validation environment; never point the customer domain at Staging. |
 
-## Phase 4 implementation slice
+**Production snapshot (27 December 2026):** Render Production was confirmed Live on commit `f528cbbf8a82ae936c7d5e18e621dac31b0dedc6`. Production Auto Deploy is disabled, so merging to `main` does not deploy the storefront. Production deployments must be reviewed and triggered through the release process.
 
-The initial implementation branch contains:
-- Next.js App Router, React and strict TypeScript scaffold.
-- Light/Dark/System theme preference and responsive shell.
-- Responsive homepage, category/shop/search page and Product Studio route.
-- Published-catalog Supabase read adapter (empty/setup state when configuration or published catalog is absent).
-- Product card alternate-image hover, Quick View, guest wishlist and compare actions.
-- Product Studio gallery, optional per-image zoom source, variant selection and local guest cart.
-- Account/admin/checkout placeholders that do not bypass unresolved authentication, shipping, payment or authorization decisions.
-- Node test runner and GitHub Actions workflow for lint, typecheck, tests and production build.
+Draft consolidation PR #39 documents outstanding owner, checkout, backup/restore, security and release-acceptance work. Keep it in Draft until its explicit gates are completed. A Live deployment alone does not prove checkout, payments, fulfilment or recovery have passed acceptance.
 
-**This is an in-progress development slice, not a complete or production-ready store.** The dedicated Naffeez Supabase project is provisioned in Mumbai. The catalog foundation migrations, grants, RLS policies and private `product-media` bucket are applied and security-advisor checks are clear. The five approved launch categories are seeded; no sample products, prices or inventory are present. Checkout, COD/QR payment, invoices, customer authentication and admin operations remain gated on owner inputs and secure backend implementation.
+## Product scope
 
-## Run locally
+The planned launch experience includes a men's clothing catalogue, collections, search, Product Studio, size and colour variants, stock-aware purchase controls, guest wishlist and cart, checkout, admin-managed products/campaigns/inventory/orders, invoices, transactional notifications and WhatsApp support.
 
-Requires Node.js 22 or later.
+AI styling, virtual try-on and advanced 3D are optional future modules, not prerequisites for core browsing or checkout.
+
+## Technology
+
+- Next.js App Router, React and strict TypeScript.
+- Supabase Auth, PostgreSQL and Storage.
+- GitHub Actions for CI and operational automation.
+- Vitest for automated tests.
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 22 or newer.
+- npm 10 or newer.
+- Git.
+- A Supabase project for database-backed features.
+- Docker Desktop only when running the local Supabase stack.
+
+### Install and run
+
+**Windows PowerShell**
+
+```powershell
+git clone https://github.com/hamza131zara/Naffeez.git
+cd Naffeez
+npm install
+Copy-Item .env.example .env.local
+npm run dev
+```
+
+**macOS / Linux**
 
 ```bash
+git clone https://github.com/hamza131zara/Naffeez.git
+cd Naffeez
 npm install
 cp .env.example .env.local
 npm run dev
 ```
 
-Add the Naffeez Supabase URL and publishable key to `.env.local` (see `supabase/README.md`). Keep `SUPABASE_SECRET_KEY` blank until a protected server feature requires it. A secret key must remain server-only and must never use a `NEXT_PUBLIC_` prefix.
+Open http://localhost:3000. Configure only the non-production environment values needed for your task in `.env.local`. Keep `SUPABASE_SECRET_KEY`, email provider keys and maintenance secrets server-side. Never commit `.env.local` or Production credentials.
 
-Quality commands:
+See [`.env.example`](.env.example) and [Supabase setup](supabase/README.md).
+
+## Common commands
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Start the local development server. |
+| `npm run lint` | Run ESLint. |
+| `npm run typecheck` | Run strict TypeScript checks. |
+| `npm test` | Run Vitest tests under `tests/`. |
+| `npm run build` | Create the production build. |
+| `npm run sbom` | Generate a CycloneDX software bill of materials. |
+
+Run the quality gate before opening a pull request:
 
 ```bash
 npm run lint
 npm run typecheck
 npm test
 npm run build
+npm run sbom
 ```
 
-GitHub Actions run #106 passed install, typecheck, lint, unit tests and production build. A `package-lock.json` is still not committed; run `npm install` in the development environment and commit the generated lockfile so installs are reproducible.
+## Usage examples
+
+### Develop a storefront change
+
+1. Create a feature branch from the intended base.
+2. Make the change in the relevant route, component or server module.
+3. Add or update a test under `tests/`.
+4. Run lint, typecheck, tests and build.
+5. Open a pull request with the tested branch, commit, environment and manual acceptance evidence.
+
+### Validate database-backed development
+
+1. Copy `.env.example` to `.env.local`.
+2. Add the local or approved non-production Supabase URL and publishable key.
+3. Apply reviewed migrations to the intended environment.
+4. Verify access through the correct role and Row Level Security policy.
+5. Never use a Production service-role key in client code or local fixtures.
+
+### Generate a dependency inventory
+
+```bash
+npm install
+npm run sbom > naffeez.cdx.json
+```
+
+CI also uploads a CycloneDX SBOM artifact for the build. The inventory describes that commit's dependencies; it is not a timeless dependency list.
 
 ## Documentation
 
-- [Detailed project roadmap](docs/ROADMAP.md)
 - [Documentation index](docs/README.md)
-- [Phase 1 product/UI/UX baseline](docs/phase-1/NAFFEEZ_PHASE_1_UI_UX_SPECIFICATION_v1.0.md)
-- [Phase 2 technical documentation](docs/phase-2/)
-- [Phase 3 design and architecture pack](docs/phase-3/)
-- [Phase 4 development execution plan](docs/phase-4/DEVELOPMENT_EXECUTION_PLAN.md)
-- [Phase 4 implementation log](docs/phase-4/PHASE_4_IMPLEMENTATION_LOG.md)
-- [Responsive layout implementation checklist](docs/phase-3/RESPONSIVE_LAYOUT_REFINEMENT_CHECKLIST.md)
+- [Project roadmap](docs/ROADMAP.md)
+- [Technical architecture](docs/phase-2/ARCHITECTURE.md)
+- [Database schema](docs/phase-2/DATABASE_SCHEMA.md)
+- [Authorization and Row Level Security](docs/phase-2/AUTHORIZATION_AND_RLS.md)
+- [Order, payment and invoice workflows](docs/phase-2/ORDER_PAYMENT_INVOICE_WORKFLOWS.md)
+- [Deployment and operations](docs/phase-2/DEPLOYMENT_AND_OPERATIONS.md)
+- [Test strategy](docs/phase-2/TEST_STRATEGY.md)
+- [Phase 5 QA, security and performance plan](docs/phase-5/QA_SECURITY_PERFORMANCE_PLAN.md)
+- [Release readiness sequence](docs/RELEASE_READINESS_SEQUENCE.md)
 
-## Working principles
+## Contribution workflow
 
-- Preserve the accepted product scope and design. Responsive refinements are implemented and tested through Phase 4/5.
-- Keep order, price, inventory, payment and invoice rules server-authoritative.
-- Never trust client-supplied prices, totals, stock, payment states or admin roles.
-- Keep secret keys server-only and customer/payment-proof data private.
-- Marketing requires explicit topic opt-in; an account email or purchase is not consent.
-- Core browsing and purchase flows must not depend on email, AI or 3D providers.
-- Do not publish unapproved policy text, size measurements, delivery fees, QR account data or seller legal information.
-- Do not claim a feature is implemented, tested or deployed without evidence.
+Use focused branches, keep Staging and Production separate, add tests for behavior changes, and require passing CI and review before merge. Do not merge draft release work or activate Production checkout without owner acceptance. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Security and responsible disclosure
+
+Do not report exploitable vulnerabilities in public issues. Follow [SECURITY.md](SECURITY.md) for private reporting guidance.
+
+## License
+
+This repository is proprietary and is not offered under an open-source license. See [LICENSE](LICENSE). Public visibility does not grant permission to copy, modify, redistribute or commercially reuse the source code.
