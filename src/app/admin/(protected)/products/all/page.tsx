@@ -89,7 +89,7 @@ export default async function AdminAllProductsPage({ searchParams }: {
 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT CATALOG</p><h2>Catalogue manager</h2>
-        <p>Search by product name or URL slug. Filter by publication status and category.</p></div></div>
+        <p>Search by product name or URL slug. Filter by publication status and category, or create product drafts from the Add New Product page.</p></div></div>
       <form method="get" action="/admin/products/all" className="admin-product-list-filters">
         <label className="admin-field"><span>Search products</span><input name="q" type="search" value={searchTerm} placeholder="Product name or slug" /></label>
         <label className="admin-field"><span>Publication status</span><select name="filterStatus" defaultValue={selectedStatus}><option value="">All statuses</option><option value="published">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select></label>
