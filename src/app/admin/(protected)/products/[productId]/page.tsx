@@ -12,7 +12,8 @@ import {
   setProductVariantActive,
   updateProduct,
   updateProductVariant,
-  uploadProductMedia
+  uploadProductMedia,
+  importProductMediaFromDrive
 } from "../actions";
 
 export const metadata = { title: "Edit Product" };
@@ -33,7 +34,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
   const admin = createSupabaseAdminClient();
   const [{ data: product }, { data: categories }] = await Promise.all([
     admin.from("products")
-      .select("id,title,slug,description,status,base_price_minor,compare_at_price_minor,category_id,material,fit,season,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,zoom_storage_path,detail_label)")
+      .select("id,title,slug,description,status,base_price_minor,compare_at_price_minor,category_id,material,fit,season,audience,published_at,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(variant_id,quantity_on_hand,quantity_reserved,low_stock_threshold,is_in_stock)),product_media(id,storage_path,alt_text,sort_order,media_role,zoom_storage_path,detail_label)")
       .eq("id", productId)
       .eq("deployment_environment", environment)
       .maybeSingle(),
@@ -82,7 +83,9 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <label className="admin-field"><span>Category</span><select name="categoryId" defaultValue={product.category_id || ""}><option value="">No category</option>{(categories || []).map((category) => <option key={category.id} value={category.id} disabled={!category.is_active}>{category.name}{category.is_active ? "" : " (hidden)"}</option>)}</select></label>
         <label className="admin-field"><span>Material / fabric</span><input name="material" maxLength={120} defaultValue={product.material || ""} /></label>
         <label className="admin-field"><span>Fit</span><input name="fit" maxLength={120} defaultValue={product.fit || ""} /></label>
-        <label className="admin-field"><span>Season</span><input name="season" maxLength={120} defaultValue={product.season || ""} /></label>
+        <label className="admin-field"><span>Season</span><input name="season" list="naffeez-season-options-edit" maxLength={120} defaultValue={product.season || ""} placeholder="Winter, summer, seasonal…" /></label>
+        <datalist id="naffeez-season-options-edit"><option value="Winter" /><option value="Summer" /><option value="Seasonal" /><option value="All season" /><option value="Spring" /><option value="Autumn" /></datalist>
+        <label className="admin-field"><span>Audience</span><select name="audience" defaultValue={product.audience || "men"}><option value="men">Men</option><option value="unisex">Unisex</option><option value="women">Women</option><option value="kids">Kids</option><option value="all">All audiences</option></select></label>
         <label className="admin-field"><span>Publication status</span><select name="status" defaultValue={product.status}><option value="draft">Draft</option><option value="published">Published</option><option value="archived">Archived</option></select></label>
         <label className="admin-field admin-field--wide"><span>Description</span><textarea name="description" rows={5} maxLength={12000} defaultValue={product.description || ""} /></label>
         <button className="button button--primary" type="submit">Save product details</button>
@@ -139,7 +142,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT GALLERY</p><h2>Media and product photography</h2>
-        <p>Private images are only signed for the catalog and authorized admin preview.</p></div></div>
+        <p>Images are stored privately and signed for the storefront. Upload a batch or import public Google Drive links.</p></div></div>
       {media.length ? <div className="admin-media-grid">
         {media.map((item) => <article key={item.id} className="admin-media-card">
           {item.signedUrl ? <Image src={item.signedUrl} alt={item.alt_text || product.title} width={720} height={900} unoptimized /> : <div className="admin-media-placeholder">Image unavailable</div>}
@@ -151,13 +154,26 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
           </form>}
         </article>)}
       </div> : <div className="empty-state"><p>No gallery images uploaded yet.</p></div>}
-      {canManage && <form action={uploadProductMedia} className="admin-form-grid" encType="multipart/form-data">
-        <input type="hidden" name="productId" value={product.id} />
-        <label className="admin-field"><span>Choose image</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" required /></label>
-        <label className="admin-field"><span>Image alt text</span><input name="altText" maxLength={240} defaultValue={product.title} /></label>
-        <p className="admin-field-help">JPEG, PNG, WebP or AVIF. Maximum 8 MB per image.</p>
-        <button className="button button--primary" type="submit">Upload gallery image</button>
-      </form>}
+      {canManage && <div className="admin-media-upload-grid">
+        <form action={uploadProductMedia} className="admin-media-upload-card" encType="multipart/form-data">
+          <input type="hidden" name="productId" value={product.id} />
+          <p className="eyebrow">FROM YOUR DEVICE</p>
+          <h3>Upload multiple images</h3>
+          <label className="admin-field"><span>Select up to 10 images</span><input name="files" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple required /></label>
+          <label className="admin-field"><span>Shared image alt text</span><input name="altText" maxLength={240} defaultValue={product.title} /></label>
+          <p className="admin-field-help">JPEG, PNG, WebP or AVIF. 8 MB per image, up to 40 MB per batch.</p>
+          <button className="button button--primary" type="submit">Upload selected images</button>
+        </form>
+        <form action={importProductMediaFromDrive} className="admin-media-upload-card">
+          <input type="hidden" name="productId" value={product.id} />
+          <p className="eyebrow">FROM GOOGLE DRIVE</p>
+          <h3>Import from sharing links</h3>
+          <label className="admin-field"><span>Paste one Drive link per line</span><textarea name="urls" rows={4} required placeholder="https://drive.google.com/file/d/…/view" /></label>
+          <label className="admin-field"><span>Shared image alt text</span><input name="altText" maxLength={240} defaultValue={product.title} /></label>
+          <p className="admin-field-help">Share each file as “Anyone with the link”. Images are copied into Naffeez private storage. Up to 10 images, 8 MB each.</p>
+          <button className="button button--secondary" type="submit">Import Drive images</button>
+        </form>
+      </div>}
     </section>
 
     {canManage && <section className="admin-settings-panel admin-danger-panel">

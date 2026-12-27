@@ -66,7 +66,8 @@ export default async function AccountPage({ searchParams }: AccountPageProps) {
         </form>
       </section>
     </div>
-    <p className="account-footnote">Your profile and saved addresses are private to your signed-in account. Order history, invoices and notifications will appear here as their phases are completed.</p>
+    <p className="account-footnote">Your profile and saved addresses are private to your signed-in account.</p>
+    <p><Link className="text-link" href="/account/orders">View my orders ↗</Link></p>
     <p><Link href="/shop">Continue shopping</Link></p>
   </div>;
 }

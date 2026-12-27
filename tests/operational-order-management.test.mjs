@@ -89,7 +89,8 @@ test("orders and customers admin routes have role gates and environment filters"
 });
 
 test("admin navigation exposes Orders and Customers only to authorized operational roles", () => {
-  assert.match(shell, /label: "Orders", href: "\/admin\/orders", roles: ORDER_ROLES/);
+  assert.match(shell, /label: "Orders",[\s\S]*items:/);
+  assert.match(shell, /label: "All orders", href: "\/admin\/orders", roles: ORDER_ROLES/);
   assert.match(shell, /label: "Customers", href: "\/admin\/customers", roles: ORDER_ROLES/);
   assert.match(shell, /const ORDER_ROLES: AdminRole\[\] = \["super_admin", "admin", "fulfillment"\]/);
   assert.match(dashboard, /In progress/);

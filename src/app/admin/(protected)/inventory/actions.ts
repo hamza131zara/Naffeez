@@ -43,3 +43,81 @@ export async function setInventoryLevel(formData: FormData) {
   revalidatePath("/");
   redirect("/admin/inventory?updated=1");
 }
+
+
+export async function receiveInventoryVolume(formData: FormData) {
+  const { user } = await requireAdminPermission("inventory.manage");
+  const parsed = z.object({
+    volumeCode: z.string().trim().min(2).max(64).regex(/^[A-Za-z0-9][A-Za-z0-9_-]*$/),
+    volumeLabel: z.string().trim().min(2).max(120),
+    supplierName: z.string().trim().max(160),
+    receivedOn: z.string().trim().regex(/^$|^\d{4}-\d{2}-\d{2}$/),
+    notes: z.string().trim().max(2000)
+  }).safeParse({
+    volumeCode: String(formData.get("volumeCode") || ""),
+    volumeLabel: String(formData.get("volumeLabel") || ""),
+    supplierName: String(formData.get("supplierName") || ""),
+    receivedOn: String(formData.get("receivedOn") || ""),
+    notes: String(formData.get("notes") || "")
+  });
+  if (!parsed.success) redirect("/admin/inventory/volumes?error=invalid");
+
+  const variantIds = formData.getAll("variantId").map(String);
+  const quantities = formData.getAll("quantity").map(String);
+  const unitCosts = formData.getAll("unitCost").map(String);
+  if (variantIds.length < 1 || variantIds.length > 100
+    || variantIds.length !== quantities.length || variantIds.length !== unitCosts.length) {
+    redirect("/admin/inventory/volumes?error=lines");
+  }
+
+  const lineSchema = z.object({
+    variantId: z.string().uuid(),
+    quantity: z.coerce.number().int().min(1).max(1000000),
+    unitCost: z.coerce.number().finite().min(0).max(10000000)
+  });
+  const validated = variantIds.map((variantId, index) => lineSchema.safeParse({
+    variantId,
+    quantity: quantities[index],
+    unitCost: unitCosts[index]
+  }));
+  if (validated.some((item) => !item.success)) redirect("/admin/inventory/volumes?error=lines");
+  const lines = validated.map((item) => {
+    if (!item.success) throw new Error("Invalid purchase line");
+    return {
+      variant_id: item.data.variantId,
+      quantity: item.data.quantity,
+      unit_cost_minor: Math.round(item.data.unitCost * 100)
+    };
+  });
+  if (new Set(lines.map((line) => line.variant_id)).size !== lines.length) {
+    redirect("/admin/inventory/volumes?error=duplicate-variant");
+  }
+
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data, error } = await admin.rpc("admin_receive_inventory_volume", {
+    p_actor_id: user.id,
+    p_environment: environment,
+    p_volume_code: parsed.data.volumeCode.toUpperCase(),
+    p_volume_label: parsed.data.volumeLabel,
+    p_volume_type: "purchase",
+    p_supplier_name: parsed.data.supplierName || null,
+    p_received_on: parsed.data.receivedOn || null,
+    p_notes: parsed.data.notes || null,
+    p_items: lines
+  });
+  if (error || !data) {
+    const code = /already exists|duplicate key|unique constraint/i.test(error?.message || "")
+      ? "volume-code"
+      : "save";
+    redirect("/admin/inventory/volumes?error=" + code);
+  }
+
+  revalidatePath("/admin/inventory");
+  revalidatePath("/admin/inventory/volumes");
+  revalidatePath("/admin/inventory/reports");
+  revalidatePath("/admin/products");
+  revalidatePath("/shop");
+  revalidatePath("/");
+  redirect("/admin/inventory/volumes?received=1");
+}
