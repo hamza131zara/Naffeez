@@ -98,7 +98,7 @@ export function AdminShell({ children, email, role, newOrderCount = 0 }: {
         const raw = window.sessionStorage.getItem(storageKey);
         if (!raw) return false;
         const saved = JSON.parse(raw) as { path?: string; search?: string; top?: number; left?: number; at?: number };
-        if (saved.path !== window.location.pathname || saved.search === window.location.search || !Number.isFinite(saved.at) || Date.now() - Number(saved.at) > 30000) {
+        if (saved.path !== window.location.pathname || !Number.isFinite(saved.at) || Date.now() - Number(saved.at) > 30000) {
           window.sessionStorage.removeItem(storageKey);
           return false;
         }
