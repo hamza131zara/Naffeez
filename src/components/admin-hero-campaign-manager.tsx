@@ -232,7 +232,7 @@ export function AdminHeroCampaignManager({
       onChange={saveDraft}
     >
       <input type="hidden" name="slide_ids" value={JSON.stringify(slides.map((slide) => slide.id))} />
-      <p className="form-note">Campaign edits are kept in this browser session when a save fails, so you can correct the issue and retry without re-entering your media links.</p>
+      <p className="form-note">Campaign edits are kept in this browser session when a save fails, so you can correct the issue and retry without re-entering your media links. Device uploads across all campaigns are limited to 45 MiB per save; use public HTTPS media links or save larger batches separately.</p>
       {slides.map((campaign, index) => {
         const prefix = "slide_" + campaign.id + "_";
         return (

@@ -7,6 +7,12 @@ on:
     paths:
       - src/app/api/internal/media-optimization/route.ts
       - .github/workflows/production-media-optimization.yml
+      - next.config.ts
+      - src/proxy.ts
+      - src/app/admin/(protected)/store-settings/actions.ts
+      - src/components/admin-hero-campaign-manager.tsx
+      - src/components/store-header.tsx
+      - scripts/production-browser-qa.mjs
       - src/components/hero-campaign-carousel.tsx
       - src/components/product-studio.tsx
       - src/components/product-gallery.tsx
