@@ -123,8 +123,8 @@ export default async function AdminNewProductPage({ searchParams }: {
         <section className="admin-product-create-step">
           <div className="admin-product-create-step__heading"><span>04</span><div><h3>Save and continue</h3><p>We recommend saving as a draft first. Next, add one panel for each colour, select its sizes and enter each size&apos;s quantity. Upload or import photos into that colour&apos;s gallery, choose homepage positions and preview the product before publishing.</p></div></div>
           <div className="admin-product-create-step__footer">
-            <label className="admin-field"><span>Publication status</span><select name="status" defaultValue="draft"><option value="draft">Save as draft</option><option value="published">Publish immediately</option></select></label>
-            <button className="button button--primary" type="submit">Create product and continue</button>
+            <p className="admin-field-help">Every new product starts as a draft. Add its variants, accurate stock and product photos in the next step, then publish when it is ready.</p>
+            <button className="button button--primary" type="submit">Create draft and continue</button>
           </div>
         </section>
       </form>
