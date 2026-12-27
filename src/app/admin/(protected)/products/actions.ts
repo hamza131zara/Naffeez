@@ -292,7 +292,8 @@ export async function createProduct(formData: FormData) {
   }).select("id,title,slug,status,base_price_minor").single();
 
   if (error || !data) redirect("/admin/products/new?error=save");
-  await saveProductDisplaySettings(admin, environment, data.id, user.id, productDisplaySettingsFromForm(formData));
+  const { error: displaySettingsError } = await saveProductDisplaySettings(admin, environment, data.id, user.id, productDisplaySettingsFromForm(formData));
+  if (displaySettingsError) redirect("/admin/products/" + data.id + "?created=1&error=display-settings");
   revalidatePath("/admin/products/" + data.id);
   await recordAdminAudit({
     actorId: user.id,
