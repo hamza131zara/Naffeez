@@ -22,8 +22,8 @@ test("CodeQL scans application code and GitHub Actions with least privilege and 
   assert.match(codeql, /security-extended/);
   assert.match(codeql, /security-events: write/);
   assert.match(codeql, /contents: read/);
-  assert.match(codeql, /actions\/init@[0-9a-f]{40}/);
-  assert.match(codeql, /actions\/analyze@[0-9a-f]{40}/);
+  assert.match(codeql, /codeql-action\/init@[0-9a-f]{40}/);
+  assert.match(codeql, /codeql-action\/analyze@[0-9a-f]{40}/);
   assert.doesNotMatch(codeql, /uses: github\/codeql-action\/(?:init|analyze)@v\d/);
 });
 
