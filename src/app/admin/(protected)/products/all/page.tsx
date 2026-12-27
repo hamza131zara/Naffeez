@@ -33,7 +33,7 @@ export default async function AdminAllProductsPage({ searchParams }: {
   const selectedCategory = params.categoryId || "";
 
   let productQuery = admin.from("products")
-    .select("id,title,slug,status,base_price_minor,compare_at_price_minor,published_at,created_at,categories(name,parent_id),product_variants(id,is_active,size_label,inventory_levels(quantity_on_hand,quantity_reserved,low_stock_threshold))", { count: "exact" })
+    .select("id,title,slug,status,base_price_minor,compare_at_price_minor,published_at,created_at,categories(name,parent_id),product_variants(id,is_active,size_label,inventory_levels(quantity_on_hand,quantity_reserved))", { count: "exact" })
     .eq("deployment_environment", environment)
     .not("slug", "like", "sample-%")
     .order("updated_at", { ascending: false });
