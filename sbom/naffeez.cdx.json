@@ -3,9 +3,9 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
   "version": 1,
-  "serialNumber": "urn:uuid:f0f09d08-118a-4e2b-bd9f-d3f3b018107c",
+  "serialNumber": "urn:uuid:14bd5efc-319c-4057-ae1e-ee079176b9dc",
   "metadata": {
-    "timestamp": "2026-12-27T16:42:57.523Z",
+    "timestamp": "2026-12-27T16:51:21.351Z",
     "tools": {
       "components": [
         {
@@ -308,8 +308,8 @@
     {
       "type": "library",
       "name": "eslint-config-next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|eslint-config-next@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|eslint-config-next@16.5.3",
       "licenses": [
         {
           "license": {
@@ -318,15 +318,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/eslint-config-next@16.4.6",
+      "purl": "pkg:npm/eslint-config-next@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/eslint-config-next/-/eslint-config-next-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/eslint-config-next/-/eslint-config-next-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "201186ad57fd13aa4bd0d18bd2199e89c546792cafd55133216aba21e703aa4c3e605072844b43252f6ed6beace9ad55c4aeabb2c87af4ac8d1505207da69cab"
+              "content": "308b4bd7134134517d75a90a87f9bd2556fabeaefaec6ee7377620a56499db3a21be3ea28655d2af3f78af41943011aea21120c8cd4cc715200cb34733deb248"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -347,7 +347,7 @@
           "type": "library",
           "name": "globals",
           "version": "16.4.0",
-          "bom-ref": "naffeez@0.1.0|eslint-config-next@16.4.6|globals@16.4.0",
+          "bom-ref": "naffeez@0.1.0|eslint-config-next@16.5.3|globals@16.4.0",
           "licenses": [
             {
               "license": {
@@ -424,8 +424,8 @@
     {
       "type": "library",
       "name": "next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|next@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|next@16.5.3",
       "licenses": [
         {
           "license": {
@@ -434,15 +434,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/next@16.4.6",
+      "purl": "pkg:npm/next@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/next/-/next-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/next/-/next-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "4192626216992c9328d8aa64406408c2f99defd595b0059e608539e786bc77bcc0ad2dec8bf211cb7941355febb58844ef4a0bc1d2d884f0172cfc7c1f0730b4"
+              "content": "07bd1c46725c53a6d8b5334ea77740da4432a5343584bbea52f2aa2bf9ecb910d73a3e9d329b02dca2e4d80142137640336dbff594516e73a4ba89d0378935b4"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -962,8 +962,8 @@
       "type": "library",
       "name": "eslint-plugin-next",
       "group": "@next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.5.3",
       "licenses": [
         {
           "license": {
@@ -972,15 +972,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40next/eslint-plugin-next@16.4.6",
+      "purl": "pkg:npm/%40next/eslint-plugin-next@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@next/eslint-plugin-next/-/eslint-plugin-next-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/@next/eslint-plugin-next/-/eslint-plugin-next-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "1dda8445539a7ce0fc25a512024c1ff5a4aeff5aec1e590df02e467176011f70bfcf5331061645c41e6bcffc6a30c462223eebf6d22ff0e08b43d2565310af58"
+              "content": "9f88775273533860ae69bda8f66b0b997294fe6594f1d91478dcec55dab4b60441818defbe14755b4d6f1374df524aaf65d0e72d03ddf565b85a35601918aaa7"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -1002,7 +1002,7 @@
           "name": "eslint-utils",
           "group": "@eslint-community",
           "version": "4.9.1",
-          "bom-ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.4.6|@eslint-community/eslint-utils@4.9.1",
+          "bom-ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.5.3|@eslint-community/eslint-utils@4.9.1",
           "licenses": [
             {
               "license": {
@@ -1040,7 +1040,7 @@
           "type": "library",
           "name": "eslint-visitor-keys",
           "version": "3.4.3",
-          "bom-ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.4.6|eslint-visitor-keys@3.4.3",
+          "bom-ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.5.3|eslint-visitor-keys@3.4.3",
           "licenses": [
             {
               "license": {
@@ -2770,8 +2770,8 @@
       "type": "library",
       "name": "env",
       "group": "@next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|@next/env@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|@next/env@16.5.3",
       "licenses": [
         {
           "license": {
@@ -2780,15 +2780,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40next/env@16.4.6",
+      "purl": "pkg:npm/%40next/env@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@next/env/-/env-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/@next/env/-/env-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "4ae9c18c9eadfa806d79c4b77538dd56e32152880fe700ffbeb18be4456e418335892e0ee6294be751e4889dec3e33334478820a1bebe1d6da4896d1ec5de5c4"
+              "content": "9db1ba2d6507ce668e99c9517473160e54945ea9c27181a59c38d25825ade587ae28db1179cdc641a06e1ba99d2b594360f9c64e6e9ebab97ba9b238af069dc0"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -2803,10 +2803,45 @@
     },
     {
       "type": "library",
+      "name": "safe-image-optimization",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization@0.0.5",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization/-/safe-image-optimization-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "2a5625184628f0973cd27d3440df5dd9400b3b957ddac93cfdbee2475fc0160544b6653e8172b9396092048b7e6b7fa350f7b8725397122f0b690b9754a11b2f"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization"
+        }
+      ]
+    },
+    {
+      "type": "library",
       "name": "swc-darwin-arm64",
       "group": "@next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|@next/swc-darwin-arm64@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|@next/swc-darwin-arm64@16.5.3",
       "scope": "optional",
       "licenses": [
         {
@@ -2816,15 +2851,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40next/swc-darwin-arm64@16.4.6",
+      "purl": "pkg:npm/%40next/swc-darwin-arm64@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/@next/swc-darwin-arm64/-/swc-darwin-arm64-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "909e155599257b2d7bc4a689c7bd90376201aa3ae3ef37a709065a505d25f52852ff532dda45b8f99e4a186eaf82bdcbfc9e7adb14ce8b3572335880feee6796"
+              "content": "c68e77f9f5469e72ff8de15e2e3d14bd3f5bd4357b83b30ca24e69aedc9ec9f653213457c042424d96c3d62d46301fe2987ae181d447a0fca8edf64ac6621be3"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -2841,8 +2876,8 @@
       "type": "library",
       "name": "swc-darwin-x64",
       "group": "@next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|@next/swc-darwin-x64@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|@next/swc-darwin-x64@16.5.3",
       "scope": "optional",
       "licenses": [
         {
@@ -2852,15 +2887,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40next/swc-darwin-x64@16.4.6",
+      "purl": "pkg:npm/%40next/swc-darwin-x64@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/@next/swc-darwin-x64/-/swc-darwin-x64-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "7883c6648a82fbc24a69e666be7080349405e315a4907a929c001a8ed1718300cc00e9c283136f3f9d92796678d4fc95c287be2defcd42e652690f23ed8b2148"
+              "content": "52fbc5db0cb5a49ff059f9553792727c6bf62d98c98acf4392e6cf037b04b44b3a550ea2618c9c982a3813dd0196e3d8d7c4159ba7018114a1ae93002a9cf390"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -2877,8 +2912,8 @@
       "type": "library",
       "name": "swc-linux-arm64-gnu",
       "group": "@next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|@next/swc-linux-arm64-gnu@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|@next/swc-linux-arm64-gnu@16.5.3",
       "scope": "optional",
       "licenses": [
         {
@@ -2888,15 +2923,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@16.4.6",
+      "purl": "pkg:npm/%40next/swc-linux-arm64-gnu@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/@next/swc-linux-arm64-gnu/-/swc-linux-arm64-gnu-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "f6723a3bcbef7331f60fd64d74c1aa6ffdcdb93d794fd92c3999c09b1f7f82317670e8bbe3ec71c9fd4793deae20c7e6d7873dcbac07781aba487f20eae76f70"
+              "content": "5a44f65ae5a116d4ecb57631ce0fafded1e465bffef63bb8fb29a79147dc546105abbfe03051d3920cad2de8ab4fc1fd177b073efaee0aa22fae37c3a0adb34e"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -2913,8 +2948,8 @@
       "type": "library",
       "name": "swc-linux-arm64-musl",
       "group": "@next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|@next/swc-linux-arm64-musl@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|@next/swc-linux-arm64-musl@16.5.3",
       "scope": "optional",
       "licenses": [
         {
@@ -2924,15 +2959,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40next/swc-linux-arm64-musl@16.4.6",
+      "purl": "pkg:npm/%40next/swc-linux-arm64-musl@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/@next/swc-linux-arm64-musl/-/swc-linux-arm64-musl-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "effa8f853c43a7649c96e3893a12ee8569a5035ee8d72674488829212042a41c5782d9cae3e286cb00691647cb3e2535ae748cd5f6851b36241fa8bb25d4eba8"
+              "content": "484e8dd55f95369cae6c8e40d2e6c1b05b3628bab252818b59d47bf566e6e4ad71cb338eff7ecb6d8444c90fbc0d9b6465a8d3a83774b6b8fff56315ecd35bee"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -2949,8 +2984,8 @@
       "type": "library",
       "name": "swc-linux-x64-gnu",
       "group": "@next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|@next/swc-linux-x64-gnu@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|@next/swc-linux-x64-gnu@16.5.3",
       "scope": "optional",
       "licenses": [
         {
@@ -2960,15 +2995,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@16.4.6",
+      "purl": "pkg:npm/%40next/swc-linux-x64-gnu@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/@next/swc-linux-x64-gnu/-/swc-linux-x64-gnu-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "a0ea5b35af17396d6a08677d56fcc2e1f6e4911c4496ceff588eadcfe6070b4c5103b2a957553b0eb02708f8f35723a4fe46abcd611ea4239c4c80e6c0af05c1"
+              "content": "6b835a679edda64349766f3697eb731e1b792f33ee339ce51d0d5d41f0403f658c35244425cf43188df8407087b8a6fa8b90abaefb46d27c9a7934dd66830b30"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -2985,8 +3020,8 @@
       "type": "library",
       "name": "swc-linux-x64-musl",
       "group": "@next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|@next/swc-linux-x64-musl@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|@next/swc-linux-x64-musl@16.5.3",
       "scope": "optional",
       "licenses": [
         {
@@ -2996,15 +3031,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40next/swc-linux-x64-musl@16.4.6",
+      "purl": "pkg:npm/%40next/swc-linux-x64-musl@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/@next/swc-linux-x64-musl/-/swc-linux-x64-musl-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "68cf0267e391d84c17680630eca1a45b618398d0ec2c12117b530c4590893d3770ff18530f420c5153b8b1fdcaaabcee468b86cf0c0b667df8fa015e55789440"
+              "content": "7d3469df29696137e580f4b498ae49234cd0569bb1db03bca6572e5c0fcd51bd50b2f7c67a31b8b904445ad8862f061e3d0cb5d942ff41bb541145cf11b082d5"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -3021,8 +3056,8 @@
       "type": "library",
       "name": "swc-win32-arm64-msvc",
       "group": "@next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|@next/swc-win32-arm64-msvc@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|@next/swc-win32-arm64-msvc@16.5.3",
       "scope": "optional",
       "licenses": [
         {
@@ -3032,15 +3067,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@16.4.6",
+      "purl": "pkg:npm/%40next/swc-win32-arm64-msvc@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/@next/swc-win32-arm64-msvc/-/swc-win32-arm64-msvc-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "534a7bfed12daaf1d7d9cae177ce35083c0ab69e421642975633a199f71c4773efa7ae2c8fc281c11aacbe5b6a2cec1505b8f436d931c17483a441d819bc5e5d"
+              "content": "cdcc8229b1dde4808b598552c5995b7b19a432c9cc934a7ed67eff654d98895390d40fe1601bb1709271341cdbf83c939f4f61c52a4588eee9b206c14f477136"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -3057,8 +3092,8 @@
       "type": "library",
       "name": "swc-win32-x64-msvc",
       "group": "@next",
-      "version": "16.4.6",
-      "bom-ref": "naffeez@0.1.0|@next/swc-win32-x64-msvc@16.4.6",
+      "version": "16.5.3",
+      "bom-ref": "naffeez@0.1.0|@next/swc-win32-x64-msvc@16.5.3",
       "scope": "optional",
       "licenses": [
         {
@@ -3068,15 +3103,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40next/swc-win32-x64-msvc@16.4.6",
+      "purl": "pkg:npm/%40next/swc-win32-x64-msvc@16.5.3",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.4.6.tgz",
+          "url": "https://registry.npmjs.org/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-16.5.3.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "dd91b5e7fe5621d95342c204bdcf6c3d34d22f95c5ae52e49482a67c5e1fc2c0e7a0086ee8d7010d7b24de66c6c4dca8e9a54b1067b1f9f1c2bf631a858edaf6"
+              "content": "4f09e931353c8cb74dfdb3c242909e6d557ff29887a55b69f216ca5a8a303163499dc9458160203bd91f76a8854deb3c13b0a87cd65280e2faae01e1f0da1d50"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -3093,8 +3128,8 @@
       "type": "library",
       "name": "helpers",
       "group": "@swc",
-      "version": "0.5.23",
-      "bom-ref": "naffeez@0.1.0|@swc/helpers@0.5.23",
+      "version": "0.5.24",
+      "bom-ref": "naffeez@0.1.0|@swc/helpers@0.5.24",
       "licenses": [
         {
           "license": {
@@ -3103,15 +3138,15 @@
           }
         }
       ],
-      "purl": "pkg:npm/%40swc/helpers@0.5.23",
+      "purl": "pkg:npm/%40swc/helpers@0.5.24",
       "externalReferences": [
         {
-          "url": "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.23.tgz",
+          "url": "https://registry.npmjs.org/@swc/helpers/-/helpers-0.5.24.tgz",
           "type": "distribution",
           "hashes": [
             {
               "alg": "SHA-512",
-              "content": "e654ac30e4d751178f8250dfbee01052a9067a4f47836924b0e61acb69b4f9747ef9bd8d5982ffe2c5b2baf54122cf282a725ac64762f7085a2ffb2a375dda7f"
+              "content": "ead717a38900f078063bb01599ac01e7b4588bfa6204f6151d570ee9d5e35fe499c3c1a81e68b6eb6b29e2fd876b690d3fd0b1f38a9e8b6ef24fe7e34b597182"
             }
           ],
           "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
@@ -7486,6 +7521,402 @@
         {
           "name": "cdx:npm:package:path",
           "value": "node_modules/word-wrap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-darwin-arm64",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-darwin-arm64@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-darwin-arm64@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-darwin-arm64/-/safe-image-optimization-darwin-arm64-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "78b98da905176f5e7f47175ac7f549020ba6bad16a952b39a5c598158bffdf8517688f6e4da82e84170f0a44a5256ceba66b4b843591fe217ce9e7e699c82524"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-darwin-arm64"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-darwin-x64",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-darwin-x64@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-darwin-x64@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-darwin-x64/-/safe-image-optimization-darwin-x64-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "4a9a87caf08afa3b64dccfb9f4e556d374cc841cd388221406c5f24658f0cb06d8e794da8a11477a1d0b6c8c44c788c8090fdb48ffd6b5a0f80b306362a53c26"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-darwin-x64"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-freebsd-wasm",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-freebsd-wasm@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-freebsd-wasm@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-freebsd-wasm/-/safe-image-optimization-freebsd-wasm-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "4bfc69260a53f3dea1e3cd7438079eba4b4c52fa58664b9fc99366b49b7522a27fff46bf9d1ac38d2f2037651966a91d899dba9866100b1063f13a4e6dc0f31e"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-freebsd-wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-linux-arm64-gnu",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-linux-arm64-gnu@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-linux-arm64-gnu@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-linux-arm64-gnu/-/safe-image-optimization-linux-arm64-gnu-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "a59621786e88850ab5d9504874bb5402d6ead723cdccd40461fa99257aad435f8fd7dade8efe385b1aed7dedc96807223a8f944d778cfab4bd1480abc1627bff"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-linux-arm64-gnu"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-linux-arm64-musl",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-linux-arm64-musl@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-linux-arm64-musl@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-linux-arm64-musl/-/safe-image-optimization-linux-arm64-musl-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "8369527539a99d4d942ee81b26d361ce157aebd612a4f63a6f2ceeed857feea574de36ea6a07c7f0fe188a6500b21d7d59736a8204986dd47552543fff3d67d5"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-linux-arm64-musl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-linux-riscv64-gnu",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-linux-riscv64-gnu@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-linux-riscv64-gnu@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-linux-riscv64-gnu/-/safe-image-optimization-linux-riscv64-gnu-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "37547a0f39e4875ecfd1830d081439d4bf76c04b220cff5a37c5f2b1c025d28095ef0528a5328b2b8f0563b59044d876e23c2638e5035bb20df902f950b37c4c"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-linux-riscv64-gnu"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-linux-x64-gnu",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-linux-x64-gnu@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-linux-x64-gnu@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-linux-x64-gnu/-/safe-image-optimization-linux-x64-gnu-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "af104611205341d7e2b119a8f8581e4025653d6e4c40d2c6dc0e92491b1736f40a3bb2bde2379571ab8a342fead5754b6cbc4448123208497c1a7efae88a998b"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-linux-x64-gnu"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-linux-x64-musl",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-linux-x64-musl@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-linux-x64-musl@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-linux-x64-musl/-/safe-image-optimization-linux-x64-musl-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "2848b86a691d21959c8e1b3ca75a1a76d73260c245733c209afdf2bb0a0215ebce7f55f65f3d2790cd73bba1c59f039440caa7ce931a0dc7310641a8bdb3eab6"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-linux-x64-musl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-webcontainers-wasm",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-webcontainers-wasm@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-webcontainers-wasm@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-webcontainers-wasm/-/safe-image-optimization-webcontainers-wasm-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "22199227ee5f4c85505bc6d6aadbe2210a38dd166e8959a825a08e07ce818b6b51ae8bf519dac53af03d75ba14257cb8b200b2dfcc31b7611ad1a2d62e11b5fb"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-webcontainers-wasm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-win32-arm64-msvc",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-win32-arm64-msvc@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-win32-arm64-msvc@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-win32-arm64-msvc/-/safe-image-optimization-win32-arm64-msvc-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "3f534dd8bcc85e167bf7f17954ff815110024a8a85ed49c64fd5e6f1f1858384871518f1037913d1ccdd10f9129183a736da5c51ce46e2090e34157d9d34f891"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-win32-arm64-msvc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "safe-image-optimization-win32-x64-msvc",
+      "group": "@next",
+      "version": "0.0.5",
+      "bom-ref": "naffeez@0.1.0|@next/safe-image-optimization-win32-x64-msvc@0.0.5",
+      "scope": "optional",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT",
+            "acknowledgement": "declared"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40next/safe-image-optimization-win32-x64-msvc@0.0.5",
+      "externalReferences": [
+        {
+          "url": "https://registry.npmjs.org/@next/safe-image-optimization-win32-x64-msvc/-/safe-image-optimization-win32-x64-msvc-0.0.5.tgz",
+          "type": "distribution",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "4e019fdeefdd9c66679c777e04f067642f34523eeab79646545f2c1f6c9ce7ea933d9644467a8084b5b6febe8a4c275ffc4d1d2095a691aeca60eb72179cea8f"
+            }
+          ],
+          "comment": "as detected from npm-ls property \"resolved\" and property \"integrity\""
+        }
+      ],
+      "properties": [
+        {
+          "name": "cdx:npm:package:path",
+          "value": "node_modules/@next/safe-image-optimization-win32-x64-msvc"
         }
       ]
     },
@@ -17650,9 +18081,9 @@
         "naffeez@0.1.0|@types/node@24.10.0",
         "naffeez@0.1.0|@types/react-dom@19.2.3",
         "naffeez@0.1.0|@types/react@19.3.3",
-        "naffeez@0.1.0|eslint-config-next@16.4.6",
+        "naffeez@0.1.0|eslint-config-next@16.5.3",
         "naffeez@0.1.0|eslint@9.39.5",
-        "naffeez@0.1.0|next@16.4.6",
+        "naffeez@0.1.0|next@16.5.3",
         "naffeez@0.1.0|react-dom@19.3.1",
         "naffeez@0.1.0|react@19.3.1",
         "naffeez@0.1.0|typescript@5.9.3",
@@ -17696,9 +18127,9 @@
       ]
     },
     {
-      "ref": "naffeez@0.1.0|eslint-config-next@16.4.6",
+      "ref": "naffeez@0.1.0|eslint-config-next@16.5.3",
       "dependsOn": [
-        "naffeez@0.1.0|@next/eslint-plugin-next@16.4.6",
+        "naffeez@0.1.0|@next/eslint-plugin-next@16.5.3",
         "naffeez@0.1.0|eslint-import-resolver-node@0.3.10",
         "naffeez@0.1.0|eslint-import-resolver-typescript@3.10.1",
         "naffeez@0.1.0|eslint-plugin-import@2.32.0",
@@ -17706,13 +18137,13 @@
         "naffeez@0.1.0|eslint-plugin-react-hooks@7.1.1",
         "naffeez@0.1.0|eslint-plugin-react@7.37.5",
         "naffeez@0.1.0|eslint@9.39.5",
-        "naffeez@0.1.0|eslint-config-next@16.4.6|globals@16.4.0",
+        "naffeez@0.1.0|eslint-config-next@16.5.3|globals@16.4.0",
         "naffeez@0.1.0|typescript-eslint@8.77.0",
         "naffeez@0.1.0|typescript@5.9.3"
       ]
     },
     {
-      "ref": "naffeez@0.1.0|eslint-config-next@16.4.6|globals@16.4.0"
+      "ref": "naffeez@0.1.0|eslint-config-next@16.5.3|globals@16.4.0"
     },
     {
       "ref": "naffeez@0.1.0|eslint@9.39.5",
@@ -17754,18 +18185,19 @@
       ]
     },
     {
-      "ref": "naffeez@0.1.0|next@16.4.6",
+      "ref": "naffeez@0.1.0|next@16.5.3",
       "dependsOn": [
-        "naffeez@0.1.0|@next/env@16.4.6",
-        "naffeez@0.1.0|@next/swc-darwin-arm64@16.4.6",
-        "naffeez@0.1.0|@next/swc-darwin-x64@16.4.6",
-        "naffeez@0.1.0|@next/swc-linux-arm64-gnu@16.4.6",
-        "naffeez@0.1.0|@next/swc-linux-arm64-musl@16.4.6",
-        "naffeez@0.1.0|@next/swc-linux-x64-gnu@16.4.6",
-        "naffeez@0.1.0|@next/swc-linux-x64-musl@16.4.6",
-        "naffeez@0.1.0|@next/swc-win32-arm64-msvc@16.4.6",
-        "naffeez@0.1.0|@next/swc-win32-x64-msvc@16.4.6",
-        "naffeez@0.1.0|@swc/helpers@0.5.23",
+        "naffeez@0.1.0|@next/env@16.5.3",
+        "naffeez@0.1.0|@next/safe-image-optimization@0.0.5",
+        "naffeez@0.1.0|@next/swc-darwin-arm64@16.5.3",
+        "naffeez@0.1.0|@next/swc-darwin-x64@16.5.3",
+        "naffeez@0.1.0|@next/swc-linux-arm64-gnu@16.5.3",
+        "naffeez@0.1.0|@next/swc-linux-arm64-musl@16.5.3",
+        "naffeez@0.1.0|@next/swc-linux-x64-gnu@16.5.3",
+        "naffeez@0.1.0|@next/swc-linux-x64-musl@16.5.3",
+        "naffeez@0.1.0|@next/swc-win32-arm64-msvc@16.5.3",
+        "naffeez@0.1.0|@next/swc-win32-x64-msvc@16.5.3",
+        "naffeez@0.1.0|@swc/helpers@0.5.24",
         "naffeez@0.1.0|baseline-browser-mapping@2.11.46",
         "naffeez@0.1.0|caniuse-lite@1.0.30001835",
         "naffeez@0.1.0|postcss@8.5.23",
@@ -17856,21 +18288,21 @@
       "ref": "naffeez@0.1.0|csstype@3.2.4"
     },
     {
-      "ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.4.6",
+      "ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.5.3",
       "dependsOn": [
-        "naffeez@0.1.0|@next/eslint-plugin-next@16.4.6|@eslint-community/eslint-utils@4.9.1",
+        "naffeez@0.1.0|@next/eslint-plugin-next@16.5.3|@eslint-community/eslint-utils@4.9.1",
         "naffeez@0.1.0|fast-glob@3.3.1"
       ]
     },
     {
-      "ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.4.6|@eslint-community/eslint-utils@4.9.1",
+      "ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.5.3|@eslint-community/eslint-utils@4.9.1",
       "dependsOn": [
-        "naffeez@0.1.0|@next/eslint-plugin-next@16.4.6|eslint-visitor-keys@3.4.3",
+        "naffeez@0.1.0|@next/eslint-plugin-next@16.5.3|eslint-visitor-keys@3.4.3",
         "naffeez@0.1.0|eslint@9.39.5"
       ]
     },
     {
-      "ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.4.6|eslint-visitor-keys@3.4.3"
+      "ref": "naffeez@0.1.0|@next/eslint-plugin-next@16.5.3|eslint-visitor-keys@3.4.3"
     },
     {
       "ref": "naffeez@0.1.0|eslint-import-resolver-node@0.3.10",
@@ -18193,37 +18625,50 @@
       ]
     },
     {
-      "ref": "naffeez@0.1.0|@next/env@16.4.6"
+      "ref": "naffeez@0.1.0|@next/env@16.5.3"
     },
     {
-      "ref": "naffeez@0.1.0|@next/swc-darwin-arm64@16.4.6"
-    },
-    {
-      "ref": "naffeez@0.1.0|@next/swc-darwin-x64@16.4.6"
-    },
-    {
-      "ref": "naffeez@0.1.0|@next/swc-linux-arm64-gnu@16.4.6"
-    },
-    {
-      "ref": "naffeez@0.1.0|@next/swc-linux-arm64-musl@16.4.6"
-    },
-    {
-      "ref": "naffeez@0.1.0|@next/swc-linux-x64-gnu@16.4.6"
-    },
-    {
-      "ref": "naffeez@0.1.0|@next/swc-linux-x64-musl@16.4.6"
-    },
-    {
-      "ref": "naffeez@0.1.0|@next/swc-win32-arm64-msvc@16.4.6"
-    },
-    {
-      "ref": "naffeez@0.1.0|@next/swc-win32-x64-msvc@16.4.6"
-    },
-    {
-      "ref": "naffeez@0.1.0|@swc/helpers@0.5.23",
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization@0.0.5",
       "dependsOn": [
-        "naffeez@0.1.0|tslib@2.8.1"
+        "naffeez@0.1.0|@next/safe-image-optimization-darwin-arm64@0.0.5",
+        "naffeez@0.1.0|@next/safe-image-optimization-darwin-x64@0.0.5",
+        "naffeez@0.1.0|@next/safe-image-optimization-freebsd-wasm@0.0.5",
+        "naffeez@0.1.0|@next/safe-image-optimization-linux-arm64-gnu@0.0.5",
+        "naffeez@0.1.0|@next/safe-image-optimization-linux-arm64-musl@0.0.5",
+        "naffeez@0.1.0|@next/safe-image-optimization-linux-riscv64-gnu@0.0.5",
+        "naffeez@0.1.0|@next/safe-image-optimization-linux-x64-gnu@0.0.5",
+        "naffeez@0.1.0|@next/safe-image-optimization-linux-x64-musl@0.0.5",
+        "naffeez@0.1.0|@next/safe-image-optimization-webcontainers-wasm@0.0.5",
+        "naffeez@0.1.0|@next/safe-image-optimization-win32-arm64-msvc@0.0.5",
+        "naffeez@0.1.0|@next/safe-image-optimization-win32-x64-msvc@0.0.5"
       ]
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/swc-darwin-arm64@16.5.3"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/swc-darwin-x64@16.5.3"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/swc-linux-arm64-gnu@16.5.3"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/swc-linux-arm64-musl@16.5.3"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/swc-linux-x64-gnu@16.5.3"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/swc-linux-x64-musl@16.5.3"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/swc-win32-arm64-msvc@16.5.3"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/swc-win32-x64-msvc@16.5.3"
+    },
+    {
+      "ref": "naffeez@0.1.0|@swc/helpers@0.5.24"
     },
     {
       "ref": "naffeez@0.1.0|baseline-browser-mapping@2.11.46"
@@ -18976,6 +19421,39 @@
     },
     {
       "ref": "naffeez@0.1.0|word-wrap@1.2.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-darwin-arm64@0.0.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-darwin-x64@0.0.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-freebsd-wasm@0.0.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-linux-arm64-gnu@0.0.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-linux-arm64-musl@0.0.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-linux-riscv64-gnu@0.0.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-linux-x64-gnu@0.0.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-linux-x64-musl@0.0.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-webcontainers-wasm@0.0.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-win32-arm64-msvc@0.0.5"
+    },
+    {
+      "ref": "naffeez@0.1.0|@next/safe-image-optimization-win32-x64-msvc@0.0.5"
     },
     {
       "ref": "naffeez@0.1.0|nanoid@3.3.20"
