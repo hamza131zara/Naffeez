@@ -377,7 +377,7 @@ export async function AdminStoreSettingsPage({
         <AdminHeroCampaignManager initialSlides={heroCampaigns} draftKey={"naffeez:hero-campaign-draft:" + environment} clearDraft={params.updated === "campaign"} />
         <div className="admin-settings-panel admin-campaign-publish">
           <label className="admin-checkbox"><input type="checkbox" name="published" defaultChecked={content.homepage_campaign?.is_published ?? true} /> Publish the enabled campaign slides</label>
-          <p className="form-note">Only enabled campaigns with media are saved to the homepage. Empty saved slides are automatically shown as disabled until you add an image or video. Videos advance when they finish; image-only slides display for 9 seconds.</p>
+          <p className="form-note">Each campaign is retained when you save. Only slides with “Include this campaign in the homepage carousel” checked and valid media appear live. You may disable one, several or all campaigns; when all are disabled, the homepage uses the default hero fallback. Uncheck “Publish the enabled campaign slides” to save the entire campaign collection as an unpublished draft. Empty slides remain disabled until you add media. Videos advance when they finish; image-only slides display for 9 seconds.</p>
           <button className="button button--primary" type="submit">Save homepage campaigns</button>
         </div>
       </form>
