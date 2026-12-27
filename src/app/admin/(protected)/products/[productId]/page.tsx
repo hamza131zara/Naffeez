@@ -180,6 +180,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
     </header>
 
     <section className="admin-product-readiness" aria-label="Product readiness">
+      {queryParams.error === "readiness" && <p className="auth-message auth-message--error admin-action-feedback" role="alert">This product is still a draft. Before publishing, add at least one active size/colour variant, one product image and an active sub-category. Sold-out stock is allowed, but make sure the quantity is correct.</p>}
       <div className="admin-product-readiness__heading">
         <div><p className="eyebrow">PUBLISHING CHECK</p><strong>{readinessComplete} of {readiness.length} essentials complete</strong></div>
         <span className={readinessComplete === readiness.length ? "is-ready" : "is-review"}>{readinessComplete === readiness.length ? "Ready for preview" : "Needs attention"}</span>
