@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@types/node": "24.10.0",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.2.3",
     "eslint": "9.39.5",
     "eslint-config-next": "16.5.3",
