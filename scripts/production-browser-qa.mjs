@@ -355,19 +355,38 @@ await clickTest("Guest wishlist updates the header count", async () => {
 
 await clickTest("Mobile guest wishlist button is visible and updates the navbar", async () => {
   await mobilePage.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
+  // Wait for the mobile client components and their same-tab storage listeners to hydrate.
+  await mobilePage.waitForLoadState("networkidle", { timeout: 30000 }).catch(() => undefined);
+  const wishlistLink = mobilePage.locator('.site-header .header-actions a.header-action--counted[href="/wishlist"]');
+  await wishlistLink.waitFor({ state: "visible" });
   await mobilePage.evaluate(() => {
     localStorage.removeItem("naffeez-wishlist");
     window.dispatchEvent(new Event("naffeez:wishlist-updated"));
   });
+  await mobilePage.waitForFunction(() => {
+    const link = document.querySelector('.site-header .header-actions a.header-action--counted[href="/wishlist"]');
+    return link?.getAttribute("aria-label") === "Wishlist";
+  }, null, { timeout: 10000 });
+
   const card = mobilePage.locator(".product-grid .product-card").first();
   const button = card.locator(".product-card__wishlist");
   await button.waitFor({ state: "visible" });
   await button.tap();
-  const badge = mobilePage.locator('a[href="/wishlist"] .header-action__count');
-  await badge.waitFor({ state: "visible" });
+  await mobilePage.waitForFunction(() => {
+    const link = document.querySelector('.site-header .header-actions a.header-action--counted[href="/wishlist"]');
+    const badge = link?.querySelector(".header-action__count");
+    return link?.getAttribute("aria-label") === "Wishlist, 1 saved item"
+      && badge?.textContent?.trim() === "1";
+  }, null, { timeout: 15000 });
+  const badge = wishlistLink.locator(".header-action__count");
   const count = (await badge.innerText()).trim();
+
   await button.tap();
-  await badge.waitFor({ state: "detached" });
+  await mobilePage.waitForFunction(() => {
+    const link = document.querySelector('.site-header .header-actions a.header-action--counted[href="/wishlist"]');
+    return link?.getAttribute("aria-label") === "Wishlist"
+      && !link.querySelector(".header-action__count");
+  }, null, { timeout: 15000 });
   await mobilePage.evaluate(() => {
     localStorage.removeItem("naffeez-wishlist");
     window.dispatchEvent(new Event("naffeez:wishlist-updated"));
@@ -483,6 +502,10 @@ await clickTest("Support chat opens and closes", async () => {
 for (const path of ["/", "/shop", "/products/navy-weave-pattern-shirt"]) {
   await page.goto(baseUrl + path, { waitUntil: "domcontentloaded", timeout: 90000 }).catch(() => undefined);
   try {
+    // Product detail content can be streamed after DOMContentLoaded. Let the page
+    // settle and wait for its visible heading before running the accessibility scan.
+    await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => undefined);
+    await page.locator("h1").first().waitFor({ state: "visible", timeout: 15000 }).catch(() => undefined);
     const axe = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
       .analyze();

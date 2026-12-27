@@ -6,7 +6,10 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       bodySizeLimit: "50mb"
-    }
+    },
+    // Proxy buffers matching request bodies so the Server Action can read them.
+    // Keep this aligned with the Server Actions limit for the controlled admin media form.
+    proxyClientMaxBodySize: "50mb"
   },
   images: {
     remotePatterns: [

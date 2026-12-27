@@ -8,6 +8,7 @@ import { recordAdminAudit } from "@/lib/admin/audit";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import { HOMEPAGE_BLOCK_IDS } from "@/lib/storefront/homepage-experience";
+import { isHeroCampaignUploadWithinLimit } from "@/lib/media/campaign-upload-guards.mjs";
 import {
   importStorefrontMediaBatch,
   type StorefrontMediaBatchEntry,
@@ -226,6 +227,12 @@ export async function saveHomepageCampaign(formData: FormData) {
       poster: readFile("hero_poster_file")
     };
   });
+
+  // Limit combined device uploads so multipart form parsing stays below the configured
+  // 50 MiB Server Actions / Proxy buffer ceiling. Public media URLs are not counted.
+  if (!isHeroCampaignUploadWithinLimit(campaignFiles)) {
+    redirect("/admin/store-settings?error=campaign-upload-size");
+  }
 
   const parsed = z.array(campaignSlideSchema).min(1).max(12).safeParse(slides);
   if (!parsed.success) {

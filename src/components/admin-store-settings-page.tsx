@@ -308,6 +308,7 @@ export async function AdminStoreSettingsPage({
       case "announcement": return "Enter at least three characters for the announcement text.";
       case "announcement-save": return "The announcement could not be saved. Check the fields and retry.";
       case "campaign": return "Check the campaign names and settings. Keep at least one slide configured.";
+      case "campaign-upload-size": return "Device uploads for all hero campaigns must total 45 MiB or less per save. Save a smaller batch or use public HTTPS media links for additional assets.";
       case "campaign-save": return "The campaign changes could not be saved. Please retry.";
       case "campaign-none-enabled": return "Enable at least one campaign before publishing the homepage carousel.";
       case "campaign-media": return "Campaign " + (params.campaign || "") + " is enabled but has no hero image or video. Add media or disable that campaign.";
