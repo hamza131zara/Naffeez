@@ -118,7 +118,9 @@ npm install
 npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --ignore-npm-errors --output-file naffeez.cdx.json
 ```
 
-CI also uploads a CycloneDX SBOM artifact for the build. The inventory describes that commit's dependencies; it is not a timeless dependency list.
+CI uploads a CycloneDX SBOM artifact for each validated build. The default-branch maintenance workflow also commits the current dependency lockfile and SBOM to package-lock.json and sbom/naffeez.cdx.json. The SBOM is regenerated from the lockfile and represents that dependency snapshot, not a timeless dependency list.
+
+The repository also runs CodeQL's extended security queries for JavaScript/TypeScript and GitHub Actions workflows. A versioned GitHub prerelease is published from main as a source-only engineering snapshot; it is explicitly not the separate Render Production deployment.
 
 ## Documentation
 

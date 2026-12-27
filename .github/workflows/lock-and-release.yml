@@ -1,0 +1,93 @@
+name: Lockfile, SBOM and Source Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 2 * * 1"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: naffeez-lock-sbom-release
+  cancel-in-progress: false
+
+jobs:
+  verify-and-publish:
+    name: Verify dependencies and publish repository evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Use Node.js 22
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Generate deterministic npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+
+      - name: Install exactly the locked dependency tree
+        run: npm ci --no-audit --no-fund
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Production build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SITE_URL: https://naffeezz.com
+          NEXT_PUBLIC_SUPABASE_URL: ""
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
+          SUPABASE_SECRET_KEY: ""
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Generate repository CycloneDX SBOM
+        run: |
+          mkdir -p sbom
+          npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --ignore-npm-errors --output-file sbom/naffeez.cdx.json
+          node -e "const fs = require('node:fs'); const bom = JSON.parse(fs.readFileSync('sbom/naffeez.cdx.json', 'utf8')); const app = bom.metadata?.component; if (bom.bomFormat !== 'CycloneDX' || !bom.specVersion || !Array.isArray(bom.components) || bom.components.length < 1 || app?.name !== 'naffeez') process.exit(1); console.log('Validated CycloneDX ' + bom.specVersion + ' SBOM with ' + bom.components.length + ' components.');"
+
+      - name: Commit lockfile and SBOM when changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json sbom/naffeez.cdx.json
+          if git diff --cached --quiet; then
+            echo "Lockfile and SBOM are already current."
+          else
+            git commit -m "chore(deps): refresh npm lockfile and CycloneDX SBOM"
+            git push origin HEAD:main
+          fi
+
+      - name: Publish a source-only semantic version release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists; no duplicate release created."
+          else
+            TARGET_SHA="$(git rev-parse HEAD)"
+            gh release create "${TAG}" \
+              --target "${TARGET_SHA}" \
+              --title "Naffeez ${TAG} - source baseline" \
+              --notes "This is a source snapshot of the repository default branch (main), published for versioned engineering evidence. It is not a Production deployment or a customer-ready binary release. The live storefront deploys separately from the dedicated Production release-candidate branch. The repository remains proprietary; public visibility and this source archive do not grant reuse rights." \
+              --prerelease
+          fi
