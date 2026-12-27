@@ -460,9 +460,7 @@ test("Product pages keep each management task on its own dedicated destination",
   const allProducts = read("src/app/admin/(protected)/products/all/page.tsx");
   const newProduct = read("src/app/admin/(protected)/products/new/page.tsx");
   const categoriesPage = read("src/app/admin/(protected)/products/categories/page.tsx");
-  const landingPage = read("src/app/admin/(protected)/products/all/page.tsx")
-  + read("src/app/admin/(protected)/products/new/page.tsx")
-  + read("src/app/admin/(protected)/products/categories/page.tsx");
+  const landingPage = read("src/app/admin/(protected)/products/page.tsx");
   const sectionNav = read("src/components/admin-product-section-nav.tsx");
   const productActions = read("src/app/admin/(protected)/products/actions.ts");
   assert.ok(allProducts.includes("Product list"));
