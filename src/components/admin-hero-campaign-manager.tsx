@@ -59,11 +59,16 @@ function TextArea({ label, name, defaultValue = "", rows = 3, maxLength = 5000, 
   </label>;
 }
 
-function Toggle({ name, defaultChecked, children }: {
-  name: string; defaultChecked: boolean; children: ReactNode;
+function Toggle({ name, defaultChecked, children, onChange }: {
+  name: string; defaultChecked: boolean; children: ReactNode; onChange?: (checked: boolean) => void;
 }) {
   return <label className="admin-checkbox">
-    <input type="checkbox" name={name} defaultChecked={defaultChecked} />
+    <input
+      type="checkbox"
+      name={name}
+      defaultChecked={defaultChecked}
+      onChange={onChange ? (event) => onChange(event.currentTarget.checked) : undefined}
+    />
     {children}
   </label>;
 }
@@ -181,6 +186,10 @@ export function AdminHeroCampaignManager({
         }
       }
     }
+    setSlides((current) => current.map((slide) => {
+      const enabledField = draftFields["slide_" + slide.id + "_enabled"];
+      return enabledField === undefined ? slide : { ...slide, enabled: enabledField === "on" };
+    }));
     setDraftFields(null);
   }, [slides, draftFields]);
 
@@ -233,6 +242,7 @@ export function AdminHeroCampaignManager({
                 <p className="eyebrow">CAMPAIGN {String(index + 1).padStart(2, "0")}</p>
                 <h3>{campaign.name}</h3>
                 <p>Control the content, buttons and media for this slide. Disabled elements keep their saved text.</p>
+                <p className="form-note">Temporarily hide this campaign by turning off its homepage-carousel checkbox and saving. Its text, buttons and media remain saved for later. Use Delete only when you want to remove the campaign permanently.</p>
               </div>
               <div className="admin-campaign-slide__actions">
                 <span className={"admin-status-pill " + (campaign.enabled ? "is-published" : "")}>
@@ -243,16 +253,24 @@ export function AdminHeroCampaignManager({
                   type="button"
                   disabled={slides.length <= 1}
                   onClick={() => removeCampaign(campaign.id)}
-                  aria-label={"Remove campaign " + (index + 1)}
+                  aria-label={"Delete campaign " + (index + 1)}
                 >
-                  Remove
+                  Delete
                 </button>
               </div>
             </div>
 
             <div className="admin-form-grid">
               <TextField label="Internal campaign name" name={prefix + "name"} defaultValue={campaign.name} />
-              <Toggle name={prefix + "enabled"} defaultChecked={campaign.enabled}>Include this campaign in the homepage carousel</Toggle>
+              <Toggle
+                name={prefix + "enabled"}
+                defaultChecked={campaign.enabled}
+                onChange={(enabled) => setSlides((current) => current.map((slide) =>
+                  slide.id === campaign.id ? { ...slide, enabled } : slide
+                ))}
+              >
+                Include this campaign in the homepage carousel
+              </Toggle>
 
               <div className="admin-campaign-visibility admin-field--wide">
                 <p className="admin-form-heading">Campaign content visibility</p>

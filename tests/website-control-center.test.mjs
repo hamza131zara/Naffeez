@@ -202,6 +202,13 @@ test("homepage hero supports expandable campaigns, visibility controls and full-
   assert.ok(storeSettingsPage.includes("AdminHeroCampaignManager"));
   assert.ok(storeSettingsActions.includes("z.array(campaignSlideSchema).min(1).max(12)"));
   assert.ok(storeSettingsActions.includes("slide_ids"));
+  assert.ok(!storeSettingsActions.includes("campaign-none-enabled"), "all campaigns may be saved disabled");
+  assert.ok(manager.includes("Temporarily hide this campaign"));
+  assert.ok(manager.includes("Its text, buttons and media remain saved"));
+  assert.ok(manager.includes('aria-label={"Delete campaign " + (index + 1)}'));
+  assert.ok(manager.includes('onChange={(enabled) => setSlides'));
+  assert.ok(storeSettingsPage.includes("Uncheck “Publish the enabled campaign slides”"));
+  assert.ok(storeSettingsPage.includes("when all are disabled, the homepage uses the default hero fallback"));
   assert.ok(manager.includes("+ Add campaign"));
   assert.ok(manager.includes("current.length >= 12"));
   for (const flag of ["show_eyebrow", "show_headline", "show_subheading", "show_primary_cta", "show_secondary_cta", "show_media_note"]) {
@@ -349,7 +356,7 @@ test("hero campaign titles, paragraphs and calls to action have admin font-size 
     assert.ok(manager.includes(key));
     assert.ok(action.includes(key));
     assert.ok(page.includes(key));
-    assert.ok(adminSettings.includes(key));
+    assert.ok(storeSettingsPage.includes(key));
   }
   assert.ok(carousel.includes("--hero-font-headline"));
   assert.ok(css.includes("var(--hero-font-headline"));
