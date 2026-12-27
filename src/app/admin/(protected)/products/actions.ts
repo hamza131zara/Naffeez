@@ -442,7 +442,7 @@ export async function createCategory(formData: FormData) {
   const { data: parent } = await admin.from("categories").select("id,slug,parent_id,is_active")
     .eq("id", parsed.data.parentId).eq("deployment_environment", environment).maybeSingle();
   if (!parent || parent.parent_id || !parent.is_active || !["tops", "bottoms"].includes(parent.slug)) {
-    redirect("/admin/products/categories?error=category-parent");
+    redirect("/admin/products/categories?error=category-parent&category-updated=" + encodeURIComponent(parsed.data.categoryId));
   }
   const { data, error } = await admin.from("categories").insert({
     deployment_environment: environment,
@@ -479,7 +479,7 @@ export async function updateCategory(formData: FormData) {
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("categories").select("*")
     .eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
-  if (!before || !before.parent_id) redirect("/admin/products/categories?error=category-root");
+  if (!before || !before.parent_id) redirect("/admin/products/categories?error=category-root&category-updated=" + encodeURIComponent(parsed.data.categoryId));
   const { data: parent } = await admin.from("categories").select("id,slug,parent_id,is_active")
     .eq("id", before.parent_id).eq("deployment_environment", environment).maybeSingle();
   if (!parent || parent.parent_id || !["tops", "bottoms"].includes(parent.slug)) {
@@ -493,10 +493,10 @@ export async function updateCategory(formData: FormData) {
     updated_at: new Date().toISOString()
   }).eq("id", parsed.data.categoryId).eq("deployment_environment", environment)
     .select("id,name,slug,description,sort_order,is_active").single();
-  if (error || !data) redirect("/admin/products/categories?error=category-update");
+  if (error || !data) redirect("/admin/products/categories?error=category-update&category-updated=" + encodeURIComponent(parsed.data.categoryId));
   await recordAdminAudit({ actorId: user.id, action: "category.update", entityType: "category", entityId: data.id, before, after: data });
   revalidateCatalog();
-  redirect("/admin/products/categories?category-updated=" + encodeURIComponent(parsed.data.categoryId)");
+  redirect("/admin/products/categories?category-updated=" + encodeURIComponent(parsed.data.categoryId));
 }
 
 export async function setCategoryActive(formData: FormData) {
@@ -507,13 +507,13 @@ export async function setCategoryActive(formData: FormData) {
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("categories").select("*").eq("id", id).eq("deployment_environment", environment).maybeSingle();
-  if (!before || !before.parent_id) redirect("/admin/products/categories?error=category-root");
+  if (!before || !before.parent_id) redirect("/admin/products/categories?error=category-root&category-active-updated=" + encodeURIComponent(id));
   const { data, error } = await admin.from("categories").update({ is_active: active, updated_at: new Date().toISOString() })
     .eq("id", id).eq("deployment_environment", environment).select("id,name,is_active").single();
-  if (error || !data) redirect("/admin/products/categories?error=category-save");
+  if (error || !data) redirect("/admin/products/categories?error=category-save&category-active-updated=" + encodeURIComponent(id));
   await recordAdminAudit({ actorId: user.id, action: "category.visibility", entityType: "category", entityId: id, before, after: data });
   revalidateCatalog();
-  redirect("/admin/products/categories?category-active-updated=" + encodeURIComponent(categoryId)");
+  redirect("/admin/products/categories?category-active-updated=" + encodeURIComponent(id));
 }
 
 export async function createProductVariant(formData: FormData) {
