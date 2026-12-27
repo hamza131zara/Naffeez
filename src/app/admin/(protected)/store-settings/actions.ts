@@ -118,7 +118,7 @@ export async function saveAnnouncement(formData: FormData) {
   try {
     await savePublicContent(user.id, "announcement", { text: parsed.data.text, enabled }, true);
   } catch {
-    redirect("/admin/store-settings?error=save");
+    redirect("/admin/store-settings?error=announcement-save");
   }
   redirect("/admin/store-settings?updated=announcement");
 }
@@ -295,7 +295,7 @@ export async function saveHomepageCampaign(formData: FormData) {
     await savePublicContent(user.id, "homepage_campaign", { slides: importedSlides }, checkbox(formData, "published"));
   } catch {
     await importedMediaBatch?.cleanup().catch(() => undefined);
-    redirect("/admin/store-settings?error=save");
+    redirect("/admin/store-settings?error=campaign-save");
   }
   redirect("/admin/store-settings?updated=campaign");
 }
@@ -527,7 +527,7 @@ export async function saveHomepageExperience(formData: FormData) {
     await savePublicContent(user.id, "homepage_experience", value, checkbox(formData, "published"));
   } catch {
     await homepageMediaBatch?.cleanup().catch(() => undefined);
-    redirect("/admin/store-settings/homepage-sections?error=save");
+    redirect("/admin/store-settings/homepage-sections?error=homepage-save");
   }
   redirect("/admin/store-settings/homepage-sections?updated=homepage-experience"
     + (cleanedProductReferences ? "&products-cleaned=1" : "")
@@ -623,7 +623,7 @@ export async function saveCategorySizeGuides(formData: FormData) {
     await savePublicContent(user.id, "category_size_guides", { guides }, true);
   } catch {
     await guideMediaBatch?.cleanup().catch(() => undefined);
-    redirect("/admin/store-settings/size-guides?error=save");
+    redirect("/admin/store-settings/size-guides?error=size-guide-save");
   }
   redirect("/admin/store-settings/size-guides?updated=size-guides");
 }
