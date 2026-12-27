@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
+import { isPostgresUuid } from "@/lib/validation/postgres-uuid.mjs";
 
 function classifyInventoryAdjustmentError(message: string, code?: string | null): string {
   const value = message.toLowerCase();
@@ -23,7 +24,7 @@ function classifyInventoryAdjustmentError(message: string, code?: string | null)
 export async function setInventoryLevel(formData: FormData) {
   const { user } = await requireAdminPermission("inventory.manage");
   const parsed = z.object({
-    variantId: z.string().uuid(),
+    variantId: z.string().refine(isPostgresUuid, "Enter a valid product variant ID."),
     quantityOnHand: z.coerce.number().int().min(0).max(1000000),
     lowStockThreshold: z.coerce.number().int().min(0).max(1000000),
     reason: z.string().trim().min(3).max(300)
@@ -90,7 +91,7 @@ export async function receiveInventoryVolume(formData: FormData) {
   }
 
   const lineSchema = z.object({
-    variantId: z.string().uuid(),
+    variantId: z.string().refine(isPostgresUuid, "Enter a valid product variant ID."),
     quantity: z.coerce.number().int().min(1).max(1000000),
     unitCost: z.coerce.number().finite().min(0).max(10000000)
   });
@@ -148,6 +149,7 @@ export async function receiveInventoryVolume(formData: FormData) {
   revalidatePath("/admin/inventory");
   revalidatePath("/admin/inventory/volumes");
   revalidatePath("/admin/inventory/reports");
+  revalidatePath("/admin/products/all");
   revalidatePath("/admin/products");
   revalidatePath("/shop");
   revalidatePath("/");

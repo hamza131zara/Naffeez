@@ -5057,3 +5057,47 @@ video {
   .admin-product-list-pagination .button { flex:1 1 auto; text-align:center; }
   .admin-category-edit-form { grid-template-columns:minmax(0,1fr); }
 }
+
+
+/* Product-first purchase receiving: responsive size × colour stock matrix. */
+.admin-volume-product-picker { display:grid; gap:14px; padding:16px; border:1px solid var(--border); background:var(--surface-soft); }
+.admin-volume-product-picker h3 { margin:0; font-size:16px; }
+.admin-volume-product-picker p:not(.eyebrow) { margin:5px 0 0; color:var(--text-secondary); font-size:12px; line-height:1.55; }
+.admin-volume-product-picker__controls { display:grid; grid-template-columns:minmax(180px,1.1fr) minmax(220px,1.5fr) auto; align-items:end; gap:12px; }
+.admin-volume-product-picker__controls .admin-field { margin:0; min-width:0; }
+.admin-volume-product-card { display:grid; gap:14px; min-width:0; padding:16px; border:1px solid var(--border); background:var(--canvas); }
+.admin-volume-product-card__heading { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.admin-volume-product-card__heading h4 { margin:0; font-size:16px; }
+.admin-volume-product-card__heading small { color:var(--text-muted); font-size:11px; overflow-wrap:anywhere; }
+.admin-volume-product-card__heading .eyebrow { margin-bottom:5px; }
+.admin-volume-product-card__default-cost { display:grid; grid-template-columns:minmax(220px,320px) minmax(180px,1fr); align-items:end; gap:12px; padding:12px; border:1px solid var(--border); background:var(--surface-soft); }
+.admin-volume-product-card__default-cost .admin-field { margin:0; }
+.admin-volume-product-card__default-cost p { margin:0; color:var(--text-secondary); font-size:11px; line-height:1.5; }
+.admin-volume-matrix-scroll { width:100%; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; border:1px solid var(--border); }
+.admin-volume-matrix { width:100%; min-width:740px; border-collapse:separate; border-spacing:0; table-layout:fixed; }
+.admin-volume-matrix th, .admin-volume-matrix td { min-width:160px; padding:10px; border-right:1px solid var(--border); border-bottom:1px solid var(--border); text-align:left; vertical-align:top; }
+.admin-volume-matrix thead th { position:sticky; top:0; z-index:1; background:var(--surface-soft); color:var(--text); font-size:12px; font-weight:800; }
+.admin-volume-matrix thead th:first-child, .admin-volume-matrix tbody th { position:sticky; left:0; z-index:2; width:90px; min-width:90px; background:var(--surface-soft); font-size:12px; }
+.admin-volume-matrix thead th:first-child { z-index:3; }
+.admin-volume-matrix td { background:var(--canvas); }
+.admin-volume-matrix__cell { display:grid; gap:8px; min-width:0; }
+.admin-volume-matrix__cell > label { display:grid; gap:4px; color:var(--text-muted); font-size:10px; font-weight:700; }
+.admin-volume-matrix__cell input { width:100%; min-width:0; min-height:36px; padding:7px 8px; border:1px solid var(--border); border-radius:7px; background:var(--surface); color:var(--text); font-size:12px; font-variant-numeric:tabular-nums; }
+.admin-volume-matrix__current-stock { color:var(--text-muted); font-size:10px; line-height:1.4; font-variant-numeric:tabular-nums; }
+.admin-volume-matrix__line-total { color:var(--success); font-size:10px; font-weight:700; }
+.admin-volume-matrix__not-listed { color:var(--text-muted); font-size:11px; }
+.admin-volume-product-card__footer { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; padding-top:10px; border-top:1px solid var(--border); color:var(--text-secondary); font-size:11px; }
+.admin-volume-receipt-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.admin-volume-receipt-summary > div { display:grid; gap:5px; min-width:0; padding:13px; border:1px solid var(--border); background:var(--surface-soft); }
+.admin-volume-receipt-summary span { color:var(--text-muted); font-size:10px; }
+.admin-volume-receipt-summary strong { overflow-wrap:anywhere; font-size:16px; font-variant-numeric:tabular-nums; }
+.admin-volume-matrix-submit { justify-self:start; }
+@media (max-width:760px) {
+  .admin-volume-product-picker__controls { grid-template-columns:minmax(0,1fr); }
+  .admin-volume-product-picker__controls .button { width:100%; }
+  .admin-volume-product-card { padding:12px; }
+  .admin-volume-product-card__heading { flex-direction:column; }
+  .admin-volume-product-card__default-cost { grid-template-columns:minmax(0,1fr); }
+  .admin-volume-receipt-summary { grid-template-columns:minmax(0,1fr); }
+  .admin-volume-matrix-submit { width:100%; }
+}
