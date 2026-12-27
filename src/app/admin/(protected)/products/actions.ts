@@ -1048,5 +1048,5 @@ export async function setProductStatus(formData: FormData) {
   if (error || !data) redirect("/admin/products/" + productId + "?error=status");
   await recordAdminAudit({ actorId: user.id, action: "product.status", entityType: "product", entityId: productId, before, after: data });
   revalidateCatalog();
-  redirect("/admin/products/all?status-updated=1");
+  redirect("/admin/products/all?status-updated=1&productId=" + encodeURIComponent(productId));
 }
