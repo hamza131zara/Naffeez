@@ -78,12 +78,12 @@ export default async function AdminInventoryPage({ searchParams }: {
         <li>Enter the <strong>new total quantity physically on hand</strong>, not the number of additional pieces.</li>
         <li>Enter a reason such as “Stock count correction” or “Damaged stock write-off”, then save the adjustment.</li>
       </ol>
-      <p className="admin-field-help"><strong>Receiving a new purchase?</strong> Use <Link href="/admin/inventory/volumes">Purchase volumes</Link> instead. That workflow adds the received quantities and records the actual purchase cost per unit for FIFO stock and profit reporting. Do not use this adjustment form as a purchase receipt.</p>
+      <p className="admin-field-help"><strong>Receiving a new purchase?</strong> Use <Link href="/admin/inventory/volumes">Receive stock</Link> instead. That workflow adds the received quantities and records the actual purchase cost per unit for FIFO stock and profit reporting. Do not use this adjustment form as a purchase receipt.</p>
       <p className="admin-field-help">A product with no size/colour rows must first be opened in Products → Edit → Sizes &amp; stock. Add a colour, tick the sizes you actually sell, enter each size&apos;s opening quantity and save that colour. Repeat for every colour.</p>
       <p className="admin-field-help"><strong>Important:</strong> if one row shows a combined label such as “S, M, L, XL”, open that product and use “Reassign existing combined-size stock”. Split it into one row per size. The new size quantities must add up exactly to the existing available quantity; do not guess the distribution.</p>
       <div className="admin-heading-actions">
         <Link className="button button--secondary" href="/admin/products">Open Products</Link>
-        <Link className="text-action" href="/admin/inventory/volumes">Receive a purchase volume ↗</Link>
+        <Link className="text-action" href="/admin/inventory/volumes">Receive stock ↗</Link>
       </div>
     </section>
 
@@ -128,7 +128,7 @@ export default async function AdminInventoryPage({ searchParams }: {
             <input type="hidden" name="variantId" value={variant.id} />
             <label className="admin-field"><span>New on-hand quantity</span><input name="quantityOnHand" type="number" min={reserved} max="1000000" step="1" required defaultValue={onHand} /></label>
             <label className="admin-field"><span>Low-stock threshold</span><input name="lowStockThreshold" type="number" min="0" max="1000000" step="1" required defaultValue={threshold} /></label>
-            <label className="admin-field admin-field--wide"><span>Reason for adjustment</span><input name="reason" required minLength={3} maxLength={300} placeholder="e.g. Physical count correction, damaged stock write-off" /><small>At least 3 characters. For new purchases, use Purchase volumes so the purchase cost is recorded.</small></label>
+            <label className="admin-field admin-field--wide"><span>Reason for adjustment</span><input name="reason" required minLength={3} maxLength={300} placeholder="e.g. Physical count correction, damaged stock write-off" /><small>At least 3 characters. For new purchases, use Receive stock so the supplier delivery and purchase cost are recorded.</small></label>
             <button className="button button--secondary" type="submit">Save corrected stock total</button>
           </form>
         </article>)}

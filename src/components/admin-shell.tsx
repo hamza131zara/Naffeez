@@ -48,7 +48,7 @@ const NAVIGATION: NavEntry[] = [
     label: "Inventory",
     items: [
       { label: "Stock overview", href: "/admin/inventory", roles: INVENTORY_ROLES },
-      { label: "Purchase volumes", href: "/admin/inventory/volumes", roles: INVENTORY_ROLES },
+      { label: "Receive stock", href: "/admin/inventory/volumes", roles: INVENTORY_ROLES },
       { label: "Sales & profit", href: "/admin/inventory/reports", roles: INVENTORY_ROLES }
     ],
     roles: INVENTORY_ROLES

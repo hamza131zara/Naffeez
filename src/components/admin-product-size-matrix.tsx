@@ -108,7 +108,7 @@ export function AdminProductSizeMatrix({
         <div className="admin-size-matrix__existing">
           <div className="admin-panel-heading">
             <div><p className="eyebrow">SAVED VARIANTS</p><h4>Current colour stock</h4>
-              <p>Sizes already listed here cannot be created again. Use Inventory to adjust their quantities.</p></div>
+              <p>Sizes already listed here cannot be created again. Use Receive stock to add pieces; use Stock overview only for physical-count corrections or write-offs.</p></div>
             <Link href={"/admin/inventory/volumes?productId=" + productId} className="text-action">Receive stock ↗</Link>
           </div>
           {Array.from(new Set(existingVariants.map((item) => item.colorName || "Unspecified colour"))).map((colorName) => {
