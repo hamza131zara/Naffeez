@@ -452,3 +452,27 @@ test("Products dropdown exposes dedicated All Products, Add New Product and Cate
   assert.ok(adminShell.includes('href: "/admin/collections"'));
   assert.ok(adminShell.includes('href: "/admin/journal"'));
 });
+
+
+test("Product pages keep each management task on its own dedicated destination", () => {
+  const allProducts = read("src/app/admin/(protected)/products/all/page.tsx");
+  const newProduct = read("src/app/admin/(protected)/products/new/page.tsx");
+  const categoriesPage = read("src/app/admin/(protected)/products/categories/page.tsx");
+  const landingPage = read("src/app/admin/(protected)/products/page.tsx");
+  const sectionNav = read("src/components/admin-product-section-nav.tsx");
+  const productActions = read("src/app/admin/(protected)/products/actions.ts");
+  assert.ok(allProducts.includes("Product list"));
+  assert.ok(!allProducts.includes("createProduct"));
+  assert.ok(!allProducts.includes("createCategory"));
+  assert.ok(newProduct.includes("action={createProduct}"));
+  assert.ok(newProduct.includes("Product identity"));
+  assert.ok(newProduct.includes("Pricing and product details"));
+  assert.ok(categoriesPage.includes("createCategory"));
+  assert.ok(categoriesPage.includes("setCategoryActive"));
+  assert.ok(landingPage.includes('redirect("/admin/products/all")'));
+  assert.ok(sectionNav.includes("All products"));
+  assert.ok(sectionNav.includes("Add new product"));
+  assert.ok(sectionNav.includes("Categories & sub-categories"));
+  assert.ok(productActions.includes('redirect("/admin/products/new?error=product&fields="'));
+  assert.ok(productActions.includes('redirect("/admin/products/categories?category-created=1")'));
+});
