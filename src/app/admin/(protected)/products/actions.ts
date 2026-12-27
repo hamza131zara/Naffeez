@@ -436,6 +436,46 @@ export async function createCategory(formData: FormData) {
   redirect("/admin/products/categories?category-created=1");
 }
 
+export async function updateCategory(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const parsed = z.object({
+    categoryId: z.string().uuid(),
+    name: z.string().trim().min(2).max(80),
+    slug: slugSchema,
+    description: z.string().trim().max(600),
+    sortOrder: z.coerce.number().int().min(0).max(10000)
+  }).safeParse({
+    categoryId: field(formData, "categoryId"),
+    name: field(formData, "name"),
+    slug: field(formData, "slug"),
+    description: field(formData, "description"),
+    sortOrder: field(formData, "sortOrder") || "0"
+  });
+  if (!parsed.success) redirect("/admin/products/categories?error=category");
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: before } = await admin.from("categories").select("*")
+    .eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
+  if (!before || !before.parent_id) redirect("/admin/products/categories?error=category-root");
+  const { data: parent } = await admin.from("categories").select("id,slug,parent_id,is_active")
+    .eq("id", before.parent_id).eq("deployment_environment", environment).maybeSingle();
+  if (!parent || parent.parent_id || !["tops", "bottoms"].includes(parent.slug)) {
+    redirect("/admin/products/categories?error=category-parent");
+  }
+  const { data, error } = await admin.from("categories").update({
+    name: parsed.data.name,
+    slug: parsed.data.slug,
+    description: parsed.data.description || null,
+    sort_order: parsed.data.sortOrder,
+    updated_at: new Date().toISOString()
+  }).eq("id", parsed.data.categoryId).eq("deployment_environment", environment)
+    .select("id,name,slug,description,sort_order,is_active").single();
+  if (error || !data) redirect("/admin/products/categories?error=category-update");
+  await recordAdminAudit({ actorId: user.id, action: "category.update", entityType: "category", entityId: data.id, before, after: data });
+  revalidateCatalog();
+  redirect("/admin/products/categories?category-updated=1");
+}
+
 export async function setCategoryActive(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const id = field(formData, "categoryId");
