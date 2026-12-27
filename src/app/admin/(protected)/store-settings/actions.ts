@@ -233,10 +233,6 @@ export async function saveHomepageCampaign(formData: FormData) {
     redirect(invalidVideoUrl ? "/admin/store-settings?error=campaign-video-url" : "/admin/store-settings?error=campaign");
   }
 
-  const enabledSlides = parsed.data.filter((slide) => slide.enabled);
-  if (enabledSlides.length === 0) {
-    redirect("/admin/store-settings?error=campaign-none-enabled");
-  }
   const missingMediaIndex = parsed.data.findIndex((slide, index) => slide.enabled
     && !slide.hero_video_url && !slide.hero_image_url
     && !campaignFiles[index].video && !campaignFiles[index].image);
