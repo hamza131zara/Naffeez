@@ -18,7 +18,9 @@ const customerAccount = read("src/app/account/page.tsx");
 const sizeChartLibrary = read("src/components/admin-size-chart-library.tsx");
 const sizeChartActions = read("src/app/admin/(protected)/store-settings/actions.ts");
 const storeSettings = read("src/components/admin-store-settings-page.tsx");
-const createProductPage = read("src/app/admin/(protected)/products/page.tsx");
+const createProductPage = read("src/app/admin/(protected)/products/all/page.tsx")
+  + read("src/app/admin/(protected)/products/new/page.tsx")
+  + read("src/app/admin/(protected)/products/categories/page.tsx");
 const editProductPage = read("src/app/admin/(protected)/products/[productId]/page.tsx");
 const invoicePreviewPage = read("src/app/admin/(protected)/invoices/preview/page.tsx");
 const invoicePreviewPdf = read("src/app/admin/(protected)/invoices/preview/pdf/route.ts");
