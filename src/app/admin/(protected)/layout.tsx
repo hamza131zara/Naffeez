@@ -1,6 +1,4 @@
-import { Suspense } from "react";
 import { AdminShell } from "@/components/admin-shell";
-import { AdminScrollRestoration } from "@/components/admin-scroll-restoration";
 import { requireAdmin } from "@/lib/supabase/authorization";
 import { hasAdminPermission } from "@/lib/supabase/permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -18,5 +16,5 @@ export default async function ProtectedAdminLayout({ children }: { children: Rea
       .eq("status", "new");
     newOrderCount = count ?? 0;
   }
-  return <AdminShell email={user.email || "Staff account"} role={role} newOrderCount={newOrderCount}><Suspense fallback={null}><AdminScrollRestoration /></Suspense>{children}</AdminShell>;
+  return <AdminShell email={user.email || "Staff account"} role={role} newOrderCount={newOrderCount}>{children}</AdminShell>;
 }
