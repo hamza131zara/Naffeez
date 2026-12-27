@@ -5,6 +5,7 @@ import { ProductStudio } from "@/components/product-studio";
 import { ProductRecommendations } from "@/components/product-recommendations";
 import { getPublishedProductBySlug, getPublishedProducts, getActiveCategories } from "@/lib/catalog/queries";
 import { getPublishedStorefrontContent } from "@/lib/storefront/content";
+import { DEFAULT_PRODUCT_DISPLAY_SETTINGS, type ProductDisplaySettings } from "@/lib/catalog/types";
 
 type Params = Promise<{ slug: string }>;
 
@@ -23,6 +24,11 @@ export default async function ProductStudioPage({ params }: { params: Params }) 
     getPublishedStorefrontContent("category_size_guides", { guides: {} as Record<string, unknown> })
   ]);
   if (!product) notFound();
+  const rawDisplaySettings = await getPublishedStorefrontContent(
+    "product_display_settings:" + product.id,
+    { ...DEFAULT_PRODUCT_DISPLAY_SETTINGS }
+  );
+  const displaySettings = { ...DEFAULT_PRODUCT_DISPLAY_SETTINGS, ...rawDisplaySettings } as ProductDisplaySettings;
 
   const category = categories.find((item) => item.id === product.categoryId);
   const parentCategory = category?.parentId ? categories.find((item) => item.id === category.parentId) : null;
@@ -51,6 +57,7 @@ export default async function ProductStudioPage({ params }: { params: Params }) 
       <ProductStudio
         product={product}
         sizeGuide={sizeGuide}
+        displaySettings={displaySettings}
         categoryLabel={[parentCategory?.name, category?.name].filter(Boolean).join(" / ") || "Products"}
       />
       <ProductRecommendations currentProduct={product} products={catalogue.products} categories={categories} />
