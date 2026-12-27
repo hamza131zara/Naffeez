@@ -10,11 +10,12 @@ import { getStockAvailabilityLabel, getVariantOptionStockLabel } from "@/lib/cat
 import { CategorySizeGuideDrawer, type CategorySizeGuide } from "@/components/category-size-guide-drawer";
 import { isSingleVariantSizeLabel } from "@/lib/cart/cart-helpers.mjs";
 
-export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode = false }: {
+export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode = false, displaySettings = DEFAULT_PRODUCT_DISPLAY_SETTINGS }: {
   product: Product;
   sizeGuide: CategorySizeGuide | null;
   categoryLabel: string;
   previewMode?: boolean;
+  displaySettings?: ProductDisplaySettings;
 }) {
   const isStagingSample = product.slug.startsWith("sample-");
   const activeVariants = product.variants.filter((variant) => variant.isActive);
