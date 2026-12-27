@@ -76,7 +76,7 @@ test("new products support parent category, sub-category, type and enabled size-
   assert.match(categoryFields, /name="categoryId"/);
   assert.match(categoryFields, /parentId/);
   assert.match(action, /parent_id: parsed\.data\.parentId/);
-  assert.match(action, /parentId: z\.string\(\)\.uuid\(\)/);
+  assert.match(action, /parentId: postgresUuidSchema/);
   assert.match(action, /product_type: parsed\.data\.productType/);
   assert.match(action, /size_guide_slug: parsed\.data\.sizeGuideSlug \|\| null/);
   assert.match(action, /hasEnabledSizeGuide/);

@@ -13,15 +13,19 @@ import { detectMediaFile, importPublicMediaUrl, type ImportedMedia } from "@/lib
 import { normalizeHomepageBlocks, type HomepageBlockRecord } from "@/lib/storefront/homepage-experience";
 import { isSingleVariantSizeLabel } from "@/lib/cart/cart-helpers.mjs";
 import type { Json } from "@/lib/supabase/database.types";
+import { isPostgresUuid } from "@/lib/validation/postgres-uuid.mjs";
 
 const slugSchema = z.string().trim().min(2).max(120).regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+// PostgreSQL's uuid column accepts any 128-bit UUID layout. Do not apply RFC
+// version/variant restrictions to existing database IDs, which may predate them.
+const postgresUuidSchema = z.string().refine(isPostgresUuid, "Enter a valid product identifier.");
 const productSchema = z.object({
   title: z.string().trim().min(2).max(160),
   slug: slugSchema,
   description: z.string().trim().max(12000),
   price: z.coerce.number().finite().min(0).max(10000000),
   compareAtPrice: z.string().trim().max(16).refine((value) => value === "" || /^\d+(?:\.\d{1,2})?$/.test(value)),
-  categoryId: z.string().uuid(),
+  categoryId: postgresUuidSchema,
   productType: z.enum(["stuff", "styles", "variant"]),
   sizeGuideSlug: z.string().trim().max(120),
   material: z.string().trim().max(120),
@@ -31,7 +35,7 @@ const productSchema = z.object({
   status: z.enum(["draft", "published", "archived"])
 });
 const variantSchema = z.object({
-  productId: z.string().uuid(),
+  productId: postgresUuidSchema,
   sku: z.string().trim().max(80),
   sizeLabel: z.string().trim().min(1).max(40).refine(isSingleVariantSizeLabel, "Enter one size per variant. Do not combine sizes with commas."),
   colorName: z.string().trim().max(80),
@@ -39,7 +43,7 @@ const variantSchema = z.object({
   priceOverride: z.string().trim(),
   initialStock: z.coerce.number().int().min(0).max(1000000)
 });
-const uuidSchema = z.string().uuid();
+const uuidSchema = postgresUuidSchema;
 
 function field(data: FormData, name: string) {
   return String(data.get(name) ?? "").trim();
@@ -427,7 +431,7 @@ export async function createCategory(formData: FormData) {
     slug: slugSchema,
     description: z.string().trim().max(600),
     sortOrder: z.coerce.number().int().min(0).max(10000),
-    parentId: z.string().uuid()
+    parentId: postgresUuidSchema
   });
   const parsed = schema.safeParse({
     name: field(formData, "name"),
@@ -462,7 +466,7 @@ export async function createCategory(formData: FormData) {
 export async function updateCategory(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const parsed = z.object({
-    categoryId: z.string().uuid(),
+    categoryId: postgresUuidSchema,
     name: z.string().trim().min(2).max(80),
     slug: slugSchema,
     description: z.string().trim().max(600),
