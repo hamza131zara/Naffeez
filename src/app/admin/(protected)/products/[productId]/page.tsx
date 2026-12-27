@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
-product formatter importimport { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hasAdminPermission, requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import {
