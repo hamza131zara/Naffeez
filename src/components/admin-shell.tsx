@@ -93,16 +93,26 @@ export function AdminShell({ children, email, role, newOrderCount = 0 }: {
 
   useEffect(() => {
     const storageKey = "naffeez-admin-scroll-position";
+    let observer: MutationObserver | null = null;
+    let cleanupTimer: number | null = null;
+
+    const stopWatching = () => {
+      observer?.disconnect();
+      observer = null;
+      if (cleanupTimer !== null) window.clearTimeout(cleanupTimer);
+      cleanupTimer = null;
+    };
+
     const restore = () => {
       try {
         const raw = window.sessionStorage.getItem(storageKey);
-        if (!raw) return false;
+        if (!raw) return true;
         const saved = JSON.parse(raw) as { path?: string; search?: string; top?: number; left?: number; at?: number };
         if (saved.path !== window.location.pathname || !Number.isFinite(saved.at) || Date.now() - Number(saved.at) > 30000) {
           window.sessionStorage.removeItem(storageKey);
-          return false;
+          return true;
         }
-        if (!document.querySelector(".auth-message--success, .auth-message--error, [role='alert'].auth-message, [role='status'].auth-message")) return false;
+        if (!document.querySelector(".admin-main .auth-message--success, .admin-main .auth-message--error, .admin-main [role='alert'].auth-message, .admin-main [role='status'].auth-message")) return false;
         window.sessionStorage.removeItem(storageKey);
         window.requestAnimationFrame(() => window.scrollTo({
           top: Number(saved.top) || 0,
@@ -112,8 +122,17 @@ export function AdminShell({ children, email, role, newOrderCount = 0 }: {
         return true;
       } catch {
         window.sessionStorage.removeItem(storageKey);
-        return false;
+        return true;
       }
+    };
+
+    const watchForSaveResult = () => {
+      stopWatching();
+      observer = new MutationObserver(() => {
+        if (restore()) stopWatching();
+      });
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      cleanupTimer = window.setTimeout(stopWatching, 30000);
     };
 
     const onSubmit = (event: Event) => {
@@ -127,26 +146,24 @@ export function AdminShell({ children, email, role, newOrderCount = 0 }: {
           left: window.scrollX,
           at: Date.now()
         }));
+        watchForSaveResult();
       } catch {
         // Scroll preservation is a convenience; it must never block a save.
       }
     };
 
     document.addEventListener("submit", onSubmit, true);
-    if (!restore()) {
-      const observer = new MutationObserver(() => {
-        if (restore()) observer.disconnect();
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
-      const cleanup = window.setTimeout(() => observer.disconnect(), 30000);
-      return () => {
-        document.removeEventListener("submit", onSubmit, true);
-        observer.disconnect();
-        window.clearTimeout(cleanup);
-      };
+    try {
+      if (window.sessionStorage.getItem(storageKey) && !restore()) watchForSaveResult();
+    } catch {
+      // Storage may be disabled by browser privacy settings.
     }
-    return () => document.removeEventListener("submit", onSubmit, true);
+    return () => {
+      document.removeEventListener("submit", onSubmit, true);
+      stopWatching();
+    };
   }, []);
+
   const visibleNavigation = NAVIGATION.filter((entry) => !entry.roles || entry.roles.includes(role));
 
   function isActiveLink(item: NavLink) {
