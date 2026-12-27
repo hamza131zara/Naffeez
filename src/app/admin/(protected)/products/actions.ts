@@ -496,7 +496,7 @@ export async function updateCategory(formData: FormData) {
   if (error || !data) redirect("/admin/products/categories?error=category-update");
   await recordAdminAudit({ actorId: user.id, action: "category.update", entityType: "category", entityId: data.id, before, after: data });
   revalidateCatalog();
-  redirect("/admin/products/categories?category-updated=1");
+  redirect("/admin/products/categories?category-updated=" + encodeURIComponent(parsed.data.categoryId)");
 }
 
 export async function setCategoryActive(formData: FormData) {
@@ -513,7 +513,7 @@ export async function setCategoryActive(formData: FormData) {
   if (error || !data) redirect("/admin/products/categories?error=category-save");
   await recordAdminAudit({ actorId: user.id, action: "category.visibility", entityType: "category", entityId: id, before, after: data });
   revalidateCatalog();
-  redirect("/admin/products/categories?category-updated=1");
+  redirect("/admin/products/categories?category-active-updated=" + encodeURIComponent(categoryId)");
 }
 
 export async function createProductVariant(formData: FormData) {
