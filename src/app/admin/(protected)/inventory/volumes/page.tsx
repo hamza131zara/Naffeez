@@ -135,7 +135,7 @@ export default async function AdminInventoryVolumesPage({ searchParams }: {
     {params.received && <p className="auth-message auth-message--success" role="status">Purchase receipt saved. Stock, purchase-cost batches and FIFO records have been updated.</p>}
     <section className="admin-settings-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">NEW RECEIPT</p><h2>Record incoming stock</h2>
-        <p>Choose one or more products. Enter quantities at the size × colour intersection. Use a default purchase cost per product and override only when a specific SKU differs.</p></div></div>
+        <p>Choose one or more products. Enter quantities at the size × colour intersection. Use a default purchase cost per product and override only when a specific SKU differs. Each receipt keeps its actual acquisition costs and FIFO sales history for accurate cost-of-goods reporting.</p></div></div>
       <InventoryVolumeReceiptForm products={productOptions} initialProductId={params.productId || ""} />
     </section>
     <section className="admin-settings-panel">

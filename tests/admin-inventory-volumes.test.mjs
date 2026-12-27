@@ -182,7 +182,7 @@ test("admin sidebar groups remain role-filtered and mobile responsive", () => {
 
 
 test("purchase receiving uses a product size-by-colour matrix and adds quantities to existing SKUs", () => {
-  assert.ok(volumePage.includes("size × colour quantities"));
+  assert.ok(volumePage.includes("size × colour intersection"));
   assert.ok(volumeForm.includes("Receive {formatNumber(totalUnits)} pieces into inventory"));
   assert.ok(volumeForm.includes("Existing stock is reference only"));
   assert.ok(volumeForm.includes("quantityOnHand"));
