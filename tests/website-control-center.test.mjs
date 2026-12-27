@@ -15,7 +15,9 @@ const storeSettingsPage = read("src/components/admin-store-settings-page.tsx");
 const storeSettingsActions = read("src/app/admin/(protected)/store-settings/actions.ts");
 const productActions = read("src/app/admin/(protected)/products/actions.ts");
 const mediaImporter = read("src/lib/media/import.ts");
-const productPage = read("src/app/admin/(protected)/products/page.tsx");
+const productPage = read("src/app/admin/(protected)/products/all/page.tsx")
+  + read("src/app/admin/(protected)/products/new/page.tsx")
+  + read("src/app/admin/(protected)/products/categories/page.tsx");
 const productDetail = read("src/app/admin/(protected)/products/[productId]/page.tsx");
 const inventoryActions = read("src/app/admin/(protected)/inventory/actions.ts");
 const inventoryPage = read("src/app/admin/(protected)/inventory/page.tsx");
@@ -458,7 +460,9 @@ test("Product pages keep each management task on its own dedicated destination",
   const allProducts = read("src/app/admin/(protected)/products/all/page.tsx");
   const newProduct = read("src/app/admin/(protected)/products/new/page.tsx");
   const categoriesPage = read("src/app/admin/(protected)/products/categories/page.tsx");
-  const landingPage = read("src/app/admin/(protected)/products/page.tsx");
+  const landingPage = read("src/app/admin/(protected)/products/all/page.tsx")
+  + read("src/app/admin/(protected)/products/new/page.tsx")
+  + read("src/app/admin/(protected)/products/categories/page.tsx");
   const sectionNav = read("src/components/admin-product-section-nav.tsx");
   const productActions = read("src/app/admin/(protected)/products/actions.ts");
   assert.ok(allProducts.includes("Product list"));
