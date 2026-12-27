@@ -42,7 +42,7 @@ test("inventory errors are classified and recorded without exposing raw database
 test("new purchase receipts and physical stock corrections are clearly separated", () => {
   assert.match(inventoryPage, /Use this screen for physical stock-count corrections/);
   assert.match(inventoryPage, /Receiving a new purchase\?/);
-  assert.match(inventoryPage, /Purchase volumes/);
+  assert.match(inventoryPage, /Receive stock/);
   assert.match(inventoryPage, /actual purchase cost per unit/);
   assert.match(inventoryActions, /admin_receive_inventory_volume/);
   assert.match(volumeForm, /name="quantity"/);

@@ -16,6 +16,7 @@ const productPage = read("src/app/admin/(protected)/products/all/page.tsx")
   + read("src/app/admin/(protected)/products/new/page.tsx")
   + read("src/app/admin/(protected)/products/categories/page.tsx");
 const productDetail = read("src/app/admin/(protected)/products/[productId]/page.tsx");
+const productSizeMatrix = read("src/components/admin-product-size-matrix.tsx");
 const inventoryActions = read("src/app/admin/(protected)/inventory/actions.ts");
 const inventoryPage = read("src/app/admin/(protected)/inventory/page.tsx");
 const volumePage = read("src/app/admin/(protected)/inventory/volumes/page.tsx");
@@ -173,7 +174,7 @@ test("inventory sales reporting splits dispatched units by voucher and calculate
 test("admin sidebar groups remain role-filtered and mobile responsive", () => {
   assert.match(adminShell, /label: "Orders"[\s\S]*items:/);
   assert.match(adminShell, /label: "Products"[\s\S]*items:/);
-  assert.match(adminShell, /label: "Inventory"[\s\S]*Purchase volumes[\s\S]*Sales & profit/);
+  assert.match(adminShell, /label: "Inventory"[\s\S]*Receive stock[\s\S]*Sales & profit/);
   assert.match(adminShell, /<details className="admin-nav__group"/);
   assert.match(adminShell, /item\.roles\.includes\(role\)/);
   assert.match(css, /admin-nav__group-summary/);
@@ -202,11 +203,15 @@ test("purchase receiving and stock corrections accept all PostgreSQL UUID bit pa
   assert.ok(!inventoryActions.includes("z.string().uuid()"));
 });
 
-test("stock receiving can be opened from a product and gallery metrics include shared media", () => {
+test("stock receiving can be opened from a product and every restocking link uses the receive workflow", () => {
   assert.ok(productDetail.includes("/admin/inventory/volumes?productId="));
   assert.ok(inventoryPage.includes("Receive stock"));
+  assert.ok(inventoryPage.includes("For new purchases, use Receive stock"));
   assert.ok(productDetail.includes("Gallery media:"));
   assert.ok(productDetail.includes("!entry.variant_id"));
+  assert.ok(productSizeMatrix.includes("Use Receive stock to add pieces"));
+  assert.ok(adminShell.includes('{ label: "Receive stock"'));
+  assert.ok(!adminShell.includes('{ label: "Purchase volumes"'));
 });
 
 test("generated Supabase types describe new inventory entities and RPC", () => {
