@@ -6,8 +6,7 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 
 const migration = read("supabase/migrations/20261130210313_public_variant_available_quantity.sql");
 const queries = read("src/lib/catalog/queries.ts");
-const types = read("src/lib/catalog/types.ts");
-const studio = read("src/components/product-studio.tsx");
+unused test fixtureconst studio = read("src/components/product-studio.tsx");
 const selector = read("src/components/product-variant-selector.tsx");
 const css = read("src/app/globals.css");
 const databaseTypes = read("src/lib/supabase/database.types.ts");
