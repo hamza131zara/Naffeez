@@ -37,7 +37,9 @@ const NAVIGATION: NavEntry[] = [
   {
     label: "Products",
     items: [
-      { label: "All products", href: "/admin/products", roles: CONTENT_ROLES },
+      { label: "All products", href: "/admin/products/all", roles: CONTENT_ROLES },
+      { label: "Add new product", href: "/admin/products/new", roles: CONTENT_ROLES },
+      { label: "Categories & sub-categories", href: "/admin/products/categories", roles: CONTENT_ROLES },
       { label: "Collections", href: "/admin/collections", roles: CONTENT_ROLES },
       { label: "Journal & Pages", href: "/admin/journal", roles: CONTENT_ROLES }
     ]
