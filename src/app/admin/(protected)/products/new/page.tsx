@@ -106,6 +106,7 @@ export default async function AdminNewProductPage({ searchParams }: {
             <label className="admin-field"><span>Season</span><input name="season" list="naffeez-season-options" maxLength={120} placeholder="Winter, summer, seasonal…" /></label>
             <datalist id="naffeez-season-options"><option value="Winter" /><option value="Summer" /><option value="Seasonal" /><option value="All season" /><option value="Spring" /><option value="Autumn" /></datalist>
           </div>
+        </section>
         <section className="admin-product-create-step">
           <div className="admin-product-create-step__heading"><span>03</span><div><h3>Customer-facing details</h3><p>Choose which information customers should see on this product page. You can change these options later.</p></div></div>
           <fieldset className="admin-product-display-options">
