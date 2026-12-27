@@ -3,9 +3,9 @@
   "bomFormat": "CycloneDX",
   "specVersion": "1.7",
   "version": 1,
-  "serialNumber": "urn:uuid:ba99e256-e249-4fd6-ae52-1ab6386d2c35",
+  "serialNumber": "urn:uuid:52a63535-ec6a-4d2e-b451-ee3dab4cab9d",
   "metadata": {
-    "timestamp": "2026-12-27T16:55:38.599Z",
+    "timestamp": "2026-12-27T19:41:35.136Z",
     "tools": {
       "components": [
         {
@@ -100,7 +100,25 @@
       "name": "naffeez",
       "version": "0.1.0",
       "bom-ref": "naffeez@0.1.0",
-      "purl": "pkg:npm/naffeez@0.1.0",
+      "description": "Naffeez is a premium men's fashion e-commerce platform for Pakistan, with a responsive storefront, product discovery, wishlist, comparison, cart, guest checkout, inventory and order management, invoices and WhatsApp support.",
+      "purl": "pkg:npm/naffeez@0.1.0?vcs_url=git%2Bhttps%3A%2F%2Fgithub.com%2Fhamza131zara%2FNaffeez.git",
+      "externalReferences": [
+        {
+          "url": "git+https://github.com/hamza131zara/Naffeez.git",
+          "type": "vcs",
+          "comment": "as detected from PackageJson property \"repository.url\""
+        },
+        {
+          "url": "https://naffeezz.com",
+          "type": "website",
+          "comment": "as detected from PackageJson property \"homepage\""
+        },
+        {
+          "url": "https://github.com/hamza131zara/Naffeez/issues",
+          "type": "issue-tracker",
+          "comment": "as detected from PackageJson property \"bugs.url\""
+        }
+      ],
       "properties": [
         {
           "name": "cdx:npm:package:constraint:engine:node",
