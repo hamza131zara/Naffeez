@@ -77,7 +77,7 @@ export default async function AdminAllProductsPage({ searchParams }: {
             </tr>;
           })}</tbody>
         </table>
-      </div> : <div className="empty-state"><h2>No products have been added.</h2><p>Create your first product as a draft, then add its colours, sizes, stock and gallery before publishing.</p></div>}
+      </div> : <div className="empty-state"><h2>No products have been added.</h2><p>Create your first product as a draft, then add its colours, sizes, stock and gallery before publishing.</p>{canManage && <Link className="button button--primary" href="/admin/products/new">Add new product</Link>}</div>}
     </section>
 
 
