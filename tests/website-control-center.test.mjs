@@ -443,3 +443,12 @@ test("homepage section visibility has a single authoritative editor and no dupli
   assert.ok(!settings.includes('name="show_journal"'));
   assert.ok(manager.includes("Enable this homepage section"));
 });
+
+
+test("Products dropdown exposes dedicated All Products, Add New Product and Categories pages", () => {
+  assert.ok(adminShell.includes('href: "/admin/products/all"'));
+  assert.ok(adminShell.includes('href: "/admin/products/new"'));
+  assert.ok(adminShell.includes('href: "/admin/products/categories"'));
+  assert.ok(adminShell.includes('href: "/admin/collections"'));
+  assert.ok(adminShell.includes('href: "/admin/journal"'));
+});
