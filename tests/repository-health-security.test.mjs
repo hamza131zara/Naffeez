@@ -8,6 +8,7 @@ const codeql = read(".github/workflows/codeql.yml");
 const lockRelease = read(".github/workflows/lock-and-release.yml");
 const license = read("LICENSE");
 const readme = read("README.md");
+const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 
 test("CI tests both the default branch and the separate Production release-candidate branch", () => {
   assert.match(ci, /pull_request:[\s\S]*naffeez-production-release-candidate-\*/);
@@ -52,4 +53,11 @@ test("repository hardening keeps the Naffeez source proprietary", () => {
   assert.match(license, /No open-source license is granted/);
   assert.match(readme, /Public visibility does not grant permission/);
   assert.match(readme, /sbom\/naffeez\.cdx\.json/);
+});
+
+test("production Zod is on the patched release and ESLint satisfies Next.js plugin peer ranges", () => {
+  const [major, minor, patch] = packageJson.dependencies.zod.split(".").map(Number);
+  const zodIsPatched = major > 4 || (major === 4 && (minor > 6 || (minor === 6 && patch >= 6)));
+  assert.ok(zodIsPatched, "zod must be 4.6.6 or newer to resolve GHSA-mrhx-c7xc-m3w5");
+  assert.equal(packageJson.devDependencies.eslint, "9.39.5");
 });
