@@ -138,7 +138,7 @@ export async function updateProductHomepagePlacements(formData: FormData) {
     requested.productStudio || requested.editorialLeft || requested.editorialRight
   );
   if (product.status !== "published" && hasPlacement) {
-    redirect("/admin/products/" + productId + "?placement-error=publish-first#homepage-placements");
+    redirect("/admin/products/" + productId + "?placement-error=publish-first");
   }
 
   const beforeValue = currentContent?.value_json && typeof currentContent.value_json === "object"
@@ -162,7 +162,7 @@ export async function updateProductHomepagePlacements(formData: FormData) {
 
   if (!updateOrderedSlot("selectedPieces", requested.selectedPieces, 8)
     || !updateOrderedSlot("spotlights", requested.spotlights, 3)) {
-    redirect("/admin/products/" + productId + "?placement-error=occupied#homepage-placements");
+    redirect("/admin/products/" + productId + "?placement-error=occupied");
   }
 
   const updateSingle = (blockId: "productStudio" | "editorialLeft" | "editorialRight", enabled: boolean) => {
@@ -178,7 +178,7 @@ export async function updateProductHomepagePlacements(formData: FormData) {
   if (!updateSingle("productStudio", requested.productStudio)
     || !updateSingle("editorialLeft", requested.editorialLeft)
     || !updateSingle("editorialRight", requested.editorialRight)) {
-    redirect("/admin/products/" + productId + "?placement-error=occupied#homepage-placements");
+    redirect("/admin/products/" + productId + "?placement-error=occupied");
   }
 
   const nextValue = { ...beforeValue, blocks: nextBlocks };
@@ -190,7 +190,7 @@ export async function updateProductHomepagePlacements(formData: FormData) {
     updated_by: user.id,
     updated_at: new Date().toISOString()
   }, { onConflict: "key,deployment_environment" });
-  if (error) redirect("/admin/products/" + productId + "?placement-error=save#homepage-placements");
+  if (error) redirect("/admin/products/" + productId + "?placement-error=save");
 
   await recordAdminAudit({
     actorId: user.id,
@@ -203,7 +203,7 @@ export async function updateProductHomepagePlacements(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/admin/store-settings");
   revalidatePath("/admin/products/" + productId);
-  redirect("/admin/products/" + productId + "?placements-updated=1#homepage-placements");
+  redirect("/admin/products/" + productId + "?placements-updated=1");
 }
 
 
@@ -315,7 +315,7 @@ export async function updateProduct(formData: FormData) {
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("products").select("*").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
-  if (!before) redirect("/admin/products/" + productId + "?error=missing#product-details-feedback");
+  if (!before) redirect("/admin/products/" + productId + "?error=missing");
   if (!(await isAllowedCatalogueSubcategory(
     admin, environment, parsed.data.categoryId, parsed.data.categoryId !== before.category_id
   ))) {
@@ -345,11 +345,11 @@ export async function updateProduct(formData: FormData) {
     updated_at: now
   }).eq("id", productId).eq("deployment_environment", environment).select("id,title,slug,status,base_price_minor").single();
 
-  if (error || !data) redirect("/admin/products/" + productId + "?error=save#product-details-feedback");
+  if (error || !data) redirect("/admin/products/" + productId + "?error=save");
   const { error: displaySettingsError } = await saveProductDisplaySettings(
     admin, environment, productId, user.id, productDisplaySettingsFromForm(formData)
   );
-  if (displaySettingsError) redirect("/admin/products/" + productId + "?error=display-settings#product-details-feedback");
+  if (displaySettingsError) redirect("/admin/products/" + productId + "?error=display-settings");
   revalidatePath("/admin/products/" + productId);
   revalidatePath("/products/" + before.slug);
   revalidatePath("/products/" + data.slug);
@@ -362,7 +362,7 @@ export async function updateProduct(formData: FormData) {
     after: data
   });
   revalidateCatalog();
-  redirect("/admin/products/" + productId + "?updated=1#product-details-feedback");
+  redirect("/admin/products/" + productId + "?updated=1");
 }
 
 export async function deleteProduct(formData: FormData) {
