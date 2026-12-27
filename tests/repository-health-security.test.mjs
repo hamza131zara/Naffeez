@@ -57,10 +57,10 @@ test("automated lockfile and SBOM refreshes use a protected PR flow instead of w
   assert.match(lockRelease, /actions: write/);
   assert.match(lockRelease, /pull-requests: write/);
   assert.match(lockRelease, /gh pr create/);
-  assert.match(lockRelease, /gh workflow run ci\\.yml/);
-  assert.match(lockRelease, /gh workflow run codeql\\.yml/);
-  assert.match(lockRelease, /automation\\/lockfile-sbom/);
-  assert.match(lockRelease, /TARGET_SHA="\\$\\{GITHUB_SHA\\}"/);
+  assert.ok(lockRelease.includes("gh workflow run ci.yml"));
+  assert.ok(lockRelease.includes("gh workflow run codeql.yml"));
+  assert.ok(lockRelease.includes("automation/lockfile-sbom"));
+  assert.ok(lockRelease.includes('TARGET_SHA="${GITHUB_SHA}"'));
   assert.ok(!lockRelease.includes("git push origin HEAD:main"));
 });
 
