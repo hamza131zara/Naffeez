@@ -26,6 +26,24 @@ export type ProductVariant = {
   isInStock: boolean;
 };
 
+export type ProductDisplaySettings = {
+  showDescription: boolean;
+  showFit: boolean;
+  showFabric: boolean;
+  showSeason: boolean;
+  showSizeGuide: boolean;
+  showDeliveryReturns: boolean;
+};
+
+export const DEFAULT_PRODUCT_DISPLAY_SETTINGS: ProductDisplaySettings = {
+  showDescription: true,
+  showFit: true,
+  showFabric: true,
+  showSeason: true,
+  showSizeGuide: true,
+  showDeliveryReturns: true
+};
+
 export type Product = {
   id: string;
   slug: string;
