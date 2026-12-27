@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductStudio } from "@/components/product-studio";
-import type { Product, ProductMedia } from "@/lib/catalog/types";
+import { DEFAULT_PRODUCT_DISPLAY_SETTINGS, type Product, type ProductDisplaySettings, type ProductMedia } from "@/lib/catalog/types";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { requireAdminPermission } from "@/lib/supabase/permissions";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
@@ -20,16 +20,21 @@ export default async function AdminProductPreviewPage({ params }: { params: Para
 
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const [{ data: rawProduct }, { data: categories }, { data: sizeGuideRow }] = await Promise.all([
+  const [{ data: rawProduct }, { data: categories }, { data: sizeGuideRow }, { data: displaySettingsRow }] = await Promise.all([
     admin.from("products")
       .select("id,slug,title,description,base_price_minor,compare_at_price_minor,category_id,product_type,size_guide_slug,material,fit,season,product_variants(id,sku,size_label,color_name,color_code,price_override_minor,is_active,inventory_levels(quantity_on_hand,quantity_reserved)),product_media(id,storage_path,alt_text,sort_order,media_role,media_type,variant_id,zoom_storage_path,detail_label,poster_storage_path)")
       .eq("id", productId)
       .eq("deployment_environment", environment)
       .maybeSingle(),
     admin.from("categories").select("id,name,slug,parent_id").eq("deployment_environment", environment),
-    admin.from("storefront_content").select("value_json").eq("key", "category_size_guides").eq("deployment_environment", environment).maybeSingle()
+    admin.from("storefront_content").select("value_json").eq("key", "category_size_guides").eq("deployment_environment", environment).maybeSingle(),
+    admin.from("storefront_content").select("value_json").eq("key", "product_display_settings:" + productId).eq("deployment_environment", environment).maybeSingle()
   ]);
   if (!rawProduct) notFound();
+  const rawDisplaySettings = displaySettingsRow?.value_json && typeof displaySettingsRow.value_json === "object" && !Array.isArray(displaySettingsRow.value_json)
+    ? displaySettingsRow.value_json as Partial<ProductDisplaySettings>
+    : {};
+  const displaySettings = { ...DEFAULT_PRODUCT_DISPLAY_SETTINGS, ...rawDisplaySettings };
 
   const gallery = (await Promise.all((rawProduct.product_media || []).map(async (media): Promise<ProductMedia | null> => {
     let src = "";
@@ -129,7 +134,7 @@ export default async function AdminProductPreviewPage({ params }: { params: Para
           <Link className="text-action" href={"/products/" + rawProduct.slug} target="_blank" rel="noreferrer">Open public page ↗</Link>
         </div>
       </div>
-      <ProductStudio product={product} sizeGuide={sizeGuide} categoryLabel={[parentCategory?.name, category?.name].filter(Boolean).join(" / ") || "Products"} previewMode />
+      <ProductStudio product={product} sizeGuide={sizeGuide} displaySettings={displaySettings} categoryLabel={[parentCategory?.name, category?.name].filter(Boolean).join(" / ") || "Products"} previewMode />
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import type { Product } from "@/lib/catalog/types";
+import { DEFAULT_PRODUCT_DISPLAY_SETTINGS, type Product, type ProductDisplaySettings } from "@/lib/catalog/types";
 import { ProductGallery } from "@/components/product-gallery";
 import { AddToBagButton } from "@/components/add-to-bag-button";
 import { formatPKR } from "@/lib/format";
@@ -10,11 +10,12 @@ import { getStockAvailabilityLabel, getVariantOptionStockLabel } from "@/lib/cat
 import { CategorySizeGuideDrawer, type CategorySizeGuide } from "@/components/category-size-guide-drawer";
 import { isSingleVariantSizeLabel } from "@/lib/cart/cart-helpers.mjs";
 
-export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode = false }: {
+export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode = false, displaySettings = DEFAULT_PRODUCT_DISPLAY_SETTINGS }: {
   product: Product;
   sizeGuide: CategorySizeGuide | null;
   categoryLabel: string;
   previewMode?: boolean;
+  displaySettings?: ProductDisplaySettings;
 }) {
   const isStagingSample = product.slug.startsWith("sample-");
   const activeVariants = product.variants.filter((variant) => variant.isActive);
@@ -74,7 +75,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
         {previewMode && <p className="admin-preview-notice">Preview only · This page is visible to authorised admins. Add to bag is disabled.</p>}
         {isStagingSample && <p className="sample-content-badge sample-content-badge--inline">STAGING SAMPLE · NOT FOR SALE</p>}
         <h1>{product.title}</h1>
-        {product.fit && <p className="product-details__fit">{product.fit} FIT</p>}
+        {displaySettings.showFit && product.fit && <p className="product-details__fit">{product.fit} FIT</p>}
         {isStagingSample && <p className="sample-content-note">Demonstration product. The displayed price, photos and stock are sample data only and this item cannot be purchased.</p>}
         {sizeOptionsNeedCorrection && !isStagingSample && <p className="auth-message auth-message--error" role="status">This product&apos;s size options need to be separated into individual size variants before customers can purchase it. Please ask the store team to correct the variants.</p>}
         <div className="product-details__price-line">
@@ -116,7 +117,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
 
         <div className="product-size-guide-row product-size-guide-row--selector">
           <span className="variant-group__title">Select size</span>
-          <button type="button" className="product-size-guide-button" onClick={() => setSizeGuideOpen(true)}>SIZE GUIDE <span aria-hidden="true">↗</span></button>
+          {displaySettings.showSizeGuide && <button type="button" className="product-size-guide-button" onClick={() => setSizeGuideOpen(true)}>SIZE GUIDE <span aria-hidden="true">↗</span></button>}
         </div>
         {sizes.length > 0 && (
           <div className="variant-group">
@@ -155,28 +156,28 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
         )}
         <AddToBagButton product={product} variantId={selectedVariant?.id ?? ""} disabled={!canAdd} disabledReason={addToBagDisabledReason} />
 
-        <details className="product-detail-accordion" open>
+        {displaySettings.showDescription && <details className="product-detail-accordion" open>
           <summary>Product description</summary>
           <div className="product-detail-accordion__body">
             <p>{product.description || "A considered Naffeez piece, designed for versatile everyday wear."}</p>
-            {product.fit && <p><strong>Fit:</strong> {product.fit}</p>}
+            {displaySettings.showFit && product.fit && <p><strong>Fit:</strong> {product.fit}</p>}
           </div>
-        </details>
-        <details className="product-detail-accordion">
+        </details>}
+        {(displaySettings.showFabric || displaySettings.showSeason) && (product.material || product.season) && <details className="product-detail-accordion">
           <summary>Product details & composition</summary>
           <div className="product-detail-accordion__body">
-            {product.material && <p><strong>Fabric:</strong> {product.material}</p>}
-            {product.season && <p><strong>Season:</strong> {product.season}</p>}
-            <p>For care instructions, follow the garment label supplied with the final product.</p>
+            {displaySettings.showFabric && product.material && <p><strong>Fabric:</strong> {product.material}</p>}
+            {displaySettings.showSeason && product.season && <p><strong>Season:</strong> {product.season}</p>}
+            {displaySettings.showFabric && <p>For care instructions, follow the garment label supplied with the final product.</p>}
           </div>
-        </details>
-        <details className="product-detail-accordion">
+        </details>}
+        {displaySettings.showDeliveryReturns && <details className="product-detail-accordion">
           <summary>Deliveries & returns</summary>
           <div className="product-detail-accordion__body">
             <p>Review the current Naffeez delivery, exchange and return information before placing an order.</p>
             <Link href="/shipping-returns" className="text-link">Read deliveries & returns ↗</Link>
           </div>
-        </details>
+        </details>}
         {isStagingSample && <p className="size-guide-note">All prices and stock on this sample listing are placeholders for Staging review only.</p>}
         <a className="whatsapp-link" href="/contact">Ask Naffeez about this product ↗</a>
       </section>

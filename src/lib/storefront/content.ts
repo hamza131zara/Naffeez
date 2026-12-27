@@ -5,7 +5,11 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { getDeploymentEnvironment } from "@/lib/deployment/environment";
 import type { Json } from "@/lib/supabase/database.types";
 
-export type StorefrontContentKey = "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides" | "homepage_experience" | "store_navigation";
+export type StorefrontContentKey = "announcement" | "homepage_campaign" | "social_links" | "homepage_sections" | "category_size_guides" | "homepage_experience" | "store_navigation" | `product_display_settings:${string}`;
+
+export function productDisplaySettingsKey(productId: string): StorefrontContentKey {
+  return `product_display_settings:${productId}`;
+}
 
 const readPublishedStorefrontContent = cache(async (
   key: StorefrontContentKey,

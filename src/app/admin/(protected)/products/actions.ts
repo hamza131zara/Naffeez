@@ -45,6 +45,51 @@ function field(data: FormData, name: string) {
   return String(data.get(name) ?? "").trim();
 }
 
+function productDisplaySettingsFromForm(formData: FormData) {
+  return {
+    showDescription: field(formData, "showDescription") === "on",
+    showFit: field(formData, "showFit") === "on",
+    showFabric: field(formData, "showFabric") === "on",
+    showSeason: field(formData, "showSeason") === "on",
+    showSizeGuide: field(formData, "showSizeGuide") === "on",
+    showDeliveryReturns: field(formData, "showDeliveryReturns") === "on"
+  };
+}
+
+async function saveProductDisplaySettings(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  environment: string,
+  productId: string,
+  userId: string,
+  settings: ReturnType<typeof productDisplaySettingsFromForm>
+) {
+  return admin.from("storefront_content").upsert({
+    key: "product_display_settings:" + productId,
+    deployment_environment: environment,
+    value_json: settings as Json,
+    is_published: true,
+    updated_by: userId,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "key,deployment_environment" });
+}
+
+async function productPublicationReadiness(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  environment: string,
+  productId: string
+): Promise<{ hasActiveVariant: boolean; hasProductPhoto: boolean }> {
+  const [{ data: variants }, { data: photos }] = await Promise.all([
+    admin.from("product_variants").select("id")
+      .eq("product_id", productId).eq("deployment_environment", environment).eq("is_active", true).limit(1),
+    admin.from("product_media").select("id")
+      .eq("product_id", productId).eq("media_type", "image").neq("media_role", "zoom").limit(1)
+  ]);
+  return {
+    hasActiveVariant: Boolean(variants?.length),
+    hasProductPhoto: Boolean(photos?.length)
+  };
+}
+
 function safeMediaError(error: unknown): string {
   const raw = error instanceof Error ? error.message : "The media file could not be imported.";
   return raw.replaceAll("\n", " ").replaceAll("\r", " ").trim().slice(0, 220);
@@ -77,6 +122,9 @@ async function hasEnabledSizeGuide(
 
 function revalidateCatalog() {
   revalidatePath("/admin/products");
+  revalidatePath("/admin/products/all");
+  revalidatePath("/admin/products/new");
+  revalidatePath("/admin/products/categories");
   revalidatePath("/admin/inventory");
   revalidatePath("/shop");
   revalidatePath("/");
@@ -107,7 +155,7 @@ export async function updateProductHomepagePlacements(formData: FormData) {
     requested.productStudio || requested.editorialLeft || requested.editorialRight
   );
   if (product.status !== "published" && hasPlacement) {
-    redirect("/admin/products/" + productId + "?placement-error=publish-first#homepage-placements");
+    redirect("/admin/products/" + productId + "?placement-error=publish-first");
   }
 
   const beforeValue = currentContent?.value_json && typeof currentContent.value_json === "object"
@@ -131,7 +179,7 @@ export async function updateProductHomepagePlacements(formData: FormData) {
 
   if (!updateOrderedSlot("selectedPieces", requested.selectedPieces, 8)
     || !updateOrderedSlot("spotlights", requested.spotlights, 3)) {
-    redirect("/admin/products/" + productId + "?placement-error=occupied#homepage-placements");
+    redirect("/admin/products/" + productId + "?placement-error=occupied");
   }
 
   const updateSingle = (blockId: "productStudio" | "editorialLeft" | "editorialRight", enabled: boolean) => {
@@ -147,7 +195,7 @@ export async function updateProductHomepagePlacements(formData: FormData) {
   if (!updateSingle("productStudio", requested.productStudio)
     || !updateSingle("editorialLeft", requested.editorialLeft)
     || !updateSingle("editorialRight", requested.editorialRight)) {
-    redirect("/admin/products/" + productId + "?placement-error=occupied#homepage-placements");
+    redirect("/admin/products/" + productId + "?placement-error=occupied");
   }
 
   const nextValue = { ...beforeValue, blocks: nextBlocks };
@@ -159,7 +207,7 @@ export async function updateProductHomepagePlacements(formData: FormData) {
     updated_by: user.id,
     updated_at: new Date().toISOString()
   }, { onConflict: "key,deployment_environment" });
-  if (error) redirect("/admin/products/" + productId + "?placement-error=save#homepage-placements");
+  if (error) redirect("/admin/products/" + productId + "?placement-error=save");
 
   await recordAdminAudit({
     actorId: user.id,
@@ -172,7 +220,7 @@ export async function updateProductHomepagePlacements(formData: FormData) {
   revalidatePath("/");
   revalidatePath("/admin/store-settings");
   revalidatePath("/admin/products/" + productId);
-  redirect("/admin/products/" + productId + "?placements-updated=1#homepage-placements");
+  redirect("/admin/products/" + productId + "?placements-updated=1");
 }
 
 
@@ -211,7 +259,7 @@ export async function createProduct(formData: FormData) {
     fit: field(formData, "fit"),
     season: field(formData, "season"),
     audience: field(formData, "audience") || "men",
-    status: field(formData, "status") || "draft"
+    status: "draft"
   });
   if (!parsed.success) redirect("/admin/products/new?error=product&fields=" + encodeURIComponent(productValidationFields(parsed.error)));
   const compareAtMinor = parsed.data.compareAtPrice ? Math.round(Number(parsed.data.compareAtPrice) * 100) : null;
@@ -225,7 +273,6 @@ export async function createProduct(formData: FormData) {
   if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))) {
     redirect("/admin/products/new?error=size-guide");
   }
-  const now = new Date().toISOString();
   const { data, error } = await admin.from("products").insert({
     deployment_environment: environment,
     title: parsed.data.title,
@@ -240,11 +287,14 @@ export async function createProduct(formData: FormData) {
     fit: parsed.data.fit || null,
     season: parsed.data.season || null,
     audience: parsed.data.audience,
-    status: parsed.data.status,
-    published_at: parsed.data.status === "published" ? now : null
+    status: "draft",
+    published_at: null
   }).select("id,title,slug,status,base_price_minor").single();
 
   if (error || !data) redirect("/admin/products/new?error=save");
+  const { error: displaySettingsError } = await saveProductDisplaySettings(admin, environment, data.id, user.id, productDisplaySettingsFromForm(formData));
+  if (displaySettingsError) redirect("/admin/products/" + data.id + "?created=1&error=display-settings");
+  revalidatePath("/admin/products/" + data.id);
   await recordAdminAudit({
     actorId: user.id,
     action: "product.create",
@@ -259,7 +309,7 @@ export async function createProduct(formData: FormData) {
 export async function updateProduct(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const productId = field(formData, "productId");
-  if (!uuidSchema.safeParse(productId).success) redirect("/admin/products?error=product-id");
+  if (!uuidSchema.safeParse(productId).success) redirect("/admin/products/all?error=product-id");
   const parsed = productSchema.safeParse({
     title: field(formData, "title"),
     slug: field(formData, "slug"),
@@ -282,15 +332,21 @@ export async function updateProduct(formData: FormData) {
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("products").select("*").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
-  if (!before) redirect("/admin/products?error=missing");
+  if (!before) redirect("/admin/products/" + productId + "?error=missing");
   if (!(await isAllowedCatalogueSubcategory(
-    admin, environment, parsed.data.categoryId, parsed.data.categoryId !== before.category_id
+    admin, environment, parsed.data.categoryId, parsed.data.status === "published" || parsed.data.categoryId !== before.category_id
   ))) {
     redirect("/admin/products/" + productId + "?error=category-environment");
   }
   if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))
     && parsed.data.sizeGuideSlug !== before.size_guide_slug) {
     redirect("/admin/products/" + productId + "?error=size-guide");
+  }
+  if (parsed.data.status === "published") {
+    const readiness = await productPublicationReadiness(admin, environment, productId);
+    if (!readiness.hasActiveVariant || !readiness.hasProductPhoto) {
+      redirect("/admin/products/" + productId + "?error=readiness");
+    }
   }
 
   const now = new Date().toISOString();
@@ -313,6 +369,13 @@ export async function updateProduct(formData: FormData) {
   }).eq("id", productId).eq("deployment_environment", environment).select("id,title,slug,status,base_price_minor").single();
 
   if (error || !data) redirect("/admin/products/" + productId + "?error=save");
+  const { error: displaySettingsError } = await saveProductDisplaySettings(
+    admin, environment, productId, user.id, productDisplaySettingsFromForm(formData)
+  );
+  if (displaySettingsError) redirect("/admin/products/" + productId + "?error=display-settings");
+  revalidatePath("/admin/products/" + productId);
+  revalidatePath("/products/" + before.slug);
+  revalidatePath("/products/" + data.slug);
   await recordAdminAudit({
     actorId: user.id,
     action: "product.update",
@@ -396,6 +459,46 @@ export async function createCategory(formData: FormData) {
   redirect("/admin/products/categories?category-created=1");
 }
 
+export async function updateCategory(formData: FormData) {
+  const { user } = await requireAdminPermission("products.manage");
+  const parsed = z.object({
+    categoryId: z.string().uuid(),
+    name: z.string().trim().min(2).max(80),
+    slug: slugSchema,
+    description: z.string().trim().max(600),
+    sortOrder: z.coerce.number().int().min(0).max(10000)
+  }).safeParse({
+    categoryId: field(formData, "categoryId"),
+    name: field(formData, "name"),
+    slug: field(formData, "slug"),
+    description: field(formData, "description"),
+    sortOrder: field(formData, "sortOrder") || "0"
+  });
+  if (!parsed.success) redirect("/admin/products/categories?error=category");
+  const admin = createSupabaseAdminClient();
+  const environment = await getDeploymentEnvironment();
+  const { data: before } = await admin.from("categories").select("*")
+    .eq("id", parsed.data.categoryId).eq("deployment_environment", environment).maybeSingle();
+  if (!before || !before.parent_id) redirect("/admin/products/categories?error=category-root&category-updated=" + encodeURIComponent(parsed.data.categoryId));
+  const { data: parent } = await admin.from("categories").select("id,slug,parent_id,is_active")
+    .eq("id", before.parent_id).eq("deployment_environment", environment).maybeSingle();
+  if (!parent || parent.parent_id || !["tops", "bottoms"].includes(parent.slug)) {
+    redirect("/admin/products/categories?error=category-parent&category-updated=" + encodeURIComponent(parsed.data.categoryId));
+  }
+  const { data, error } = await admin.from("categories").update({
+    name: parsed.data.name,
+    slug: parsed.data.slug,
+    description: parsed.data.description || null,
+    sort_order: parsed.data.sortOrder,
+    updated_at: new Date().toISOString()
+  }).eq("id", parsed.data.categoryId).eq("deployment_environment", environment)
+    .select("id,name,slug,description,sort_order,is_active").single();
+  if (error || !data) redirect("/admin/products/categories?error=category-update&category-updated=" + encodeURIComponent(parsed.data.categoryId));
+  await recordAdminAudit({ actorId: user.id, action: "category.update", entityType: "category", entityId: data.id, before, after: data });
+  revalidateCatalog();
+  redirect("/admin/products/categories?category-updated=" + encodeURIComponent(parsed.data.categoryId));
+}
+
 export async function setCategoryActive(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const id = field(formData, "categoryId");
@@ -404,13 +507,13 @@ export async function setCategoryActive(formData: FormData) {
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("categories").select("*").eq("id", id).eq("deployment_environment", environment).maybeSingle();
-  if (!before || !before.parent_id) redirect("/admin/products/categories?error=category-root");
+  if (!before || !before.parent_id) redirect("/admin/products/categories?error=category-root&category-active-updated=" + encodeURIComponent(id));
   const { data, error } = await admin.from("categories").update({ is_active: active, updated_at: new Date().toISOString() })
     .eq("id", id).eq("deployment_environment", environment).select("id,name,is_active").single();
-  if (error || !data) redirect("/admin/products/categories?error=category-save");
+  if (error || !data) redirect("/admin/products/categories?error=category-save&category-active-updated=" + encodeURIComponent(id));
   await recordAdminAudit({ actorId: user.id, action: "category.visibility", entityType: "category", entityId: id, before, after: data });
   revalidateCatalog();
-  redirect("/admin/products/categories?category-updated=1");
+  redirect("/admin/products/categories?category-active-updated=" + encodeURIComponent(id));
 }
 
 export async function createProductVariant(formData: FormData) {
@@ -930,8 +1033,13 @@ export async function setProductStatus(formData: FormData) {
   if (!uuidSchema.safeParse(productId).success || !["draft", "published", "archived"].includes(status)) redirect("/admin/products");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
-  const { data: before } = await admin.from("products").select("id,status,published_at").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
-  if (!before) redirect("/admin/products?error=missing");
+  const { data: before } = await admin.from("products").select("id,status,published_at,category_id").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  if (!before) redirect("/admin/products/all?error=missing");
+  if (status === "published") {
+    if (!before.category_id || !(await isAllowedCatalogueSubcategory(admin, environment, before.category_id, true))) redirect("/admin/products/" + productId + "?error=readiness");
+    const readiness = await productPublicationReadiness(admin, environment, productId);
+    if (!readiness.hasActiveVariant || !readiness.hasProductPhoto) redirect("/admin/products/" + productId + "?error=readiness");
+  }
   const { data, error } = await admin.from("products").update({
     status,
     published_at: status === "published" ? (before.published_at || new Date().toISOString()) : null,
@@ -940,5 +1048,5 @@ export async function setProductStatus(formData: FormData) {
   if (error || !data) redirect("/admin/products/" + productId + "?error=status");
   await recordAdminAudit({ actorId: user.id, action: "product.status", entityType: "product", entityId: productId, before, after: data });
   revalidateCatalog();
-  redirect("/admin/products/all?status-updated=1");
+  redirect("/admin/products/all?status-updated=1&productId=" + encodeURIComponent(productId));
 }
