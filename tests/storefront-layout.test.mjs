@@ -28,8 +28,8 @@ test("hero media has no starfield and top announcement bar owns the starfield", 
 });
 
 test("approved type pairing is declared in the final stylesheet", () => {
-  assert.ok(css.includes('font-family: "DM Sans"'));
-  assert.ok(css.includes('font-family: "Plus Jakarta Sans"'));
+  assert.ok(css.includes("font-family: var(--font-dm-sans)"));
+  assert.ok(css.includes("font-family: var(--font-plus-jakarta-sans)"));
 });
 
 test("Dark mode switch visual state follows the root theme before hydration", () => {

@@ -20,6 +20,13 @@ test("CI tests both the default branch and the separate Production release-candi
   assert.match(ci, /NEXT_PUBLIC_SITE_URL: https:\/\/naffeezz\.com/);
 });
 
+test("lint fails on any warning and package metadata points to the live store", () => {
+  assert.match(packageJson.scripts.lint, /--max-warnings=0/);
+  assert.equal(packageJson.homepage, "https://naffeezz.com");
+  assert.equal(packageJson.repository.url, "git+https://github.com/hamza131zara/Naffeez.git");
+  assert.equal(packageJson.bugs.url, "https://github.com/hamza131zara/Naffeez/issues");
+});
+
 test("CodeQL scans application code and GitHub Actions with least privilege and SHA-pinned actions", () => {
   assert.match(codeql, /javascript-typescript, actions/);
   assert.match(codeql, /security-extended/);

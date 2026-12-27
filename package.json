@@ -9,7 +9,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "sbom": "npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --ignore-npm-errors"
@@ -30,5 +30,14 @@
     "eslint-config-next": "16.5.3",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
+  },
+  "description": "Naffeez is a premium men's fashion e-commerce platform for Pakistan, with a responsive storefront, product discovery, wishlist, comparison, cart, guest checkout, inventory and order management, invoices and WhatsApp support.",
+  "homepage": "https://naffeezz.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hamza131zara/Naffeez.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hamza131zara/Naffeez/issues"
   }
 }

@@ -53,8 +53,13 @@ test("homepage campaign accepts optional video, poster and image assets", () => 
 });
 
 test("font files are loaded and the approved responsive type scale is applied", () => {
-  assert.match(layout, /family=DM\+Sans/);
-  assert.match(layout, /family=Plus\+Jakarta\+Sans/);
+  assert.match(layout, /from "next\/font\/google"/);
+  assert.match(layout, /DM_Sans\(/);
+  assert.match(layout, /Plus_Jakarta_Sans\(/);
+  assert.match(layout, /Space_Grotesk\(/);
+  assert.match(layout, /dmSans\.variable/);
+  assert.match(layout, /plusJakartaSans\.variable/);
+  assert.match(layout, /spaceGrotesk\.variable/);
   assert.match(css, /\.desktop-nav \{ font-size: 14px; font-weight: 700;[^}]*text-transform: uppercase;/);
   assert.match(css, /\.mobile-nav a \{ font-size: 16px; font-weight: 700;/);
   assert.match(css, /\.hero__copy h1 \{ font-size: clamp\(48px, 4\.2vw, 56px\);/);
@@ -63,7 +68,7 @@ test("font files are loaded and the approved responsive type scale is applied", 
   assert.match(css, /\.cart-line__details > a \{ font-size: 15px; font-weight: 600;/);
   assert.match(css, /\.cart-summary > div \{ font-size: 14px; line-height: 1\.5;/);
   assert.match(css, /@media \(max-width: 767px\)[\s\S]*?main p:not\(\.eyebrow\) \{ font-size: 15px;/);
-  assert.match(css, /\.wordmark, \.wordmark--footer \{ font-family: "Space Grotesk"/);
+  assert.ok(css.includes(".wordmark, .wordmark--footer { font-family: var(--font-space-grotesk)"));
 });
 
 test("theme is restricted to Light/Dark and uses a monochrome, hydration-safe animated switch", () => {
@@ -105,7 +110,7 @@ test("motion examples are implemented with theme-aware colors and reduced-motion
   assert.match(css, /\.benefit-strip__item/);
   assert.match(css, /\.product-card__hover-actions \.icon-action/);
   assert.match(css, /\.loading-brand-loader__wordmark span/);
-  assert.match(css, /\.loading-brand-loader__wordmark \{ font-family: "Space Grotesk"/);
+  assert.ok(css.includes(".loading-brand-loader__wordmark { font-family: var(--font-space-grotesk)"));
   assert.match(css, /\.footer-socials__link:hover/);
   assert.match(css, /\.announcement-bar::before/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);

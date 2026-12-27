@@ -11,7 +11,6 @@ import {
   savePrivateDeliveryPolicies,
   savePrivatePaymentInstructions,
   savePrivateStoreProfile,
-  saveSocialLinks,
   saveCategorySizeGuides,
   saveHomepageExperience
 } from "./actions";
@@ -192,7 +191,7 @@ export default async function StoreSettingsPage({ searchParams }: {
   const admin = createSupabaseAdminClient();
   const { data: rows } = await admin.from("storefront_content")
     .select("key,value_json,is_published")
-    .in("key", ["announcement", "homepage_campaign", "social_links", "homepage_sections", "category_size_guides", "homepage_experience"])
+    .in("key", ["announcement", "homepage_campaign", "homepage_sections", "category_size_guides", "homepage_experience"])
     .eq("deployment_environment", environment);
   const content = Object.fromEntries(((rows || []) as StorefrontRow[]).map((row) => [row.key, row]));
   const announcement = content.announcement?.value_json;
@@ -202,9 +201,6 @@ export default async function StoreSettingsPage({ searchParams }: {
   const sizeGuideSetting = content.category_size_guides?.value_json;
   const sizeGuides = value(sizeGuideSetting, "guides", {}) as Record<string, Record<string, unknown>>;
   const experience = content.homepage_experience?.value_json;
-  const socialSetting = content.social_links?.value_json;
-  const socialLinks = Array.isArray(socialSetting?.links) ? socialSetting.links as Array<Record<string, unknown>> : [];
-  const socialFor = (platform: string) => socialLinks.find((link) => link.platform === platform);
   const isSuperAdmin = role === "super_admin";
 
   let privateSettings: Record<string, Record<string, unknown>> = {};

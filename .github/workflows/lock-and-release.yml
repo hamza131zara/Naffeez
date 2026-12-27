@@ -42,7 +42,7 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Lint
+      - name: Lint (zero warnings)
         run: npm run lint
 
       - name: Unit tests

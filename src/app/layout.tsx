@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { DM_Sans, Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { StoreHeader } from "@/components/store-header";
 import { StoreFooter } from "@/components/store-footer";
 import { NoticeRegion } from "@/components/notice-region";
@@ -6,10 +7,14 @@ import { SupportChatWidget } from "@/components/support-chat-widget";
 import "./globals.css";
 import { getPublishedStorefrontContent } from "@/lib/storefront/content";
 
+const dmSans = DM_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap", variable: "--font-dm-sans" });
+const plusJakartaSans = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], display: "swap", variable: "--font-plus-jakarta-sans" });
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap", variable: "--font-space-grotesk" });
+
 export const metadata: Metadata = {
   title: { default: "Naffeez — Modern Menswear", template: "%s | Naffeez" },
   description: "Discover your style. Explore every detail. Shop with confidence.",
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://naffeez.com"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://naffeezz.com"),
   applicationName: "Naffeez",
   robots: { index: true, follow: true }
 };
@@ -46,12 +51,9 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
         <script dangerouslySetInnerHTML={{ __html: themeBootstrap }} />
       </head>
-      <body>
+      <body className={`${dmSans.variable} ${plusJakartaSans.variable} ${spaceGrotesk.variable}`}>
         <a className="skip-link" href="#main-content">Skip to content</a>
         <StoreHeader announcementText={announcementText} />
         <main id="main-content">{children}</main>
