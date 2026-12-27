@@ -158,6 +158,15 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
   const selectedPiecesPosition = homepageBlocks.selectedPieces.productSlugs.findIndex((slug) => slug === product.slug);
   const spotlightPosition = homepageBlocks.spotlights.productSlugs.findIndex((slug) => slug === product.slug);
   const placementLabel = (slug: string) => slug ? productTitles.get(slug) || slug : "Available";
+  const activeVariantCount = variants.filter((variant) => variant.is_active).length;
+  const availableStock = existingVariants.reduce((total, variant) => total + Math.max(0, variant.availableQuantity), 0);
+  const cardImageCount = media.filter((item) => item.mediaType === "image" && item.media_role !== "zoom").length;
+  const readiness = [
+    { label: "Product details", ready: Boolean(product.title.trim() && product.slug.trim() && product.category_id && product.base_price_minor >= 0), detail: "Name, category and price" },
+    { label: "Sizes & colours", ready: activeVariantCount > 0, detail: activeVariantCount ? activeVariantCount + " active size variant(s)" : "Add each colour and size separately" },
+    { label: "Product photos", ready: cardImageCount > 0, detail: cardImageCount ? cardImageCount + " card/gallery image(s)" : "Add at least one product image" }
+  ];
+  const readinessComplete = readiness.filter((item) => item.ready).length;
 
   return <div className="admin-content">
     <header className="admin-page-heading">
@@ -169,6 +178,20 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <Link className="button button--secondary" href="/admin/products">Back to products</Link>
       </div>
     </header>
+
+    <section className="admin-product-readiness" aria-label="Product readiness">
+      <div className="admin-product-readiness__heading">
+        <div><p className="eyebrow">PUBLISHING CHECK</p><strong>{readinessComplete} of {readiness.length} essentials complete</strong></div>
+        <span className={readinessComplete === readiness.length ? "is-ready" : "is-review"}>{readinessComplete === readiness.length ? "Ready for preview" : "Needs attention"}</span>
+      </div>
+      <div className="admin-product-readiness__items">
+        {readiness.map((item) => <div className="admin-product-readiness__item" key={item.label}>
+          <span className={item.ready ? "is-ready" : "is-review"} aria-hidden="true">{item.ready ? "✓" : "!"}</span>
+          <div><strong>{item.label}</strong><small>{item.detail}</small></div>
+        </div>)}
+      </div>
+      <p>Available stock: <strong>{availableStock.toLocaleString("en-PK")} units</strong>. A published product can stay visible when sold out; customers will see its current stock status.</p>
+    </section>
 
     <div className="admin-product-editor-shell">
       <div className="admin-product-editor-main">
