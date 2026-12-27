@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const productActions = read("src/app/admin/(protected)/products/actions.ts");
-const productPage = read("src/app/admin/(protected)/products/page.tsx");
+const productPage = read("src/app/admin/(protected)/products/all/page.tsx")
+  + read("src/app/admin/(protected)/products/new/page.tsx")
+  + read("src/app/admin/(protected)/products/categories/page.tsx");
 const productDetail = read("src/app/admin/(protected)/products/[productId]/page.tsx");
 const inventoryActions = read("src/app/admin/(protected)/inventory/actions.ts");
 const inventoryPage = read("src/app/admin/(protected)/inventory/page.tsx");
