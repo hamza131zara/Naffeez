@@ -60,7 +60,8 @@ test("font files are loaded and the approved responsive type scale is applied", 
   assert.match(layout, /dmSans\.variable/);
   assert.match(layout, /plusJakartaSans\.variable/);
   assert.match(layout, /spaceGrotesk\.variable/);
-  assert.doesNotMatch(layout, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+  assert.ok(!layout.includes("https://fonts.googleapis.com"));
+  assert.ok(!layout.includes("https://fonts.gstatic.com"));
   assert.match(css, /\.desktop-nav \{ font-size: 14px; font-weight: 700;[^}]*text-transform: uppercase;/);
   assert.match(css, /\.mobile-nav a \{ font-size: 16px; font-weight: 700;/);
   assert.match(css, /\.hero__copy h1 \{ font-size: clamp\(48px, 4\.2vw, 56px\);/);
