@@ -7,7 +7,9 @@ const migration = read("supabase/migrations/20261202123319_product_size_stock_ma
 const taxonomyMigration = read("supabase/migrations/20261203142847_product_taxonomy_size_guide_assignment.sql");
 const action = read("src/app/admin/(protected)/products/actions.ts");
 const adminPage = read("src/app/admin/(protected)/products/[productId]/page.tsx");
-const listingPage = read("src/app/admin/(protected)/products/page.tsx");
+const listingPage = read("src/app/admin/(protected)/products/all/page.tsx")
+  + read("src/app/admin/(protected)/products/new/page.tsx")
+  + read("src/app/admin/(protected)/products/categories/page.tsx");
 const matrix = read("src/components/admin-product-size-matrix.tsx");
 const categoryFields = read("src/components/admin-product-category-fields.tsx");
 const availability = read("src/lib/catalog/availability.mjs");

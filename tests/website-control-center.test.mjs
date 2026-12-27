@@ -15,7 +15,9 @@ const storeSettingsPage = read("src/components/admin-store-settings-page.tsx");
 const storeSettingsActions = read("src/app/admin/(protected)/store-settings/actions.ts");
 const productActions = read("src/app/admin/(protected)/products/actions.ts");
 const mediaImporter = read("src/lib/media/import.ts");
-const productPage = read("src/app/admin/(protected)/products/page.tsx");
+const productPage = read("src/app/admin/(protected)/products/all/page.tsx")
+  + read("src/app/admin/(protected)/products/new/page.tsx")
+  + read("src/app/admin/(protected)/products/categories/page.tsx");
 const productDetail = read("src/app/admin/(protected)/products/[productId]/page.tsx");
 const inventoryActions = read("src/app/admin/(protected)/inventory/actions.ts");
 const inventoryPage = read("src/app/admin/(protected)/inventory/page.tsx");
@@ -442,4 +444,37 @@ test("homepage section visibility has a single authoritative editor and no dupli
   assert.ok(!settings.includes('name="show_product_studio"'));
   assert.ok(!settings.includes('name="show_journal"'));
   assert.ok(manager.includes("Enable this homepage section"));
+});
+
+
+test("Products dropdown exposes dedicated All Products, Add New Product and Categories pages", () => {
+  assert.ok(adminShell.includes('href: "/admin/products/all"'));
+  assert.ok(adminShell.includes('href: "/admin/products/new"'));
+  assert.ok(adminShell.includes('href: "/admin/products/categories"'));
+  assert.ok(adminShell.includes('href: "/admin/collections"'));
+  assert.ok(adminShell.includes('href: "/admin/journal"'));
+});
+
+
+test("Product pages keep each management task on its own dedicated destination", () => {
+  const allProducts = read("src/app/admin/(protected)/products/all/page.tsx");
+  const newProduct = read("src/app/admin/(protected)/products/new/page.tsx");
+  const categoriesPage = read("src/app/admin/(protected)/products/categories/page.tsx");
+  const landingPage = read("src/app/admin/(protected)/products/page.tsx");
+  const sectionNav = read("src/components/admin-product-section-nav.tsx");
+  const productActions = read("src/app/admin/(protected)/products/actions.ts");
+  assert.ok(allProducts.includes("All products"));
+  assert.ok(!allProducts.includes("createProduct"));
+  assert.ok(!allProducts.includes("createCategory"));
+  assert.ok(newProduct.includes("action={createProduct}"));
+  assert.ok(newProduct.includes("Product identity"));
+  assert.ok(newProduct.includes("Pricing and product details"));
+  assert.ok(categoriesPage.includes("createCategory"));
+  assert.ok(categoriesPage.includes("setCategoryActive"));
+  assert.ok(landingPage.includes('redirect("/admin/products/all")'));
+  assert.ok(sectionNav.includes("All products"));
+  assert.ok(sectionNav.includes("Add new product"));
+  assert.ok(sectionNav.includes("Categories & sub-categories"));
+  assert.ok(productActions.includes('redirect("/admin/products/new?error=product&fields="'));
+  assert.ok(productActions.includes('redirect("/admin/products/categories?category-created=1")'));
 });

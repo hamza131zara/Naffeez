@@ -7,7 +7,9 @@ const actions = read("src/app/admin/(protected)/store-settings/actions.ts");
 const manager = read("src/components/admin-homepage-experience-manager.tsx");
 const settings = read("src/components/admin-store-settings-page.tsx");
 const homepage = read("src/lib/storefront/homepage-experience.ts");
-const products = read("src/app/admin/(protected)/products/page.tsx");
+const products = read("src/app/admin/(protected)/products/all/page.tsx")
+  + read("src/app/admin/(protected)/products/new/page.tsx")
+  + read("src/app/admin/(protected)/products/categories/page.tsx");
 const inventory = read("src/app/admin/(protected)/inventory/page.tsx");
 const matrix = read("src/components/admin-product-size-matrix.tsx");
 const css = read("src/app/globals.css");

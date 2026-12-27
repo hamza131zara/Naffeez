@@ -6,7 +6,9 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 const shell = read("src/components/admin-shell.tsx");
 const categoryFields = read("src/components/admin-product-category-fields.tsx");
 const productAction = read("src/app/admin/(protected)/products/actions.ts");
-const productsPage = read("src/app/admin/(protected)/products/page.tsx");
+const productsPage = read("src/app/admin/(protected)/products/all/page.tsx")
+  + read("src/app/admin/(protected)/products/new/page.tsx")
+  + read("src/app/admin/(protected)/products/categories/page.tsx");
 const shopQuery = read("src/lib/catalog/queries.ts");
 const shopPage = read("src/app/shop/page.tsx");
 const storeNavigation = read("src/lib/storefront/navigation.ts");

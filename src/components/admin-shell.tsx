@@ -37,7 +37,9 @@ const NAVIGATION: NavEntry[] = [
   {
     label: "Products",
     items: [
-      { label: "All products", href: "/admin/products", roles: CONTENT_ROLES },
+      { label: "All products", href: "/admin/products/all", roles: CONTENT_ROLES },
+      { label: "Add new product", href: "/admin/products/new", roles: CONTENT_ROLES },
+      { label: "Categories & sub-categories", href: "/admin/products/categories", roles: CONTENT_ROLES },
       { label: "Collections", href: "/admin/collections", roles: CONTENT_ROLES },
       { label: "Journal & Pages", href: "/admin/journal", roles: CONTENT_ROLES }
     ]
@@ -147,13 +149,24 @@ export function AdminShell({ children, email, role, newOrderCount = 0 }: {
   }, []);
   const visibleNavigation = NAVIGATION.filter((entry) => !entry.roles || entry.roles.includes(role));
 
-  function renderLink(item: NavLink) {
+  function isActiveLink(item: NavLink) {
     const hrefPath = item.href.split("#")[0];
-    const active = item.exact
+    const directMatch = item.exact
       ? pathname === hrefPath
       : hrefPath === "/admin"
         ? pathname === "/admin"
         : pathname === hrefPath || pathname.startsWith(hrefPath + "/");
+    const productDetailMatch = hrefPath === "/admin/products/all"
+      && pathname.startsWith("/admin/products/")
+      && !["/admin/products/all", "/admin/products/new", "/admin/products/categories"].some((route) =>
+        pathname === route || pathname.startsWith(route + "/")
+      );
+    return directMatch || productDetailMatch;
+  }
+
+  function renderLink(item: NavLink) {
+    const hrefPath = item.href.split("#")[0];
+    const active = isActiveLink(item);
     return <Link
       className={"admin-nav__item" + (active ? " admin-nav__item--active" : "")}
       href={item.href}
@@ -171,14 +184,7 @@ export function AdminShell({ children, email, role, newOrderCount = 0 }: {
           if (!isGroup(entry)) return renderLink(entry);
           const links = entry.items.filter((item) => !item.roles || item.roles.includes(role));
           if (!links.length) return null;
-          const groupActive = links.some((item) => {
-            const hrefPath = item.href.split("#")[0];
-            return item.exact
-              ? pathname === hrefPath
-              : hrefPath === "/admin"
-                ? pathname === "/admin"
-                : pathname === hrefPath || pathname.startsWith(hrefPath + "/");
-          });
+          const groupActive = links.some(isActiveLink);
           return <details className="admin-nav__group" key={entry.label} open={groupActive}>
             <summary className="admin-nav__group-summary">
               <span>{entry.label}{entry.label === "Orders" && newOrderCount > 0 && <span className="admin-nav__count" aria-label={newOrderCount + " new orders"}>{newOrderCount > 99 ? "99+" : newOrderCount}</span>}</span><span className="admin-nav__chevron" aria-hidden="true" />
