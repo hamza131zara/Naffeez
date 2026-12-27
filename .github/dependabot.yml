@@ -8,9 +8,6 @@ updates:
       time: "06:00"
       timezone: "Asia/Karachi"
     open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
-      - "security"
     commit-message:
       prefix: "deps"
       include: "scope"
@@ -23,9 +20,6 @@ updates:
       time: "06:30"
       timezone: "Asia/Karachi"
     open-pull-requests-limit: 10
-    labels:
-      - "dependencies"
-      - "github-actions"
     commit-message:
       prefix: "ci"
       include: "scope"

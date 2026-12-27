@@ -6,6 +6,7 @@ const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf
 const ci = read(".github/workflows/ci.yml");
 const codeql = read(".github/workflows/codeql.yml");
 const lockRelease = read(".github/workflows/lock-and-release.yml");
+const dependabot = read(".github/dependabot.yml");
 const license = read("LICENSE");
 const readme = read("README.md");
 const packageJson = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -15,6 +16,7 @@ test("CI tests both the default branch and the separate Production release-candi
   assert.match(ci, /push:[\s\S]*naffeez-production-release-candidate-\*/);
   assert.match(ci, /npm ci --no-audit --no-fund/);
   assert.match(ci, /npm install --no-audit --no-fund/);
+  assert.match(ci, /npm audit --audit-level=low/);
   assert.match(ci, /NEXT_PUBLIC_SITE_URL: https:\/\/naffeezz\.com/);
 });
 
@@ -28,10 +30,11 @@ test("CodeQL scans application code and GitHub Actions with least privilege and 
   assert.doesNotMatch(codeql, /uses: github\/codeql-action\/(?:init|analyze)@v\d/);
 });
 
-test("the default-branch evidence workflow locks dependencies, audits production packages and tests the exact lock", () => {
+test("the default-branch evidence workflow locks dependencies, audits runtime and development packages, and tests the exact lock", () => {
   assert.match(lockRelease, /npm install --package-lock-only --ignore-scripts/);
   assert.match(lockRelease, /npm ci --no-audit --no-fund/);
-  assert.match(lockRelease, /npm audit --omit=dev/);
+  assert.match(lockRelease, /npm audit --audit-level=low/);
+  assert.doesNotMatch(lockRelease, /npm audit --omit=dev/);
   assert.match(lockRelease, /npm run lint/);
   assert.match(lockRelease, /npm run typecheck/);
   assert.match(lockRelease, /npm test/);
@@ -46,6 +49,13 @@ test("the semantic source release is clearly not described as a Production deplo
   assert.match(lockRelease, /--prerelease/);
   assert.match(lockRelease, /not a Production deployment/);
   assert.match(lockRelease, /dedicated Production release-candidate branch/);
+});
+
+test("Dependabot configuration uses valid repository labels only", () => {
+  assert.match(dependabot, /package-ecosystem: "npm"/);
+  assert.match(dependabot, /package-ecosystem: "github-actions"/);
+  assert.match(dependabot, /interval: "weekly"/);
+  assert.doesNotMatch(dependabot, /^\s+labels:/m);
 });
 
 test("repository hardening keeps the Naffeez source proprietary", () => {

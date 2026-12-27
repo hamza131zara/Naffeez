@@ -31,6 +31,8 @@ jobs:
           else
             npm install --no-audit --no-fund
           fi
+      - name: Audit all dependencies
+        run: npm audit --audit-level=low
       - name: Typecheck
         run: npm run typecheck
       - name: Lint

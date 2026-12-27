@@ -36,8 +36,8 @@ jobs:
       - name: Install exactly the locked dependency tree
         run: npm ci --no-audit --no-fund
 
-      - name: Audit production dependencies
-        run: npm audit --omit=dev
+      - name: Audit all dependencies (runtime and development)
+        run: npm audit --audit-level=low
 
       - name: Typecheck
         run: npm run typecheck
