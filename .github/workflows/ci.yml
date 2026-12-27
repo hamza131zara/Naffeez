@@ -2,9 +2,9 @@ name: Naffeez CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, phase-4/**, phase-4-2-*, phase-4-2b-*, naffeez-production-release-candidate-*]
   push:
-    branches: [main, phase-4/**, phase-4-2-*, phase-4-2b-*]
+    branches: [main, phase-4/**, phase-4-2-*, phase-4-2b-*, naffeez-production-release-candidate-*]
 
 permissions:
   contents: read
@@ -25,7 +25,12 @@ jobs:
         with:
           node-version: "22"
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
@@ -35,7 +40,7 @@ jobs:
       - name: Production build
         run: npm run build
         env:
-          NEXT_PUBLIC_SITE_URL: https://naffeez.com
+          NEXT_PUBLIC_SITE_URL: https://naffeezz.com
           NEXT_PUBLIC_SUPABASE_URL: ""
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ""
           SUPABASE_SECRET_KEY: ""
