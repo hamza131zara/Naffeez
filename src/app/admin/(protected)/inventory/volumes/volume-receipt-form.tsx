@@ -77,6 +77,7 @@ export function InventoryVolumeReceiptForm({
   const missingCosts = receiptLines.filter((line) => !line.unitCost.trim());
   const totalUnits = receiptLines.reduce((sum, line) => sum + line.quantity, 0);
   const totalInvestment = receiptLines.reduce((sum, line) => sum + line.quantity * Number(line.unitCost || 0), 0);
+  const tooManyLines = receiptLines.length > 100;
 
   function addProduct() {
     if (!productToAdd || selectedProductIds.includes(productToAdd)) return;
@@ -107,7 +108,7 @@ export function InventoryVolumeReceiptForm({
   if (!products.length) {
     return <div className="empty-state">
       <h3>No active product sizes and colours found</h3>
-      <p>Create the product's colours and individual size variants first. Then return here to receive stock without reopening the product editor.</p>
+      <p>Create the product&apos;s colours and individual size variants first. Then return here to receive stock without reopening the product editor.</p>
     </div>;
   }
 
@@ -229,9 +230,10 @@ export function InventoryVolumeReceiptForm({
       </section>
       {invalidQuantities && <p className="auth-message auth-message--error admin-field--wide" role="alert">Quantities must be whole numbers between 0 and 1,000,000.</p>}
       {missingCosts.length > 0 && <p className="auth-message auth-message--error admin-field--wide" role="alert">Enter a purchase cost for each received size/colour line, or set a default cost for its product.</p>}
+      {tooManyLines && <p className="auth-message auth-message--error admin-field--wide" role="alert">A single receipt can contain up to 100 size/colour lines. Split larger deliveries into two receipts.</p>}
       {receiptLines.length === 0 && <p className="admin-field-help admin-field--wide">Enter a positive quantity in at least one size/colour cell to enable receiving.</p>}
       <p className="admin-field-help admin-field--wide">The receipt adds quantities to existing stock and creates purchase-cost batches for FIFO profit reporting. It never replaces stock. Production and Staging remain separate.</p>
-      <button className="button button--primary admin-volume-matrix-submit" type="submit" disabled={!receiptLines.length || missingCosts.length > 0 || invalidQuantities}>
+      <button className="button button--primary admin-volume-matrix-submit" type="submit" disabled={!receiptLines.length || missingCosts.length > 0 || invalidQuantities || tooManyLines}>
         Receive {formatNumber(totalUnits)} pieces into inventory
       </button>
     </form>
