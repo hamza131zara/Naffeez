@@ -115,7 +115,7 @@ npm run sbom
 
 ```bash
 npm install
-npm sbom --package-lock-only --sbom-format cyclonedx --sbom-type application > naffeez.cdx.json
+npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --ignore-npm-errors --output-file naffeez.cdx.json
 ```
 
 CI also uploads a CycloneDX SBOM artifact for the build. The inventory describes that commit's dependencies; it is not a timeless dependency list.

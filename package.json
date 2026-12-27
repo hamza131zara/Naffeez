@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "sbom": "npm sbom --package-lock-only --sbom-format cyclonedx --sbom-type application"
+    "sbom": "npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --ignore-npm-errors"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
