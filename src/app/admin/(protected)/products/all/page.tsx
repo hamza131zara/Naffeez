@@ -33,7 +33,7 @@ export default async function AdminAllProductsPage({ searchParams }: {
   const selectedCategory = params.categoryId || "";
 
   let productQuery = admin.from("products")
-    .select("id,title,slug,status,base_price_minor,compare_at_price_minor,published_at,created_at,categories(name,parent_id),product_variants(id,is_active,size_label,inventory_levels(quantity_on_hand,quantity_reserved))", { count: "exact" })
+    .select("id,title,slug,status,base_price_minor,compare_at_price_minor,published_at,created_at,categories(name,parent_id),product_variants(id,is_active,size_label,inventory_levels(quantity_on_hand,quantity_reserved,low_stock_threshold))", { count: "exact" })
     .eq("deployment_environment", environment)
     .not("slug", "like", "sample-%")
     .order("updated_at", { ascending: false });
@@ -52,7 +52,7 @@ export default async function AdminAllProductsPage({ searchParams }: {
   const pageRows = products || [];
   const publishedOnPage = pageRows.filter((product) => product.status === "published").length;
   const draftOnPage = pageRows.filter((product) => product.status === "draft").length;
-  const outOfStockOnPage = pageRows.filter((product) => (product.product_variants || []).filter((variant) => variant.is_active).reduce((total, variant) => {
+  const outOfStockOnPage = pageRows.filter((product) => (product.product_variants || []).filter((variant) => variant.is_active).length > 0 && (product.product_variants || []).filter((variant) => variant.is_active).reduce((total, variant) => {
     const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
     return total + Math.max(0, (stock?.quantity_on_hand ?? 0) - (stock?.quantity_reserved ?? 0));
   }, 0) === 0).length;
@@ -113,11 +113,18 @@ export default async function AdminAllProductsPage({ searchParams }: {
               const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
               return total + Math.max(0, (stock?.quantity_on_hand ?? 0) - (stock?.quantity_reserved ?? 0));
             }, 0);
+            const activeVariantRows = productVariants.filter((variant) => variant.is_active);
+            const lowStockVariants = activeVariantRows.filter((variant) => {
+              const stock = Array.isArray(variant.inventory_levels) ? variant.inventory_levels[0] : variant.inventory_levels;
+              const available = Math.max(0, (stock?.quantity_on_hand ?? 0) - (stock?.quantity_reserved ?? 0));
+              return available > 0 && available <= (stock?.low_stock_threshold ?? 0);
+            }).length;
+            const stockLabel = !activeVariantRows.length ? "Needs variants" : availableUnits === 0 ? "Out of stock" : lowStockVariants ? "Low stock" : "In stock";
             return <tr key={product.id}>
               <td><strong>{product.title}</strong><small>/{product.slug}</small></td>
               <td>{category ? [parent?.name, category.name].filter(Boolean).join(" / ") : "Uncategorised"}</td>
               <td><strong>{activeVariants}</strong><small>{combinedSizeVariants.length ? `${combinedSizeVariants.length} combined-size record(s) · split before publishing` : activeVariants ? "Individual sizes" : "No sizes added"}</small></td>
-              <td><strong>{availableUnits}</strong><small>{availableUnits > 0 ? "In stock" : "Out of stock"}</small></td>
+              <td><strong>{availableUnits}</strong><small>{stockLabel}{lowStockVariants ? " · " + lowStockVariants + " low-stock size(s)" : ""}</small></td>
               <td>{formatPKR(product.base_price_minor)}{product.compare_at_price_minor && product.compare_at_price_minor > product.base_price_minor ? <small><s>{formatPKR(product.compare_at_price_minor)}</s></small> : null}</td>
               <td><span className={"admin-status-pill " + (product.status === "published" ? "is-published" : "")}>{product.status}</span></td>
               <td><div className="admin-table-actions">
@@ -128,7 +135,17 @@ export default async function AdminAllProductsPage({ searchParams }: {
                   <input type="hidden" name="status" value={product.status === "published" ? "draft" : "published"} />
                   <button className="text-action" type="submit">{product.status === "published" ? "Unpublish" : "Publish"}</button>
                 </form>}
-                {product.status === "archived" && <span className="text-action" aria-label="Archived product">Archived</span>}
+                {canManage && product.status !== "archived" && <form action={setProductStatus}>
+                  <input type="hidden" name="productId" value={product.id} />
+                  <input type="hidden" name="status" value="archived" />
+                  <button className="text-action" type="submit">Archive</button>
+                </form>}
+                {canManage && product.status === "archived" && <form action={setProductStatus}>
+                  <input type="hidden" name="productId" value={product.id} />
+                  <input type="hidden" name="status" value="draft" />
+                  <button className="text-action" type="submit">Restore to draft</button>
+                </form>}
+                {product.status === "archived" && !canManage && <span className="text-action" aria-label="Archived product">Archived</span>}
               </div></td>
             </tr>;
           })}</tbody>
