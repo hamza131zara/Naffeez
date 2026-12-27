@@ -115,7 +115,7 @@ npm run sbom
 
 ```bash
 npm install
-npm run sbom > naffeez.cdx.json
+npm sbom --sbom-format cyclonedx --sbom-type application > naffeez.cdx.json
 ```
 
 CI also uploads a CycloneDX SBOM artifact for the build. The inventory describes that commit's dependencies; it is not a timeless dependency list.
