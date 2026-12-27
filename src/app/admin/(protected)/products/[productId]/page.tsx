@@ -144,8 +144,8 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
   });
   const mediaColourOptions = Array.from(new Map(existingVariants.filter((item) => item.colorName).map((item) => {
     const colorName = item.colorName as string;
-    const photoCount = media.filter((entry) => Boolean(entry.variant_id)
-      && variants.find((variant) => variant.id === entry.variant_id)?.color_name === colorName).length;
+    const photoCount = media.filter((entry) => entry.media_role !== "zoom"
+      && (!entry.variant_id || variants.find((variant) => variant.id === entry.variant_id)?.color_name === colorName)).length;
     return [colorName, { id: item.id, label: colorName + " · " + photoCount + " photos", photoCount }];
   })).values());
   const categoryForProduct = categoryRecords.find((item) => item.id === product.category_id);
@@ -174,6 +174,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
         <p>Update product details, variants, gallery and availability.</p></div>
       <div className="admin-product-heading-actions">
         <Link className="button button--secondary" href={product.status === "published" ? "/products/" + product.slug : "/admin/products/" + product.id + "/preview"} target="_blank" rel="noreferrer">Preview product ↗</Link>
+        <Link className="button button--secondary" href={"/admin/inventory/volumes?productId=" + product.id}>Receive stock</Link>
         <Link className="button button--secondary" href="/admin/inventory">Manage inventory</Link>
         <Link className="button button--secondary" href="/admin/products">Back to products</Link>
       </div>
@@ -257,7 +258,7 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
                 <span>On hand: <strong>{stock?.quantity_on_hand ?? 0}</strong></span>
                 <span>Reserved: <strong>{stock?.quantity_reserved ?? 0}</strong></span>
                 <span>Available: <strong>{stock ? stock.quantity_on_hand - stock.quantity_reserved : 0}</strong></span>
-                <span>Colour photos: <strong>{media.filter((item) => Boolean(item.variant_id) && variants.find((candidate) => candidate.id === item.variant_id)?.color_name === variant.color_name).length}</strong></span>
+                <span>Gallery media: <strong>{media.filter((item) => item.media_role !== "zoom" && (!item.variant_id || variants.find((candidate) => candidate.id === item.variant_id)?.color_name === variant.color_name)).length}</strong></span>
               </div>
               <button className="button button--secondary" type="submit">Save variant details</button>
             </form> : <div><strong>{variant.sku || "No SKU"}</strong><span>{variant.size_label || "No size"} / {variant.color_name || "No colour"}</span></div>}

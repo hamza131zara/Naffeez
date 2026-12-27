@@ -100,7 +100,7 @@ export function AdminProductSizeMatrix({
           <p className="eyebrow">COLOUR & SIZE INVENTORY</p>
           <h3>Build the product colour by colour</h3>
           <p><strong>First setup:</strong> Enter one colour at a time. Tick only the sizes you sell, enter the real opening quantity for each size, then save that colour. Repeat for the next colour. A checked size with quantity 0 will be shown as sold out.</p>
-          <p className="admin-field-help"><strong>Later restocking:</strong> use Inventory to change an existing size&apos;s total on-hand quantity. You do not need to create the same size again.</p>
+          <p className="admin-field-help"><strong>Later restocking:</strong> do not create the same size again. Open <Link href={"/admin/inventory/volumes?productId=" + productId}>Receive stock</Link> to add new pieces with their purchase cost. Use Stock overview only for physical-count corrections or write-offs.</p>
         </div>
       </div>
 
@@ -109,7 +109,7 @@ export function AdminProductSizeMatrix({
           <div className="admin-panel-heading">
             <div><p className="eyebrow">SAVED VARIANTS</p><h4>Current colour stock</h4>
               <p>Sizes already listed here cannot be created again. Use Inventory to adjust their quantities.</p></div>
-            <Link href="/admin/inventory" className="text-action">Manage inventory ↗</Link>
+            <Link href={"/admin/inventory/volumes?productId=" + productId} className="text-action">Receive stock ↗</Link>
           </div>
           {Array.from(new Set(existingVariants.map((item) => item.colorName || "Unspecified colour"))).map((colorName) => {
             const items = existingVariants.filter((item) => (item.colorName || "Unspecified colour") === colorName);

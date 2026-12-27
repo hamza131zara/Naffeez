@@ -50,7 +50,7 @@ export default async function AdminInventoryPage({ searchParams }: {
         <p>Adjust SKU-level stock and thresholds. Every adjustment is locked, recorded and audited.</p></div>
       <div className="admin-heading-actions">
         <span className="admin-role-pill">{rows.length} variants</span>
-        <Link className="button button--secondary" href="/admin/inventory/volumes">Purchase volumes</Link>
+        <Link className="button button--secondary" href="/admin/inventory/volumes">Receive stock</Link>
         <Link className="button button--secondary" href="/admin/inventory/reports">Sales &amp; profit</Link>
       </div>
     </header>

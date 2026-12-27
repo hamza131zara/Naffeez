@@ -47,6 +47,6 @@ test("new purchase receipts and physical stock corrections are clearly separated
   assert.match(inventoryActions, /admin_receive_inventory_volume/);
   assert.match(volumeForm, /name="quantity"/);
   assert.match(volumeForm, /name="unitCost"/);
-  assert.match(volumePage, /Receive a purchase volume/);
+  assert.match(volumePage, /Receive stock/);
   assert.match(volumePage, /purchase cost/);
 });

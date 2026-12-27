@@ -180,6 +180,35 @@ test("admin sidebar groups remain role-filtered and mobile responsive", () => {
   assert.match(css, /@media \(max-width: 680px\)[\s\S]*admin-nav \{/);
 });
 
+
+test("purchase receiving uses a product size-by-colour matrix and adds quantities to existing SKUs", () => {
+  assert.ok(volumePage.includes("size × colour intersection"));
+  assert.ok(volumeForm.includes("Receive {formatNumber(totalUnits)} pieces into inventory"));
+  assert.ok(volumeForm.includes("Existing stock is reference only"));
+  assert.ok(volumeForm.includes("quantityOnHand"));
+  assert.ok(volumeForm.includes("quantityReserved"));
+  assert.ok(volumeForm.includes('name="variantId"'));
+  assert.ok(volumeForm.includes('name="quantity"'));
+  assert.ok(volumeForm.includes('name="unitCost"'));
+  assert.ok(volumeForm.includes("Default purchase cost per piece"));
+  assert.ok(volumeForm.includes("different cost in a cell"));
+  assert.ok(inventoryActions.includes("admin_receive_inventory_volume"));
+  assert.ok(inventoryActions.includes("unit_cost_minor: Math.round(item.data.unitCost * 100)"));
+});
+
+test("purchase receiving and stock corrections accept all PostgreSQL UUID bit patterns", () => {
+  assert.ok(inventoryActions.includes("isPostgresUuid"));
+  assert.ok(inventoryActions.includes('variantId: z.string().refine(isPostgresUuid'));
+  assert.ok(!inventoryActions.includes("z.string().uuid()"));
+});
+
+test("stock receiving can be opened from a product and gallery metrics include shared media", () => {
+  assert.ok(productDetail.includes("/admin/inventory/volumes?productId="));
+  assert.ok(inventoryPage.includes("Receive stock"));
+  assert.ok(productDetail.includes("Gallery media:"));
+  assert.ok(productDetail.includes("!entry.variant_id"));
+});
+
 test("generated Supabase types describe new inventory entities and RPC", () => {
   assert.match(databaseTypes, /inventory_volumes: \{/);
   assert.match(databaseTypes, /inventory_volume_items: \{/);
