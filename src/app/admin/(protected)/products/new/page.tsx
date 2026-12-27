@@ -106,9 +106,22 @@ export default async function AdminNewProductPage({ searchParams }: {
             <label className="admin-field"><span>Season</span><input name="season" list="naffeez-season-options" maxLength={120} placeholder="Winter, summer, seasonal…" /></label>
             <datalist id="naffeez-season-options"><option value="Winter" /><option value="Summer" /><option value="Seasonal" /><option value="All season" /><option value="Spring" /><option value="Autumn" /></datalist>
           </div>
+        <section className="admin-product-create-step">
+          <div className="admin-product-create-step__heading"><span>03</span><div><h3>Customer-facing details</h3><p>Choose which information customers should see on this product page. You can change these options later.</p></div></div>
+          <fieldset className="admin-product-display-options">
+            <legend>Show on product page</legend>
+            <div className="admin-product-display-options__grid">
+              <label className="admin-checkbox"><input type="checkbox" name="showDescription" defaultChecked /> Show product description</label>
+              <label className="admin-checkbox"><input type="checkbox" name="showFit" defaultChecked /> Show fit information</label>
+              <label className="admin-checkbox"><input type="checkbox" name="showFabric" defaultChecked /> Show fabric / material details</label>
+              <label className="admin-checkbox"><input type="checkbox" name="showSeason" defaultChecked /> Show season information</label>
+              <label className="admin-checkbox"><input type="checkbox" name="showSizeGuide" defaultChecked /> Show size guide link</label>
+              <label className="admin-checkbox"><input type="checkbox" name="showDeliveryReturns" defaultChecked /> Show delivery & returns information</label>
+            </div>
+          </fieldset>
         </section>
         <section className="admin-product-create-step">
-          <div className="admin-product-create-step__heading"><span>03</span><div><h3>Save and continue</h3><p>We recommend saving as a draft first. Next, add one panel for each colour, select its sizes and enter each size&apos;s quantity. Upload or import photos into that colour&apos;s gallery, choose homepage positions and preview the product before publishing.</p></div></div>
+          <div className="admin-product-create-step__heading"><span>04</span><div><h3>Save and continue</h3><p>We recommend saving as a draft first. Next, add one panel for each colour, select its sizes and enter each size&apos;s quantity. Upload or import photos into that colour&apos;s gallery, choose homepage positions and preview the product before publishing.</p></div></div>
           <div className="admin-product-create-step__footer">
             <label className="admin-field"><span>Publication status</span><select name="status" defaultValue="draft"><option value="draft">Save as draft</option><option value="published">Publish immediately</option></select></label>
             <button className="button button--primary" type="submit">Create product and continue</button>
