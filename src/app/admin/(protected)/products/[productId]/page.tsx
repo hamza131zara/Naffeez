@@ -258,7 +258,6 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       <div className="admin-panel-heading"><div><p className="eyebrow">PRODUCT GALLERY</p><h2>Product images and videos</h2>
         <p>Images and MP4/WebM videos are stored in the private product-media bucket and served through signed URLs. You can upload files or import public Google Drive, Pixabay, Pexels and direct media URLs. For product cards, choose which image is the main image and which is shown on hover.</p></div></div>
       <p className="form-note">Upload or import around 7–10 clear photos for each colour. Assign each batch to its colour; shared photos appear with every colour. Card image order remains separate from the colour-specific detail gallery.</p>
-      {queryParams["media-colour-updated"] && <p className="auth-message auth-message--success" role="status">{queryParams["media-colour-updated"]} photo(s) reassigned to the selected colour gallery.</p>}
       {canManage && mediaColourOptions.length > 0 && media.some((item) => !item.variant_id) && <form action={setProductMediaGalleryColour} className="admin-media-gallery-bulk">
         <input type="hidden" name="productId" value={product.id} />
         <input type="hidden" name="mediaId" value="all-shared" />
@@ -332,13 +331,6 @@ export default async function AdminProductDetailPage({ params, searchParams }: {
       {(queryParams["media-added"] || queryParams["media-order-updated"] || queryParams["media-colour-updated"]) && <p className="auth-message auth-message--success admin-action-feedback" id="product-gallery-feedback" role="status">{queryParams["media-added"] ? queryParams["media-added"] + " media file(s) added." : queryParams["media-colour-updated"] ? queryParams["media-colour-updated"] + " photo(s) reassigned." : "Photo order saved."}</p>}
 
     </section>
-
-    {queryParams["placement-error"] && <p className="auth-message auth-message--error" role="alert">
-      {queryParams["placement-error"] === "occupied" ? "That position is already assigned to another product. Choose an available position; other product placements have not been changed."
-        : queryParams["placement-error"] === "publish-first" ? "Publish this product before assigning it to homepage locations."
-        : "Homepage placements could not be saved. Please retry."}
-    </p>}
-    {queryParams["placements-updated"] && <p className="auth-message auth-message--success" role="status">This product’s homepage placements were saved. Other products’ positions were preserved.</p>}
 
     <section className="admin-settings-panel" id="homepage-placements">
       <div className="admin-panel-heading"><div><p className="eyebrow">STOREFRONT PLACEMENT</p><h2>Where this product appears</h2>
