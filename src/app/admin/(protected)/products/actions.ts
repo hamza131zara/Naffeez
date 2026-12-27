@@ -45,6 +45,34 @@ function field(data: FormData, name: string) {
   return String(data.get(name) ?? "").trim();
 }
 
+function productDisplaySettingsFromForm(formData: FormData) {
+  return {
+    showDescription: field(formData, "showDescription") === "on",
+    showFit: field(formData, "showFit") === "on",
+    showFabric: field(formData, "showFabric") === "on",
+    showSeason: field(formData, "showSeason") === "on",
+    showSizeGuide: field(formData, "showSizeGuide") === "on",
+    showDeliveryReturns: field(formData, "showDeliveryReturns") === "on"
+  };
+}
+
+async function saveProductDisplaySettings(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  environment: string,
+  productId: string,
+  userId: string,
+  settings: ReturnType<typeof productDisplaySettingsFromForm>
+) {
+  return admin.from("storefront_content").upsert({
+    key: "product_display_settings:" + productId,
+    deployment_environment: environment,
+    value_json: settings as Json,
+    is_published: true,
+    updated_by: userId,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "key,deployment_environment" });
+}
+
 function safeMediaError(error: unknown): string {
   const raw = error instanceof Error ? error.message : "The media file could not be imported.";
   return raw.replaceAll("\n", " ").replaceAll("\r", " ").trim().slice(0, 220);
@@ -77,6 +105,9 @@ async function hasEnabledSizeGuide(
 
 function revalidateCatalog() {
   revalidatePath("/admin/products");
+  revalidatePath("/admin/products/all");
+  revalidatePath("/admin/products/new");
+  revalidatePath("/admin/products/categories");
   revalidatePath("/admin/inventory");
   revalidatePath("/shop");
   revalidatePath("/");
@@ -245,6 +276,8 @@ export async function createProduct(formData: FormData) {
   }).select("id,title,slug,status,base_price_minor").single();
 
   if (error || !data) redirect("/admin/products/new?error=save");
+  await saveProductDisplaySettings(admin, environment, data.id, user.id, productDisplaySettingsFromForm(formData));
+  revalidatePath("/admin/products/" + data.id);
   await recordAdminAudit({
     actorId: user.id,
     action: "product.create",
@@ -259,7 +292,7 @@ export async function createProduct(formData: FormData) {
 export async function updateProduct(formData: FormData) {
   const { user } = await requireAdminPermission("products.manage");
   const productId = field(formData, "productId");
-  if (!uuidSchema.safeParse(productId).success) redirect("/admin/products?error=product-id");
+  if (!uuidSchema.safeParse(productId).success) redirect("/admin/products/all?error=product-id");
   const parsed = productSchema.safeParse({
     title: field(formData, "title"),
     slug: field(formData, "slug"),
@@ -282,7 +315,7 @@ export async function updateProduct(formData: FormData) {
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
   const { data: before } = await admin.from("products").select("*").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
-  if (!before) redirect("/admin/products?error=missing");
+  if (!before) redirect("/admin/products/" + productId + "?error=missing#product-details-feedback");
   if (!(await isAllowedCatalogueSubcategory(
     admin, environment, parsed.data.categoryId, parsed.data.categoryId !== before.category_id
   ))) {
@@ -312,7 +345,14 @@ export async function updateProduct(formData: FormData) {
     updated_at: now
   }).eq("id", productId).eq("deployment_environment", environment).select("id,title,slug,status,base_price_minor").single();
 
-  if (error || !data) redirect("/admin/products/" + productId + "?error=save");
+  if (error || !data) redirect("/admin/products/" + productId + "?error=save#product-details-feedback");
+  const { error: displaySettingsError } = await saveProductDisplaySettings(
+    admin, environment, productId, user.id, productDisplaySettingsFromForm(formData)
+  );
+  if (displaySettingsError) redirect("/admin/products/" + productId + "?error=display-settings#product-details-feedback");
+  revalidatePath("/admin/products/" + productId);
+  revalidatePath("/products/" + before.slug);
+  revalidatePath("/products/" + data.slug);
   await recordAdminAudit({
     actorId: user.id,
     action: "product.update",
@@ -322,7 +362,7 @@ export async function updateProduct(formData: FormData) {
     after: data
   });
   revalidateCatalog();
-  redirect("/admin/products/" + productId + "?updated=1");
+  redirect("/admin/products/" + productId + "?updated=1#product-details-feedback");
 }
 
 export async function deleteProduct(formData: FormData) {
