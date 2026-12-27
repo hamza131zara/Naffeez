@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { ProductStudio } from "@/components/product-studio";
 import { ProductRecommendations } from "@/components/product-recommendations";
 import { getPublishedProductBySlug, getPublishedProducts, getActiveCategories } from "@/lib/catalog/queries";
-import { getPublishedStorefrontContent } from "@/lib/storefront/content";
+import { getPublishedStorefrontContent, productDisplaySettingsKey } from "@/lib/storefront/content";
 import { DEFAULT_PRODUCT_DISPLAY_SETTINGS, type ProductDisplaySettings } from "@/lib/catalog/types";
 
 type Params = Promise<{ slug: string }>;
@@ -25,7 +25,7 @@ export default async function ProductStudioPage({ params }: { params: Params }) 
   ]);
   if (!product) notFound();
   const rawDisplaySettings = await getPublishedStorefrontContent(
-    "product_display_settings:" + product.id,
+    productDisplaySettingsKey(product.id),
     { ...DEFAULT_PRODUCT_DISPLAY_SETTINGS }
   );
   const displaySettings = { ...DEFAULT_PRODUCT_DISPLAY_SETTINGS, ...rawDisplaySettings } as ProductDisplaySettings;
