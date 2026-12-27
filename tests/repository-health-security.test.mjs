@@ -61,7 +61,7 @@ test("automated lockfile and SBOM refreshes use a protected PR flow instead of w
   assert.match(lockRelease, /gh workflow run codeql\\.yml/);
   assert.match(lockRelease, /automation\\/lockfile-sbom/);
   assert.match(lockRelease, /TARGET_SHA="\\$\\{GITHUB_SHA\\}"/);
-  assert.doesNotMatch(lockRelease, /git push origin HEAD:main/);
+  assert.ok(!lockRelease.includes("git push origin HEAD:main"));
 });
 
 test("the semantic source release is clearly not described as a Production deployment", () => {
