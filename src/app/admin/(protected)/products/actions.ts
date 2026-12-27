@@ -273,7 +273,6 @@ export async function createProduct(formData: FormData) {
   if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))) {
     redirect("/admin/products/new?error=size-guide");
   }
-  const now = new Date().toISOString();
   const { data, error } = await admin.from("products").insert({
     deployment_environment: environment,
     title: parsed.data.title,
