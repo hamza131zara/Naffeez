@@ -73,6 +73,23 @@ async function saveProductDisplaySettings(
   }, { onConflict: "key,deployment_environment" });
 }
 
+async function productPublicationReadiness(
+  admin: ReturnType<typeof createSupabaseAdminClient>,
+  environment: string,
+  productId: string
+): Promise<{ hasActiveVariant: boolean; hasProductPhoto: boolean }> {
+  const [{ data: variants }, { data: photos }] = await Promise.all([
+    admin.from("product_variants").select("id")
+      .eq("product_id", productId).eq("deployment_environment", environment).eq("is_active", true).limit(1),
+    admin.from("product_media").select("id")
+      .eq("product_id", productId).eq("media_type", "image").neq("media_role", "zoom").limit(1)
+  ]);
+  return {
+    hasActiveVariant: Boolean(variants?.length),
+    hasProductPhoto: Boolean(photos?.length)
+  };
+}
+
 function safeMediaError(error: unknown): string {
   const raw = error instanceof Error ? error.message : "The media file could not be imported.";
   return raw.replaceAll("\n", " ").replaceAll("\r", " ").trim().slice(0, 220);
@@ -242,7 +259,7 @@ export async function createProduct(formData: FormData) {
     fit: field(formData, "fit"),
     season: field(formData, "season"),
     audience: field(formData, "audience") || "men",
-    status: field(formData, "status") || "draft"
+    status: "draft"
   });
   if (!parsed.success) redirect("/admin/products/new?error=product&fields=" + encodeURIComponent(productValidationFields(parsed.error)));
   const compareAtMinor = parsed.data.compareAtPrice ? Math.round(Number(parsed.data.compareAtPrice) * 100) : null;
@@ -271,8 +288,8 @@ export async function createProduct(formData: FormData) {
     fit: parsed.data.fit || null,
     season: parsed.data.season || null,
     audience: parsed.data.audience,
-    status: parsed.data.status,
-    published_at: parsed.data.status === "published" ? now : null
+    status: "draft",
+    published_at: null
   }).select("id,title,slug,status,base_price_minor").single();
 
   if (error || !data) redirect("/admin/products/new?error=save");
@@ -317,13 +334,19 @@ export async function updateProduct(formData: FormData) {
   const { data: before } = await admin.from("products").select("*").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
   if (!before) redirect("/admin/products/" + productId + "?error=missing");
   if (!(await isAllowedCatalogueSubcategory(
-    admin, environment, parsed.data.categoryId, parsed.data.categoryId !== before.category_id
+    admin, environment, parsed.data.categoryId, parsed.data.status === "published" || parsed.data.categoryId !== before.category_id
   ))) {
     redirect("/admin/products/" + productId + "?error=category-environment");
   }
   if (!(await hasEnabledSizeGuide(admin, environment, parsed.data.sizeGuideSlug))
     && parsed.data.sizeGuideSlug !== before.size_guide_slug) {
     redirect("/admin/products/" + productId + "?error=size-guide");
+  }
+  if (parsed.data.status === "published") {
+    const readiness = await productPublicationReadiness(admin, environment, productId);
+    if (!readiness.hasActiveVariant || !readiness.hasProductPhoto) {
+      redirect("/admin/products/" + productId + "?error=readiness");
+    }
   }
 
   const now = new Date().toISOString();
@@ -1010,8 +1033,13 @@ export async function setProductStatus(formData: FormData) {
   if (!uuidSchema.safeParse(productId).success || !["draft", "published", "archived"].includes(status)) redirect("/admin/products");
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
-  const { data: before } = await admin.from("products").select("id,status,published_at").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
-  if (!before) redirect("/admin/products?error=missing");
+  const { data: before } = await admin.from("products").select("id,status,published_at,category_id").eq("id", productId).eq("deployment_environment", environment).maybeSingle();
+  if (!before) redirect("/admin/products/all?error=missing");
+  if (status === "published") {
+    if (!before.category_id || !(await isAllowedCatalogueSubcategory(admin, environment, before.category_id, true))) redirect("/admin/products/" + productId + "?error=readiness");
+    const readiness = await productPublicationReadiness(admin, environment, productId);
+    if (!readiness.hasActiveVariant || !readiness.hasProductPhoto) redirect("/admin/products/" + productId + "?error=readiness");
+  }
   const { data, error } = await admin.from("products").update({
     status,
     published_at: status === "published" ? (before.published_at || new Date().toISOString()) : null,
