@@ -69,16 +69,7 @@ export default async function AdminNewProductPage({ searchParams }: {
         <p>Complete the product information below in one form. Save as a draft first, then add colours, sizes, stock and product photos on its setup page.</p></div>
     </header>
     <AdminProductSectionNav active="new" />
-    {params.error && <p className="auth-message auth-message--error" role="alert">
-      {params.error === "product" ? invalidProductFields.length
-        ? "Product could not be saved. Complete or correct: " + invalidProductFields.join(", ") + ". The title must contain at least 2 characters, and a sub-category must be selected."
-        : "Product details are incomplete or invalid. Check the title, slug, price and selected sub-category."
-        : params.error === "compare-price" ? "Original price must be greater than the sale price."
-        : params.error === "category-environment" ? "Choose an active sub-category belonging to TOPS or BOTTOMS in this deployment environment."
-        : params.error === "size-guide" ? "The selected size chart is not enabled. Enable it in Site Settings → Category Size Guides."
-        : params.error === "save" ? "The product passed validation but the database could not save it. Refresh and try again."
-        : "The product could not be created (" + params.error + "). Check the form and try again."}
-    </p>}
+
 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">CATALOG</p><h2>Add a product</h2>
@@ -126,6 +117,16 @@ export default async function AdminNewProductPage({ searchParams }: {
           <div className="admin-product-create-step__footer">
             <p className="admin-field-help">Every new product starts as a draft. Add its variants, accurate stock and product photos in the next step, then publish when it is ready.</p>
             <button className="button button--primary" type="submit">Create draft and continue</button>
+            {params.error && <p className="auth-message auth-message--error admin-action-feedback" role="alert">
+              {params.error === "product" ? invalidProductFields.length
+                ? "Product could not be saved. Complete or correct: " + invalidProductFields.join(", ") + ". The title must contain at least 2 characters, and a sub-category must be selected."
+                : "Product details are incomplete or invalid. Check the title, slug, price and selected sub-category."
+                : params.error === "compare-price" ? "Original price must be greater than the sale price."
+                : params.error === "category-environment" ? "Choose an active sub-category belonging to TOPS or BOTTOMS in this deployment environment."
+                : params.error === "size-guide" ? "The selected size chart is not enabled. Enable it in Site Settings → Category Size Guides."
+                : params.error === "save" ? "The product passed validation but the database could not save it. Refresh and try again."
+                : "The product could not be created (" + params.error + "). Check the form and try again."}
+            </p>}
           </div>
         </section>
       </form>
