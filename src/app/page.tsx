@@ -2,7 +2,6 @@ import Link from "next/link";
 import Image from "next/image";
 import { ProductCarousel } from "@/components/product-carousel";
 import { getPublishedProducts, getActiveCategories } from "@/lib/catalog/queries";
-import { LAUNCH_CATEGORIES } from "@/lib/catalog/categories";
 import { StoreIcon } from "@/components/store-icon";
 import { getPublishedStorefrontContent, safePublicHttpsUrl, safePublicVideoUrl } from "@/lib/storefront/content";
 import { getPublishedJournalArticles } from "@/lib/journal/queries";
@@ -47,14 +46,26 @@ export default async function HomePage() {
     })
   ]);
 
-  const categoryCards = LAUNCH_CATEGORIES.map((category) => {
-    const configuredCategory = activeCategories.find((item) => item.slug === category.slug);
-    const sampleProduct = catalog.products.find((product) => product.categoryId === configuredCategory?.id && product.images[0]);
-    return { ...category, image: sampleProduct?.images[0] ?? null };
-  });
-  const studioProduct = catalog.products.find((product) => product.images[0]);
   const experience = experienceContent as Record<string, unknown>;
   const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
+  const activeCategoryById = new Map(activeCategories.map((category) => [category.id, category]));
+  const selectedCategoryIds = homeBlocks.categories.categoryIds ?? activeCategories.slice(0, 5).map((category) => category.id);
+  const categoryCards = selectedCategoryIds
+    .map((categoryId) => activeCategoryById.get(categoryId))
+    .filter((category): category is NonNullable<typeof category> => Boolean(category))
+    .map((category) => {
+      const childCategoryIds = activeCategories.filter((item) => item.parentId === category.id).map((item) => item.id);
+      const sampleProduct = catalog.products.find((product) => product.categoryId === category.id && product.images[0])
+        ?? catalog.products.find((product) => product.categoryId && childCategoryIds.includes(product.categoryId) && product.images[0]);
+      const parent = category.parentId ? activeCategoryById.get(category.parentId) : null;
+      return {
+        label: category.name,
+        slug: category.slug,
+        group: parent?.name ?? "Main category",
+        image: sampleProduct?.images[0] ?? null
+      };
+    });
+  const studioProduct = catalog.products.find((product) => product.images[0]);
   const isStaging = deploymentEnvironment === "staging";
   const blockHref = (value: string, fallback: string) => value.startsWith("/") && !value.startsWith("//") ? value : fallback;
   const blockThemeStyle = (block: HomepageBlock) => ({
@@ -272,12 +283,12 @@ export default async function HomePage() {
         </div>
       </section>}
 
-      {homeBlocks.categories.enabled && <section className="container page-section homepage-managed-section" style={blockSectionStyle(homeBlocks.categories)}>
+      {homeBlocks.categories.enabled && categoryCards.length > 0 && <section className="container page-section homepage-managed-section" style={blockSectionStyle(homeBlocks.categories)}>
         {renderBlockHeading(homeBlocks.categories)}
-        <div className="category-grid">
+        <div className={"category-grid category-grid--count-" + categoryCards.length}>
           {categoryCards.map((category) => (
             <Link className="category-tile" href={"/shop?category=" + category.slug} key={category.slug}>
-              {homeBlocks.categories.showMedia && category.image && <Image className="category-tile__image" src={category.image.src} alt={category.image.alt || category.label} fill sizes="(max-width: 767px) 50vw, 20vw" unoptimized />}
+              {homeBlocks.categories.showMedia && category.image && <Image className="category-tile__image" src={category.image.src} alt={category.image.alt || category.label} fill sizes={categoryCards.length === 4 ? "(max-width: 767px) 50vw, 25vw" : "(max-width: 767px) 50vw, 20vw"} unoptimized />}
               <span className="category-tile__shade" aria-hidden="true" />
               <strong>{category.label}</strong>
               <span className="category-tile__group">{category.group} <span aria-hidden="true">↗</span></span>
@@ -379,7 +390,7 @@ export default async function HomePage() {
         </div>
         {homeBlocks.productStudio.showMedia && <Link className="studio-feature__media studio-feature__media--sample" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>
           {studioImageUrl && <Image src={studioImageUrl} alt={homeBlocks.productStudio.mediaAlt || (studioProduct?.images[0]?.alt ?? "Naffeez Product Studio")} fill sizes="(max-width: 900px) 100vw, 55vw" unoptimized />}
-          <span>PRODUCT STUDIO</span>
+          {homeBlocks.productStudio.mediaLabel && <span>{homeBlocks.productStudio.mediaLabel}</span>}
           <small>{studioProduct ? "Preview · " + studioProduct.title : "Product imagery will appear from the published catalogue."}</small>
         </Link>}
       </section>}
