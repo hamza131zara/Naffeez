@@ -8,6 +8,14 @@ const home = read("src/app/page.tsx");
 const chat = read("src/components/support-chat-widget.tsx");
 const qa = read("scripts/production-browser-qa.mjs");
 
+test("full-viewport homepage banner preserves the complete image on mobile and tablet", () => {
+  assert.match(home, /homepage-full-banner__backdrop/);
+  assert.match(css, /\.homepage-full-banner__backdrop[\s\S]*?filter: blur\(28px\)/);
+  assert.match(css, /@media \(max-width: 1024px\)[\s\S]*?\.homepage-full-banner__image \{[\s\S]*?object-fit: contain/);
+  assert.match(qa, /Full-viewport homepage banner remains fully visible on phones, tablets and desktop/);
+  assert.match(qa, /const expectedFit = width <= 1024 \? "contain" : "cover"/);
+});
+
 test("New Arrivals and Top Selling links align to their carousel controls on mobile", () => {
   assert.match(home, /homepage-selected-pieces/);
   assert.match(home, /homepage-new-arrivals/);
