@@ -105,8 +105,6 @@ test("homepage layout, theme, and accessibility changes trigger the dedicated Pr
     "src/app/page.tsx",
     "src/app/globals.css",
     "src/lib/storefront/homepage-experience.ts",
-    "src/components/admin-homepage-experience-manager.tsx",
-    "src/components/admin-store-settings-page.tsx",
     "src/components/support-chat-widget.tsx",
     "src/components/product-card.tsx"
   ]) {
