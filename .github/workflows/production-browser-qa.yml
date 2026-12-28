@@ -9,6 +9,17 @@ on:
       - src/app/globals.css
       - src/app/page.tsx
       - src/components/support-chat-widget.tsx
+      - src/components/product-card.tsx
+      - src/components/product-carousel.tsx
+      - src/app/shop/page.tsx
+      - src/app/products/[slug]/page.tsx
+      - src/app/cart/page.tsx
+      - src/app/checkout/page.tsx
+      - src/app/collections/page.tsx
+      - src/app/collections/[slug]/page.tsx
+      - src/app/new-arrivals/page.tsx
+      - src/app/wishlist/page.tsx
+      - src/app/compare/page.tsx
       - tests/storefront-responsive-all-devices.test.mjs
       - .github/workflows/production-browser-qa.yml
 
