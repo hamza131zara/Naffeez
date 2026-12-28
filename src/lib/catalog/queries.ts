@@ -292,7 +292,7 @@ export async function getActiveCategories(): Promise<Category[]> {
 
   const { data, error } = await client
     .from("categories")
-    .select("id, name, slug, description, sort_order")
+    .select("id, name, slug, description, sort_order, parent_id")
     .eq("is_active", true)
     .eq("deployment_environment", environment)
     .order("sort_order", { ascending: true });
@@ -307,7 +307,8 @@ export async function getActiveCategories(): Promise<Category[]> {
     name: row.name,
     slug: row.slug,
     description: row.description,
-    sortOrder: row.sort_order
+    sortOrder: row.sort_order,
+    parentId: row.parent_id
   })) as Category[];
 }
 
