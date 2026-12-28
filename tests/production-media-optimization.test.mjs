@@ -41,6 +41,7 @@ test("Production media optimization runs independently from the dedicated respon
   assert.doesNotMatch(workflow, /^\s+- scripts\/production-browser-qa\.mjs$/m);
   assert.doesNotMatch(workflow, /^\s+- src\/app\/globals\.css$/m);
   assert.doesNotMatch(workflow, /^\s+- src\/app\/page\.tsx$/m);
+  assert.doesNotMatch(workflow, /^\s+- \.github\/workflows\/production-media-optimization\.yml$/m);
 
   for (const path of [
     "src/app/page.tsx",
