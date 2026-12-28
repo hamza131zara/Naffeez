@@ -76,6 +76,10 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
 
   function handleImageClick(event: React.MouseEvent<HTMLDivElement>) {
     if (active?.mediaType !== "image") return;
+    if (event.detail === 0) {
+      toggleZoom();
+      return;
+    }
     if (suppressClickRef.current) {
       suppressClickRef.current = false;
       return;
@@ -243,6 +247,7 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
                 {active.mediaType === "image" && (
                   <button
                     type="button"
+                    className="product-lightbox__zoom-button"
                     onClick={() => toggleZoom()}
                     aria-label={zoomed ? "Fit image to screen at 100 percent" : "Zoom image to 200 percent"}
                     aria-pressed={zoomed}
