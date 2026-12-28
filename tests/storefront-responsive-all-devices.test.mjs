@@ -12,6 +12,8 @@ test("New Arrivals and Top Selling links align to their carousel controls on mob
   assert.match(home, /homepage-selected-pieces/);
   assert.match(home, /homepage-new-arrivals/);
   assert.match(css, /\.homepage-selected-pieces \.section-heading > \.text-link,[\s\S]*?\.homepage-new-arrivals \.section-heading > \.text-link \{[\s\S]*?margin-left: auto/);
+  assert.match(css, /\.homepage-new-arrivals \.section-heading > \.text-link \{[\s\S]*?min-height: 28px/);
+  assert.match(css, /\.homepage-new-arrivals \.section-heading > \.text-link \{[\s\S]*?padding-block: 4px/);
   assert.match(css, /\.homepage-selected-pieces \.product-carousel__controls,[\s\S]*?\.homepage-new-arrivals \.product-carousel__controls \{[\s\S]*?justify-content: flex-end/);
 });
 
