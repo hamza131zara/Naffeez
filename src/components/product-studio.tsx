@@ -9,10 +9,11 @@ import { formatPKR } from "@/lib/format";
 import { getStockAvailabilityLabel, getVariantOptionStockLabel } from "@/lib/catalog/availability.mjs";
 import { CategorySizeGuideDrawer, type CategorySizeGuide } from "@/components/category-size-guide-drawer";
 
-export function ProductStudio({ product, sizeGuide, categoryLabel }: {
+export function ProductStudio({ product, sizeGuide, categoryLabel, studioEyebrow = "NAFFEEZ PRODUCT STUDIO" }: {
   product: Product;
   sizeGuide: CategorySizeGuide | null;
   categoryLabel: string;
+  studioEyebrow?: string;
 }) {
   const isStagingSample = product.slug.startsWith("sample-");
   const activeVariants = product.variants.filter((variant) => variant.isActive);
@@ -53,7 +54,7 @@ export function ProductStudio({ product, sizeGuide, categoryLabel }: {
     <div className="product-page">
       <ProductGallery images={galleryImages} productName={product.title} />
       <section className="product-details">
-        <p className="eyebrow">NAFFEEZ PRODUCT STUDIO</p>
+        {studioEyebrow && <p className="eyebrow">{studioEyebrow}</p>}
         {isStagingSample && <p className="sample-content-badge sample-content-badge--inline">STAGING SAMPLE · NOT FOR SALE</p>}
         <h1>{product.title}</h1>
         {product.fit && <p className="product-details__fit">{product.fit} FIT</p>}
