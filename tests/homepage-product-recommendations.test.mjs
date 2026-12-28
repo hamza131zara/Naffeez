@@ -75,3 +75,78 @@ test("the current product is not repeated and same-category products rank first"
   ], categories);
   assert.deepEqual(related.map((item) => item.id), ["seasonal-trouser", "winter-trouser"]);
 });
+
+
+const hierarchy = [
+  { id: "tops-root", name: "TOPS", slug: "tops", parentId: null },
+  { id: "hoodies", name: "Hoodies", slug: "hoodies", parentId: "tops-root" },
+  { id: "sweatshirts", name: "Sweatshirts", slug: "sweatshirts", parentId: "tops-root" },
+  { id: "shirts-sub", name: "Casual Shirts", slug: "casual-shirts", parentId: "tops-root" },
+  { id: "bottoms-root", name: "BOTTOMS", slug: "bottoms", parentId: null },
+  { id: "trousers", name: "Seasonal Trousers", slug: "seasonal-trousers", parentId: "bottoms-root" }
+];
+
+test("subcategory recommendations show the exact customer interest and never cross into unrelated subcategories", () => {
+  const hoodie = product("hoodie-current", "hoodies", "Everyday Hoodie");
+  const candidates = [
+    product("hoodie-two", "hoodies", "Classic Hoodie"),
+    product("sweatshirt-one", "sweatshirts", "Relaxed Sweatshirt"),
+    product("shirt-one", "shirts-sub", "Oxford Shirt"),
+    product("trouser-one", "trousers", "Straight Trouser")
+  ];
+  assert.deepEqual(
+    getRelatedProducts(hoodie, candidates, hierarchy, 5, { scope: "subcategory" }).map((item) => item.id),
+    ["hoodie-two"]
+  );
+});
+
+test("main-category scope widens only to matching families within the same TOPS/BOTTOMS parent", () => {
+  const hoodie = product("hoodie-current", "hoodies", "Everyday Hoodie");
+  const candidates = [
+    product("hoodie-two", "hoodies", "Classic Hoodie"),
+    product("sweatshirt-one", "sweatshirts", "Relaxed Sweatshirt"),
+    product("shirt-one", "shirts-sub", "Oxford Shirt"),
+    product("trouser-one", "trousers", "Straight Trouser")
+  ];
+  assert.deepEqual(
+    getRelatedProducts(hoodie, candidates, hierarchy, 5, { scope: "main-category" }).map((item) => item.id),
+    ["hoodie-two", "sweatshirt-one"]
+  );
+});
+
+test("wishlist and recently viewed preferences change order only among already relevant products", () => {
+  const hoodie = product("hoodie-current", "hoodies", "Everyday Hoodie");
+  const candidates = [
+    product("hoodie-two", "hoodies", "Classic Hoodie"),
+    product("hoodie-three", "hoodies", "Oversized Hoodie"),
+    product("shirt-one", "shirts-sub", "Oxford Shirt")
+  ];
+  assert.deepEqual(
+    getRelatedProducts(hoodie, candidates, hierarchy, 5, {
+      scope: "subcategory",
+      wishlistIds: ["hoodie-three"],
+      recentIds: ["hoodie-two"]
+    }).map((item) => item.id),
+    ["hoodie-three", "hoodie-two"]
+  );
+});
+
+test("product detail recommendation settings use exact subcategory by default and switch to grid for a small match set", () => {
+  const settings = read("src/lib/storefront/product-detail-settings.ts");
+  const component = read("src/components/product-recommendations.tsx");
+  const page = read("src/app/products/[slug]/page.tsx");
+  const admin = read("src/app/admin/(protected)/products/product-details-page/page.tsx");
+  const action = read("src/app/admin/(protected)/products/product-details-page/actions.ts");
+  assert.match(settings, /recommendationsScope: "subcategory"/);
+  assert.match(component, /recommendations\.length < 2/);
+  assert.match(component, /recommendations\.length >= 4/);
+  assert.match(component, /product-recommendations__grid/);
+  assert.match(component, /naffeez-wishlist/);
+  assert.match(component, /naffeez-recently-viewed/);
+  assert.match(page, /getPublishedStorefrontContent\("product_detail_page"/);
+  assert.match(page, /settings=\{detailSettings\}/);
+  assert.match(admin, /Exact subcategory only \(recommended\)/);
+  assert.match(admin, /carousel with 4\+ matches, grid with 2–3/);
+  assert.match(action, /requireAdminPermission\("products\.manage"\)/);
+  assert.match(action, /product_detail_page/);
+});
