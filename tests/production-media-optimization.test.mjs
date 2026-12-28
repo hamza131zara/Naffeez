@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const route = readFileSync(new URL("../src/app/api/internal/media-optimization/route.ts", import.meta.url), "utf8");
 const workflow = readFileSync(new URL("../.github/workflows/production-media-optimization.yml", import.meta.url), "utf8");
+const responsiveWorkflow = readFileSync(new URL("../.github/workflows/production-browser-qa.yml", import.meta.url), "utf8");
 const gallery = readFileSync(new URL("../src/components/product-gallery.tsx", import.meta.url), "utf8");
 const recommendations = readFileSync(new URL("../src/components/product-feature-carousel.tsx", import.meta.url), "utf8");
 const hero = readFileSync(new URL("../src/components/hero-campaign-carousel.tsx", import.meta.url), "utf8");
@@ -33,11 +34,22 @@ test("homepage image references are remapped while videos remain unchanged", () 
   assert.match(route, /remapHomepageValue/);
 });
 
-test("the existing Production GitHub secret runs bounded media compression and browser QA", () => {
+test("Production media optimization runs independently from the dedicated responsive browser audit", () => {
   assert.match(workflow, /NAFFEEZ_PRODUCTION_CRON_SECRET/);
   assert.match(workflow, /api\/internal\/media-optimization/);
-  assert.match(workflow, /scripts\/production-browser-qa\.mjs/);
   assert.ok(workflow.includes(`--data '{"batchSize":3}'`));
+  assert.doesNotMatch(workflow, /scripts\/production-browser-qa\.mjs/);
+  assert.doesNotMatch(workflow, /src\/app\/globals\.css/);
+  assert.doesNotMatch(workflow, /src\/app\/page\.tsx/);
+
+  for (const path of [
+    "src/app/page.tsx",
+    "src/app/globals.css",
+    "src/components/support-chat-widget.tsx",
+    "src/components/product-card.tsx"
+  ]) {
+    assert.ok(responsiveWorkflow.includes("- " + path), "missing responsive QA trigger: " + path);
+  }
 });
 
 
