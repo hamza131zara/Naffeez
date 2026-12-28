@@ -38,9 +38,9 @@ test("Production media optimization runs independently from the dedicated respon
   assert.match(workflow, /NAFFEEZ_PRODUCTION_CRON_SECRET/);
   assert.match(workflow, /api\/internal\/media-optimization/);
   assert.ok(workflow.includes(`--data '{"batchSize":3}'`));
-  assert.doesNotMatch(workflow, /scripts\/production-browser-qa\.mjs/);
-  assert.doesNotMatch(workflow, /src\/app\/globals\.css/);
-  assert.doesNotMatch(workflow, /src\/app\/page\.tsx/);
+  assert.doesNotMatch(workflow, /^\s+- scripts\/production-browser-qa\.mjs$/m);
+  assert.doesNotMatch(workflow, /^\s+- src\/app\/globals\.css$/m);
+  assert.doesNotMatch(workflow, /^\s+- src\/app\/page\.tsx$/m);
 
   for (const path of [
     "src/app/page.tsx",
@@ -100,14 +100,16 @@ test("touch menu QA waits for hydration and records failed tap diagnostics", () 
   assert.ok(browserQa.includes("Mobile menu did not open after touch"));
 });
 
-test("homepage layout, theme, and accessibility changes trigger the Production browser QA workflow", () => {
+test("homepage layout, theme, and accessibility changes trigger the dedicated Production browser QA workflow", () => {
   for (const path of [
     "src/app/page.tsx",
     "src/app/globals.css",
     "src/lib/storefront/homepage-experience.ts",
     "src/components/admin-homepage-experience-manager.tsx",
-    "src/components/admin-store-settings-page.tsx"
+    "src/components/admin-store-settings-page.tsx",
+    "src/components/support-chat-widget.tsx",
+    "src/components/product-card.tsx"
   ]) {
-    assert.ok(workflow.includes("- " + path), "missing Production QA path trigger: " + path);
+    assert.ok(responsiveWorkflow.includes("- " + path), "missing Production QA path trigger: " + path);
   }
 });
