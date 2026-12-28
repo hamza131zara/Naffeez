@@ -42,6 +42,7 @@ export type Category = {
   slug: string;
   description: string | null;
   sortOrder: number;
+  parentId: string | null;
 };
   
 export type Collection = {
