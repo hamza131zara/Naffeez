@@ -39,6 +39,10 @@ export type HomepageTickerItem = {
 
 export type HomepageBlock = {
   enabled: boolean;
+  /** Editable text placed over the Product Studio image. Empty hides the overlay. */
+  mediaLabel: string;
+  /** Explicit homepage category tile selection and order; null means use the default active categories. */
+  categoryIds: string[] | null;
   showEyebrow: boolean;
   eyebrow: string;
   showTitle: boolean;
@@ -157,7 +161,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     enabled: true, showEyebrow: true, eyebrow: "NAFFEEZ PRODUCT STUDIO", showTitle: true, title: "Look closer. Know every detail.",
     showBody: true, body: "Explore available product angles, inspect fabric and stitching where high-resolution images are supplied, and choose the right variant.",
     showCta: true, ctaLabel: "View featured product", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "Naffeez Product Studio",
-    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
+    mediaLabel: "PRODUCT STUDIO", videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
     backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
     marginTopPx: 18, marginBottomPx: 18, items: []
   },
@@ -363,6 +367,10 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       videoUrl: textValue(merged.videoUrl, base.videoUrl),
       posterUrl: textValue(merged.posterUrl, base.posterUrl),
       productSlug: textValue(merged.productSlug, base.productSlug),
+      mediaLabel: typeof merged.mediaLabel === "string" ? merged.mediaLabel.trim().slice(0, 80) : (id === "productStudio" ? "PRODUCT STUDIO" : ""),
+      categoryIds: Array.isArray(merged.categoryIds)
+        ? Array.from(new Set(merged.categoryIds.filter((value): value is string => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value)))).slice(0, 5)
+        : null,
       productSlugs: Array.from(new Set(
         (Array.isArray(merged.productSlugs)
           ? merged.productSlugs
