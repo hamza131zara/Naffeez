@@ -32,3 +32,16 @@ test("accessibility browser QA waits for streamed page content and a visible hea
   assert.match(qa, /waitForLoadState\("networkidle", \{ timeout: 15000 \}\)/);
   assert.match(qa, /locator\("h1"\)\.first\(\)\.waitFor\(\{ state: "visible"/);
 });
+
+
+test("Production browser QA fails if the product gallery is missing and verifies 200 percent zoom", () => {
+  const qa = read("scripts/production-browser-qa.mjs");
+  assert.match(qa, /navy-weave-pattern-shirt/);
+  assert.match(qa, /if \(tileCount < 1\) throw new Error/);
+  assert.match(qa, /product-lightbox__zoom-button/);
+  assert.match(qa, /aria-pressed/);
+  assert.match(qa, /Clicking the gallery zoom control did not activate 200 percent zoom/);
+  assert.match(qa, /The gallery zoom control did not reset to 100 percent/);
+  assert.match(qa, /zoomedTo200Percent: true/);
+  assert.match(qa, /resetTo100Percent: true/);
+});
