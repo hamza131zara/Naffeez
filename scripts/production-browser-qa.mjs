@@ -412,24 +412,44 @@ await clickTest("Product quick view opens and closes", async () => {
   return { opened: true, closed: true };
 });
 
-await clickTest("Product card opens the detail page and gallery controls work", async () => {
+await clickTest("Product detail gallery opens and 200 percent zoom toggles", async () => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto(baseUrl + "/shop", { waitUntil: "domcontentloaded", timeout: 90000 });
-  const card = page.locator(".product-grid .product-card").first();
-  const title = card.locator(".product-card__title");
-  await title.scrollIntoViewIfNeeded();
-  await title.click();
-  await page.waitForURL(/\/products\/[^/]+/);
-  const tile = page.locator(".product-gallery__tile").first();
-  if (await tile.count()) {
-    await tile.click();
-    const dialog = page.locator(".product-lightbox__panel[role='dialog']");
-    await dialog.waitFor({ state: "visible" });
-    const next = dialog.locator('button[aria-label="Next media"]');
-    if (await next.count()) await next.click();
-    await dialog.locator('button[aria-label="Close gallery"]').click();
+  // Use a known Production product with gallery media so this check cannot
+  // silently pass against a first catalogue card that has no gallery images.
+  await page.goto(baseUrl + "/products/navy-weave-pattern-shirt", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const tiles = page.locator(".product-gallery__tile");
+  const tileCount = await tiles.count();
+  if (tileCount < 1) throw new Error("The known image-rich product has no visible product gallery tiles.");
+  await tiles.first().click();
+
+  const dialog = page.locator(".product-lightbox__panel[role='dialog']");
+  await dialog.waitFor({ state: "visible" });
+  const zoom = dialog.locator(".product-lightbox__zoom-button");
+  await zoom.waitFor({ state: "visible" });
+  if (await zoom.getAttribute("aria-pressed") !== "false") {
+    throw new Error("The gallery did not open in the fitted 100 percent state.");
   }
-  return { productUrl: page.url(), galleryOpened: await tile.count() > 0 };
+
+  await zoom.click();
+  if (await zoom.getAttribute("aria-pressed") !== "true") {
+    throw new Error("Clicking the gallery zoom control did not activate 200 percent zoom.");
+  }
+  const zoomLabel = await zoom.getAttribute("aria-label");
+  if (zoomLabel !== "Fit image to screen at 100 percent") {
+    throw new Error("The zoom control did not announce the 100 percent reset action.");
+  }
+
+  await zoom.click();
+  if (await zoom.getAttribute("aria-pressed") !== "false") {
+    throw new Error("The gallery zoom control did not reset to 100 percent.");
+  }
+
+  const nextButton = dialog.locator('button[aria-label="Next media"]');
+  if (await nextButton.count()) await nextButton.click();
+  await dialog.locator('button[aria-label="Close gallery"]').click();
+  await dialog.waitFor({ state: "detached" });
+
+  return { productUrl: page.url(), galleryOpened: true, galleryTiles: tileCount, zoomedTo200Percent: true, resetTo100Percent: true };
 });
 
 await clickTest("Available size selection and Add to Bag respond", async () => {
