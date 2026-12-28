@@ -54,7 +54,8 @@ test("the fullscreen viewer exposes exact 200 percent zoom, reset, keyboard and 
   assert.match(gallery, /onPointerDown/);
   assert.match(gallery, /onPointerMove/);
   assert.match(gallery, /onPointerUp/);
-  assert.match(gallery, /role="button"/);
+  assert.match(gallery, /role=\{active\.mediaType === "image" \? "button" : undefined\}/);
+  assert.match(gallery, /tabIndex=\{active\.mediaType === "image" \? 0 : undefined\}/);
   assert.match(gallery, /active\.zoomSrc/);
   assert.match(css, /transform: scale\(2\)/);
   assert.doesNotMatch(css, /\.product-lightbox__image\.is-zoomed img \{ object-fit: cover; \}/);
