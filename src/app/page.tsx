@@ -146,14 +146,22 @@ export default async function HomePage() {
     ...blockThemeStyle(block),
     ...(block.backgroundEnabled ? { backgroundColor: block.backgroundColor } : {})
   } as CSSProperties);
-  const renderBlockHeading = (block: HomepageBlock, keepBackgroundInsideText = true) => (
+  const renderBlockHeading = (
+    block: HomepageBlock,
+    keepBackgroundInsideText = true,
+    ctaOverride?: { label: string; href: string }
+  ) => (
     <div className="section-heading motion-text-reveal" style={keepBackgroundInsideText ? blockCopyStyle(block) : blockCopyLayoutStyle(block)}>
       <div>
         {block.showEyebrow && block.eyebrow && <p className="eyebrow">{block.eyebrow}</p>}
         {block.showTitle && block.title && <h2>{block.title}</h2>}
         {block.showBody && block.body && <p className="section-heading__description">{block.body}</p>}
       </div>
-      {block.showCta && block.ctaLabel && <Link className="text-link" href={blockHref(block.ctaHref, "/shop")}>{block.ctaLabel} ↗</Link>}
+      {(ctaOverride || (block.showCta && block.ctaLabel)) && (
+        <Link className="text-link" href={ctaOverride?.href ?? blockHref(block.ctaHref, "/shop")}>
+          {ctaOverride?.label ?? block.ctaLabel} ↗
+        </Link>
+      )}
     </div>
   );
   const studioImageUrl = safePublicHttpsUrl(homeBlocks.productStudio.mediaUrl) ?? studioProduct?.images[0]?.src ?? null;
@@ -295,7 +303,7 @@ export default async function HomePage() {
       </section>}
 
       {homeBlocks.selectedPieces.enabled && <section className="container page-section homepage-managed-section homepage-selected-pieces" style={blockSectionStyle(homeBlocks.selectedPieces)}>
-        {renderBlockHeading(homeBlocks.selectedPieces)}
+        {renderBlockHeading(homeBlocks.selectedPieces, true, { label: "View all Top Selling", href: "/shop" })}
         {selectedPieceProducts.length > 0 ? (
           <ProductCarousel products={selectedPieceProducts} showMedia={homeBlocks.selectedPieces.showMedia} />
         ) : (
@@ -323,7 +331,7 @@ export default async function HomePage() {
       </section>}
 
       {homeBlocks.newArrivals.enabled && newArrivalProducts.length > 0 && <section className="container page-section homepage-managed-section homepage-new-arrivals" style={blockSectionStyle(homeBlocks.newArrivals)}>
-        {renderBlockHeading(homeBlocks.newArrivals)}
+        {renderBlockHeading(homeBlocks.newArrivals, true, { label: "View all New Arrivals", href: "/shop" })}
         <ProductCarousel products={newArrivalProducts} forceCarousel ariaLabel="New arrivals product carousel" />
       </section>}
 
