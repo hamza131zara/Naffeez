@@ -426,6 +426,15 @@ export default async function HomePage() {
       {homeBlocks.fullWidthBanner.enabled && homeBlocks.fullWidthBanner.showMedia && fullWidthBannerImageUrl && (
         <section className="homepage-full-banner homepage-managed-section" aria-label="Naffeez campaign banner" style={blockSectionStyle(homeBlocks.fullWidthBanner)}>
           <Image
+            className="homepage-full-banner__backdrop"
+            src={fullWidthBannerImageUrl}
+            alt=""
+            fill
+            unoptimized
+            sizes="100vw"
+            aria-hidden="true"
+          />
+          <Image
             className="homepage-full-banner__image"
             src={fullWidthBannerImageUrl}
             alt={homeBlocks.fullWidthBanner.mediaAlt || "Naffeez fashion campaign"}
