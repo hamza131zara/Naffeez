@@ -6,7 +6,6 @@ on:
       - naffeez-production-release-candidate-2026-12-22
     paths:
       - src/app/api/internal/media-optimization/route.ts
-      - .github/workflows/production-media-optimization.yml
       - next.config.ts
       - src/proxy.ts
       - src/app/admin/(protected)/store-settings/actions.ts
