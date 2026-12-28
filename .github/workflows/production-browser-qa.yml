@@ -8,6 +8,7 @@ on:
       - scripts/production-browser-qa.mjs
       - src/app/globals.css
       - src/app/page.tsx
+      - src/lib/storefront/homepage-experience.ts
       - src/components/support-chat-widget.tsx
       - src/components/product-card.tsx
       - src/components/product-carousel.tsx
