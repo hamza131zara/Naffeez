@@ -6,6 +6,10 @@ on:
       - naffeez-production-release-candidate-2026-12-22
     paths:
       - scripts/production-browser-qa.mjs
+      - src/app/globals.css
+      - src/app/page.tsx
+      - src/components/support-chat-widget.tsx
+      - tests/storefront-responsive-all-devices.test.mjs
       - .github/workflows/production-browser-qa.yml
 
 permissions:
