@@ -406,7 +406,7 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       categorySlugs: Array.from(new Set(
         (Array.isArray(merged.categorySlugs) ? merged.categorySlugs : [])
           .filter((value): value is string => typeof value === "string" && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value))
-      )).slice(0, 60),
+      )).slice(0, 5),
       mark: textValue(merged.mark, base.mark),
       code: textValue(merged.code, base.code),
       finePrint: textValue(merged.finePrint, base.finePrint),
