@@ -358,7 +358,7 @@ export function AdminHomepageExperienceManager({
                       <label className="admin-field">
                         <span>Image overlay text (optional)</span>
                         <input value={block.mediaLabel} maxLength={80} onChange={(event) => update(id, { mediaLabel: event.target.value })} placeholder="Leave empty to hide the image label" />
-                        <small>Clear this field to remove the PRODUCT STUDIO text from the homepage image.</small>
+                        <small>Leave empty to hide the image label. Clear it and save to remove PRODUCT STUDIO from the homepage image.</small>
                       </label>
                     )}
                     {(id === "productStudio" || id === "editorialLeft" || id === "editorialRight") && (
