@@ -8,10 +8,15 @@ await mkdir(outputDir, { recursive: true });
 
 const routes = [
   "/", "/shop", "/collections", "/new-arrivals", "/journal",
+  "/about", "/contact", "/faqs", "/privacy", "/shipping-returns", "/terms", "/size-guide",
   "/products/navy-weave-pattern-shirt",
   "/products/terracotta-plated-straight-trouser",
-  "/cart", "/wishlist", "/account/login"
+  "/cart", "/checkout", "/compare", "/wishlist",
+  "/account", "/account/login", "/account/signup", "/account/forgot-password",
+  "/account/recovery", "/account/reset-password"
 ];
+
+const responsiveWidths = [320, 375, 768, 1024, 1440];
 
 const report = {
   baseUrl,
@@ -161,16 +166,23 @@ async function visit(path, width) {
     navigationError = error instanceof Error ? error.message : String(error);
   }
 
-  const layout = await page.evaluate(() => ({
-    viewportWidth: window.innerWidth,
-    documentWidth: document.documentElement.scrollWidth,
-    documentHeight: document.documentElement.scrollHeight,
-    title: document.title,
-    hasMain: Boolean(document.querySelector("main")),
-    hasH1: Boolean(document.querySelector("h1"))
-  })).catch(() => ({
-    viewportWidth: width, documentWidth: width, documentHeight: 0,
-    title: "", hasMain: false, hasH1: false
+  const layout = await page.evaluate(() => {
+    const documentWidth = Math.max(
+      document.documentElement.scrollWidth,
+      document.body?.scrollWidth || 0
+    );
+    return {
+      viewportWidth: window.innerWidth,
+      documentWidth,
+      horizontalOverflowPx: Math.max(0, documentWidth - window.innerWidth),
+      documentHeight: document.documentElement.scrollHeight,
+      title: document.title,
+      hasMain: Boolean(document.querySelector("main")),
+      hasH1: Boolean(document.querySelector("h1"))
+    };
+  }).catch(() => ({
+    viewportWidth: width, documentWidth: width, horizontalOverflowPx: 0,
+    documentHeight: 0, title: "", hasMain: false, hasH1: false
   }));
   const images = await measureVisibleImages().catch(() => ({
     imageElements: 0, visibleImages: 0, visibleImagesLoaded: 0,
@@ -183,7 +195,7 @@ async function visit(path, width) {
     path, width, status, navigationError, networkIdle,
     elapsedMs: Date.now() - started, ...layout, ...images
   });
-  if (status < 200 || status >= 400 || navigationError || images.visibleImagesBroken > 0) {
+  if (status < 200 || status >= 400 || navigationError || images.visibleImagesBroken > 0 || layout.horizontalOverflowPx > 2) {
     const filename = path.replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") || "home";
     await page.screenshot({ path: outputDir + "/" + filename + "-" + width + ".png", fullPage: true }).catch(() => undefined);
   }
@@ -205,7 +217,7 @@ const productionReadiness = await waitForProductionReady();
 console.log(JSON.stringify({ productionReady: productionReadiness }));
 
 for (const path of routes) {
-  for (const width of [375, 1440]) await visit(path, width);
+  for (const width of responsiveWidths) await visit(path, width);
 }
 
 await clickTest("Production favicon and app manifest resolve", async () => {
@@ -509,6 +521,125 @@ await clickTest("New Arrivals carousel is present, placed correctly and navigabl
   return { repeatedItems, before, after: await track.getAttribute("style"), beforeAboutSection: placement };
 });
 
+await clickTest("Mobile homepage voucher, carousel links and product actions fit common phone widths", async () => {
+  await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => undefined);
+  const measurements = [];
+
+  for (const width of [320, 360, 375, 390, 414, 430]) {
+    await page.setViewportSize({ width, height: 812 });
+    await page.waitForTimeout(120);
+    const result = await page.evaluate(() => {
+      const docWidth = Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0);
+      const voucher = document.querySelector(".homepage-voucher-banner");
+      const mark = voucher?.querySelector(".homepage-voucher-banner__mark");
+      const copy = voucher?.querySelector(".homepage-voucher-banner__copy");
+      const markRect = mark?.getBoundingClientRect();
+      const copyRect = copy?.getBoundingClientRect();
+      const selected = document.querySelector(".homepage-selected-pieces");
+      const arrivals = document.querySelector(".homepage-new-arrivals");
+      const sections = [selected, arrivals].filter(Boolean).map((section) => {
+        const link = section.querySelector(".section-heading .text-link");
+        const controls = section.querySelector(".product-carousel__controls");
+        if (!link || !controls) return { hasLink: Boolean(link), hasControls: Boolean(controls), rightEdgeDelta: null };
+        const linkRect = link.getBoundingClientRect();
+        const controlsRect = controls.getBoundingClientRect();
+        return {
+          hasLink: true,
+          hasControls: true,
+          rightEdgeDelta: Math.abs(linkRect.right - controlsRect.right),
+          linkRight: Math.round(linkRect.right),
+          controlsRight: Math.round(controlsRect.right)
+        };
+      });
+      const card = document.querySelector(".product-card");
+      const media = card?.querySelector(".product-card__media");
+      const heart = card?.querySelector(".product-card__wishlist");
+      const quickView = card?.querySelector('.product-card__hover-actions button[aria-label^="Quick view"]');
+      const mediaRect = media?.getBoundingClientRect();
+      const heartRect = heart?.getBoundingClientRect();
+      const quickRect = quickView?.getBoundingClientRect();
+      return {
+        viewportWidth: window.innerWidth,
+        documentWidth: docWidth,
+        horizontalOverflowPx: Math.max(0, docWidth - window.innerWidth),
+        voucherMarkOverlapsCopy: Boolean(markRect && copyRect && markRect.right > copyRect.left + 2 && markRect.bottom > copyRect.top + 2),
+        voucherMarkContained: Boolean(!markRect || (markRect.left >= 0 && markRect.right <= window.innerWidth + 2)),
+        carouselAlignments: sections,
+        heartQuickViewTopDelta: heartRect && quickRect ? Math.abs(heartRect.top - quickRect.top) : null,
+        productActionsContained: Boolean(!mediaRect || (!heartRect || (heartRect.left >= mediaRect.left - 1 && heartRect.right <= mediaRect.right + 1)) && (!quickRect || (quickRect.left >= mediaRect.left - 1 && quickRect.right <= mediaRect.right + 1))),
+        heartTarget: heartRect ? { width: heartRect.width, height: heartRect.height } : null,
+        quickViewTarget: quickRect ? { width: quickRect.width, height: quickRect.height } : null
+      };
+    });
+
+    if (result.horizontalOverflowPx > 2) {
+      throw new Error("Horizontal page overflow at " + width + "px: " + JSON.stringify(result));
+    }
+    if (result.voucherMarkOverlapsCopy || !result.voucherMarkContained) {
+      throw new Error("Homepage voucher mark overlaps the copy or leaves the viewport at " + width + "px: " + JSON.stringify(result));
+    }
+    for (const alignment of result.carouselAlignments) {
+      if (alignment.hasLink && alignment.hasControls && alignment.rightEdgeDelta > 3) {
+        throw new Error("Carousel View All link is not right-aligned with its arrows at " + width + "px: " + JSON.stringify(result));
+      }
+    }
+    if (result.heartQuickViewTopDelta !== null && result.heartQuickViewTopDelta > 3) {
+      throw new Error("Product heart and Quick View controls are not aligned at " + width + "px: " + JSON.stringify(result));
+    }
+    if (!result.productActionsContained) {
+      throw new Error("A product-card action is outside its image at " + width + "px: " + JSON.stringify(result));
+    }
+    if (result.heartTarget && (result.heartTarget.width < 40 || result.heartTarget.height < 40)) {
+      throw new Error("The wishlist touch target is smaller than 40px at " + width + "px.");
+    }
+    if (result.quickViewTarget && (result.quickViewTarget.width < 40 || result.quickViewTarget.height < 40)) {
+      throw new Error("The Quick View touch target is smaller than 40px at " + width + "px.");
+    }
+    measurements.push(result);
+  }
+
+  return { widthsChecked: measurements.map((item) => item.viewportWidth), measurements };
+});
+
+await clickTest("Mobile support chat stays within short and standard viewports", async () => {
+  await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
+  const measurements = [];
+
+  for (const [width, height] of [[320, 568], [360, 640], [375, 667], [390, 844], [430, 932]]) {
+    await page.setViewportSize({ width, height });
+    const launcher = page.locator(".support-chat-launcher");
+    await launcher.click();
+    const panel = page.locator("#naffeez-support-panel");
+    await panel.waitFor({ state: "visible" });
+    await page.waitForTimeout(100);
+    const result = await page.evaluate(() => {
+      const panel = document.querySelector(".support-chat-panel");
+      const form = panel?.querySelector(".support-chat-panel__form");
+      const input = form?.querySelector("input");
+      const submit = form?.querySelector('button[type="submit"]');
+      const rect = panel?.getBoundingClientRect();
+      const inputRect = input?.getBoundingClientRect();
+      const submitRect = submit?.getBoundingClientRect();
+      return {
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        panel: rect ? { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height } : null,
+        inputVisible: Boolean(inputRect && inputRect.width > 0 && inputRect.height > 0 && rect && inputRect.top >= rect.top && inputRect.bottom <= rect.bottom),
+        submitVisible: Boolean(submitRect && submitRect.width > 0 && submitRect.height > 0 && rect && submitRect.top >= rect.top && submitRect.bottom <= rect.bottom)
+      };
+    });
+    if (!result.panel || result.panel.left < -1 || result.panel.right > width + 1 || result.panel.top < -1 || result.panel.bottom > height + 1 || !result.inputVisible || !result.submitVisible) {
+      throw new Error("Support chat exceeds the visible viewport or hides its message form at " + width + "x" + height + ": " + JSON.stringify(result));
+    }
+    measurements.push(result);
+    await panel.locator("button[aria-label='Close support chat']").click();
+    await panel.waitFor({ state: "detached" });
+  }
+
+  return { viewportsChecked: measurements, allChatControlsVisible: true };
+});
+
 await clickTest("Support chat opens and closes", async () => {
   await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
   const launcher = page.locator(".support-chat-launcher");
@@ -552,6 +683,8 @@ const requiredBrokenRoutes = report.routes.filter((entry) =>
   ["/", "/shop", "/products/navy-weave-pattern-shirt", "/products/terracotta-plated-straight-trouser"].includes(entry.path)
   && (entry.status < 200 || entry.status >= 400 || entry.navigationError)
 );
+const brokenRoutes = report.routes.filter((entry) => entry.status < 200 || entry.status >= 400 || entry.navigationError);
+const responsiveOverflows = report.routes.filter((entry) => entry.horizontalOverflowPx > 2);
 const brokenImages = report.routes.filter((entry) => entry.visibleImagesBroken > 0);
 const failedClicks = report.clickTests.filter((entry) => !entry.passed);
 const seriousAxe = report.accessibility.flatMap((entry) => entry.violations || [])
@@ -559,7 +692,11 @@ const seriousAxe = report.accessibility.flatMap((entry) => entry.violations || [
 
 console.log(JSON.stringify({
   routesVisited: report.routes.length,
+  viewportWidthsChecked: [...new Set(report.routes.map((entry) => entry.width))],
+  brokenRoutes: brokenRoutes.length,
   requiredBrokenRoutes: requiredBrokenRoutes.length,
+  routesWithHorizontalOverflow: responsiveOverflows.length,
+  maxHorizontalOverflowPx: Math.max(0, ...report.routes.map((entry) => entry.horizontalOverflowPx || 0)),
   routesWithBrokenVisibleImages: brokenImages.length,
   averageDomContentLoadedMs: Math.round(
     report.routes.reduce((sum, entry) => sum + (entry.domContentLoadedMs || 0), 0) / Math.max(1, report.routes.length)
@@ -577,7 +714,7 @@ console.log(JSON.stringify({
   reportPath: outputDir + "/report.json"
 }, null, 2));
 
-if (requiredBrokenRoutes.length || brokenImages.length || failedClicks.length || seriousAxe.length || report.pageErrors.length || report.serverErrors.length) {
+if (brokenRoutes.length || requiredBrokenRoutes.length || responsiveOverflows.length || brokenImages.length || failedClicks.length || seriousAxe.length || report.pageErrors.length || report.serverErrors.length) {
   console.error("Production browser QA found issues. Inspect the uploaded report and screenshots.");
   process.exitCode = 1;
 } else {

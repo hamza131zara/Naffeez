@@ -294,7 +294,7 @@ export default async function HomePage() {
         </div>
       </section>}
 
-      {homeBlocks.selectedPieces.enabled && <section className="container page-section homepage-managed-section" style={blockSectionStyle(homeBlocks.selectedPieces)}>
+      {homeBlocks.selectedPieces.enabled && <section className="container page-section homepage-managed-section homepage-selected-pieces" style={blockSectionStyle(homeBlocks.selectedPieces)}>
         {renderBlockHeading(homeBlocks.selectedPieces)}
         {selectedPieceProducts.length > 0 ? (
           <ProductCarousel products={selectedPieceProducts} showMedia={homeBlocks.selectedPieces.showMedia} />

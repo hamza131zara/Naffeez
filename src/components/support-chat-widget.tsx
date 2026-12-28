@@ -27,6 +27,31 @@ export function SupportChatWidget() {
     if (open) inputRef.current?.focus();
   }, [open]);
 
+  useEffect(() => {
+    if (!open) return;
+    const root = document.documentElement;
+    const previousHeight = root.style.getPropertyValue("--naffeez-visual-viewport-height");
+    const viewport = window.visualViewport;
+    const updateViewportHeight = () => {
+      const height = viewport?.height ?? window.innerHeight;
+      root.style.setProperty("--naffeez-visual-viewport-height", Math.max(0, Math.round(height)) + "px");
+    };
+
+    updateViewportHeight();
+    viewport?.addEventListener("resize", updateViewportHeight);
+    viewport?.addEventListener("scroll", updateViewportHeight);
+    window.addEventListener("resize", updateViewportHeight);
+
+    return () => {
+      viewport?.removeEventListener("resize", updateViewportHeight);
+      viewport?.removeEventListener("scroll", updateViewportHeight);
+      window.removeEventListener("resize", updateViewportHeight);
+      if (previousHeight) root.style.setProperty("--naffeez-visual-viewport-height", previousHeight);
+      else root.style.removeProperty("--naffeez-visual-viewport-height");
+    };
+  }, [open]);
+
+
   async function sendMessage(raw: string) {
     const message = raw.trim();
     if (!message || pending) return;
