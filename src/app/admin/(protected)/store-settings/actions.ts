@@ -350,11 +350,12 @@ export async function saveHomepageExperience(formData: FormData) {
     showMedia: z.boolean(),
     mediaUrl: optionalHttpsUrl,
     mediaAlt: z.string().trim().max(240),
+    mediaLabel: z.string().trim().max(80),
     videoUrl: optionalDirectVideoUrl,
     posterUrl: optionalHttpsUrl,
     productSlug: z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     productSlugs: z.array(z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(8),
-    categorySlugs: z.array(z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(60),
+    categorySlugs: z.array(z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(5),
     mark: z.string().trim().max(12),
     code: z.string().trim().max(32).regex(/^[A-Za-z0-9_-]*$/),
     finePrint: z.string().trim().max(240),
@@ -399,6 +400,7 @@ export async function saveHomepageExperience(formData: FormData) {
     return selected.length <= limit && new Set(selected).size === selected.length;
   });
   const validCategoryPlacements = parsed.success && completeBlockSet
+    && parsed.data.categories.categorySlugs.length <= 5
     && new Set(parsed.data.categories.categorySlugs).size === parsed.data.categories.categorySlugs.length;
 
   if (!parsed.success || !completeBlockSet || !validSlugs.success || !validProductPlacements || !validCategoryPlacements) {

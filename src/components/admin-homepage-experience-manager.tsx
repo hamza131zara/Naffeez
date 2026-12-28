@@ -182,7 +182,7 @@ export function AdminHomepageExperienceManager({
   function updateCategorySelection(slug: string, selected: boolean) {
     setBlocks((current) => {
       const categorySlugs = selected
-        ? [...current.categories.categorySlugs.filter((item) => item !== slug), slug].slice(0, 60)
+        ? [...current.categories.categorySlugs.filter((item) => item !== slug), slug].slice(0, 5)
         : current.categories.categorySlugs.filter((item) => item !== slug);
       return { ...current, categories: { ...current.categories, categorySlugs } };
     });
@@ -285,7 +285,7 @@ export function AdminHomepageExperienceManager({
                   <div className="homepage-benefit-editor homepage-category-selection-editor">
                     <div className="homepage-editor-card-row">
                       <h4>Category tiles shown directly below the hero</h4>
-                      <span className="admin-status-pill">{selectedCategoryItems.length || 2} selected</span>
+                      <span className="admin-status-pill">{selectedCategoryItems.length || 2} selected · max 5</span>
                     </div>
                     <p className="form-note">Choose any active main category or sub-category and set the display order. Leave every option unchecked to keep the automatic TOPS and BOTTOMS tiles. The selection changes only this homepage area; the catalogue hierarchy stays organised under the two fixed main categories.</p>
                     <div className="homepage-category-selection-editor__options">
@@ -294,6 +294,7 @@ export function AdminHomepageExperienceManager({
                           <input
                             type="checkbox"
                             checked={block.categorySlugs.includes(category.slug)}
+                            disabled={!block.categorySlugs.includes(category.slug) && selectedCategoryItems.length >= 5}
                             onChange={(event) => updateCategorySelection(category.slug, event.target.checked)}
                           />
                           <span>{category.parentId ? "↳ " : ""}{category.name}{category.parentName ? " · " + category.parentName : category.parentId ? "" : " · Main category"}</span>
@@ -378,6 +379,13 @@ export function AdminHomepageExperienceManager({
                     {textInput(id, "mediaAlt", "Image alternative text")}
                     <label className="admin-field"><span>Or upload section image from your device</span><input name={"homepage_" + id + "_media_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB. Choose a file or use the URL field, not both.</small></label>
                     <p className="admin-field-help">Use a direct, downloadable HTTPS image file URL or an individual Google Drive file link shared as Anyone with the link · Viewer. Pixabay/Pexels pages are supported only when they expose a downloadable asset. If a provider returns 403, use its direct CDN file URL or upload the file above. Drive folders are not supported.</p>
+                    {id === "productStudio" && (
+                      <label className="admin-field">
+                        <span>Image overlay text (optional)</span>
+                        <input value={block.mediaLabel} maxLength={80} onChange={(event) => update(id, { mediaLabel: event.target.value })} placeholder="Leave empty to hide the image label" />
+                        <small>Clear this field and save to remove PRODUCT STUDIO from the homepage image.</small>
+                      </label>
+                    )}
                     {id === "community" && <>
                       {textInput(id, "videoUrl", "Video URL / Google Drive / Pixabay / Pexels link")}
                       <label className="admin-field"><span>Or upload section video from your device</span><input name={"homepage_" + id + "_video_file"} type="file" accept="video/mp4,video/webm" /><small>MP4/WebM · up to 25 MiB. Choose a file or use the URL field, not both.</small></label>

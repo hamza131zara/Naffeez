@@ -42,10 +42,10 @@ test("the existing Production GitHub secret runs bounded media compression and b
 
 
 test("signed product gallery and recommendation images bypass the Next.js server optimizer", () => {
-  assert.ok(gallery.includes('<Image src={media.src} alt="" fill unoptimized sizes="80px" />'));
-  assert.ok(gallery.includes('<Image src={media.src} alt="" fill unoptimized sizes="74px" />'));
-  assert.ok(gallery.includes('<Image src={media.posterSrc} alt="" fill unoptimized sizes="80px" />'));
-  assert.ok(gallery.includes('<Image key={active.id} src={zoomed && active.zoomSrc ? active.zoomSrc : active.src} alt={active.alt || productName} fill unoptimized'));
+  assert.match(gallery, /<Image src=\{media\.src\} alt="" fill sizes="80px" unoptimized \/>/);
+  assert.match(gallery, /<Image src=\{media\.src\} alt="" fill sizes="74px" unoptimized \/>/);
+  assert.match(gallery, /<Image src=\{media\.posterSrc\} alt="" fill sizes="80px" unoptimized \/>/);
+  assert.match(gallery, /<Image[\s\S]*?src=\{zoomed && active\.zoomSrc \? active\.zoomSrc : active\.src\}[\s\S]*?unoptimized/);
   assert.ok(recommendations.includes('<Image src={image.src} alt={image.alt || product.title} fill unoptimized'));
 });
 
