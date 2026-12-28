@@ -7,7 +7,7 @@ import {
   getProductGalleryZoomOrigin,
   panProductGalleryZoomOrigin,
   type ProductGalleryZoomOrigin
-} from "@/lib/catalog/product-gallery-zoom";
+} from "@/lib/catalog/product-gallery-zoom.mjs";
 import type { ProductMedia } from "@/lib/catalog/types";
 
 type GalleryPointerDrag = {
