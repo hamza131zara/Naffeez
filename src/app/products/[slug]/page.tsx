@@ -5,6 +5,7 @@ import { ProductStudio } from "@/components/product-studio";
 import { ProductRecommendations } from "@/components/product-recommendations";
 import { getPublishedProductBySlug, getPublishedProducts, getActiveCategories } from "@/lib/catalog/queries";
 import { getPublishedStorefrontContent } from "@/lib/storefront/content";
+import { DEFAULT_PRODUCT_DETAIL_PAGE_SETTINGS, normalizeProductDetailPageSettings } from "@/lib/storefront/product-detail-settings";
 
 type Params = Promise<{ slug: string }>;
 
@@ -16,14 +17,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function ProductStudioPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const [product, catalogue, categories, sizeGuideContent] = await Promise.all([
+  const [product, catalogue, categories, sizeGuideContent, productDetailContent] = await Promise.all([
     getPublishedProductBySlug(slug),
     getPublishedProducts({ limit: 24 }),
     getActiveCategories(),
-    getPublishedStorefrontContent("category_size_guides", { guides: {} as Record<string, unknown> })
+    getPublishedStorefrontContent("category_size_guides", { guides: {} as Record<string, unknown> }),
+    getPublishedStorefrontContent("product_detail_page", DEFAULT_PRODUCT_DETAIL_PAGE_SETTINGS as unknown as Record<string, unknown>)
   ]);
   if (!product) notFound();
 
+  const detailSettings = normalizeProductDetailPageSettings(productDetailContent);
   const category = categories.find((item) => item.id === product.categoryId);
   const guides = sizeGuideContent.guides && typeof sizeGuideContent.guides === "object" && !Array.isArray(sizeGuideContent.guides)
     ? sizeGuideContent.guides as Record<string, unknown>
@@ -46,8 +49,8 @@ export default async function ProductStudioPage({ params }: { params: Params }) 
       <nav className="breadcrumbs" aria-label="Breadcrumb">
         <Link href="/">Home</Link> &nbsp;/&nbsp; <Link href="/shop">Shop</Link> &nbsp;/&nbsp; {product.title}
       </nav>
-      <ProductStudio product={product} sizeGuide={sizeGuide} categoryLabel={category?.name ?? "Products"} />
-      <ProductRecommendations currentProduct={product} products={catalogue.products} />
+      <ProductStudio product={product} sizeGuide={sizeGuide} categoryLabel={category?.name ?? "Products"} studioEyebrow={detailSettings.productEyebrow} />
+      <ProductRecommendations currentProduct={product} products={catalogue.products} categories={categories} settings={detailSettings} />
     </div>
   );
 }
