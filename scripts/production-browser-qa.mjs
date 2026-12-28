@@ -541,12 +541,27 @@ await clickTest("Mobile homepage voucher, carousel links and product actions fit
       const sections = [selected, arrivals].filter(Boolean).map((section) => {
         const link = section.querySelector(".section-heading .text-link");
         const controls = section.querySelector(".product-carousel__controls");
-        if (!link || !controls) return { hasLink: Boolean(link), hasControls: Boolean(controls), rightEdgeDelta: null };
+        const expectedText = section.classList.contains("homepage-new-arrivals")
+          ? "View all New Arrivals ↗"
+          : "View all Top Selling ↗";
+        if (!link || !controls) {
+          return {
+            hasLink: Boolean(link),
+            hasControls: Boolean(controls),
+            expectedText,
+            actualText: link?.textContent?.replace(/\\s+/g, " ").trim() || "",
+            href: link?.getAttribute("href") || "",
+            rightEdgeDelta: null
+          };
+        }
         const linkRect = link.getBoundingClientRect();
         const controlsRect = controls.getBoundingClientRect();
         return {
           hasLink: true,
           hasControls: true,
+          expectedText,
+          actualText: (link.textContent || "").replace(/\\s+/g, " ").trim(),
+          href: link.getAttribute("href") || "",
           rightEdgeDelta: Math.abs(linkRect.right - controlsRect.right),
           linkRight: Math.round(linkRect.right),
           controlsRight: Math.round(controlsRect.right)
@@ -580,7 +595,16 @@ await clickTest("Mobile homepage voucher, carousel links and product actions fit
       throw new Error("Homepage voucher mark overlaps the copy or leaves the viewport at " + width + "px: " + JSON.stringify(result));
     }
     for (const alignment of result.carouselAlignments) {
-      if (alignment.hasLink && alignment.hasControls && alignment.rightEdgeDelta > 3) {
+      if (!alignment.hasLink || !alignment.hasControls) {
+        throw new Error("Carousel View All link or navigation controls are missing at " + width + "px: " + JSON.stringify(result));
+      }
+      if (alignment.actualText !== alignment.expectedText) {
+        throw new Error("Carousel View All text does not match the requested label at " + width + "px: " + JSON.stringify(alignment));
+      }
+      if (alignment.href !== "/shop") {
+        throw new Error("Carousel View All link does not lead to /shop at " + width + "px: " + JSON.stringify(alignment));
+      }
+      if (alignment.rightEdgeDelta > 3) {
         throw new Error("Carousel View All link is not right-aligned with its arrows at " + width + "px: " + JSON.stringify(result));
       }
     }
