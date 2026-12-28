@@ -240,6 +240,8 @@ export async function saveHomepageExperience(formData: FormData) {
     videoUrl: optionalDirectVideoUrl,
     posterUrl: optionalHttpsUrl,
     productSlug: z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    mediaLabel: z.string().trim().max(80).optional(),
+    categoryIds: z.array(z.string().uuid()).max(5).refine((ids) => new Set(ids).size === ids.length).nullable().optional(),
     mark: z.string().trim().max(12),
     code: z.string().trim().max(32).regex(/^[A-Za-z0-9_-]*$/),
     finePrint: z.string().trim().max(240),
@@ -277,7 +279,20 @@ export async function saveHomepageExperience(formData: FormData) {
     .filter(Boolean);
   const validSlugs = z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(3).safeParse(featuredSlugs);
 
-  if (!parsed.success || !completeBlockSet || !validSlugs.success || new Set(featuredSlugs).size !== featuredSlugs.length) {
+  const categoryIds = parsed.success ? parsed.data.categories.categoryIds : undefined;
+  let validCategorySelection = true;
+  if (Array.isArray(categoryIds) && categoryIds.length > 0) {
+    const admin = createSupabaseAdminClient();
+    const environment = await getDeploymentEnvironment();
+    const { data: selectedCategories } = await admin.from("categories")
+      .select("id")
+      .eq("deployment_environment", environment)
+      .eq("is_active", true)
+      .in("id", categoryIds);
+    validCategorySelection = (selectedCategories?.length ?? 0) === categoryIds.length;
+  }
+
+  if (!parsed.success || !completeBlockSet || !validSlugs.success || new Set(featuredSlugs).size !== featuredSlugs.length || !validCategorySelection) {
     redirect("/admin/store-settings?error=homepage-experience");
   }
 
