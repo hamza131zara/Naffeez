@@ -160,11 +160,16 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
     document.body.style.overflow = "hidden";
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        closeViewer();
-      } else if (event.key === "ArrowLeft") {
-        moveBy(-1);
-      } else if (event.key === "ArrowRight") {
-        moveBy(1);
+        setZoomed(false);
+        setZoomOrigin(CENTER_ORIGIN);
+        pointerDragRef.current = null;
+        setViewerOpen(false);
+        setSlideshow(false);
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+        setZoomed(false);
+        setZoomOrigin(CENTER_ORIGIN);
+        pointerDragRef.current = null;
+        setViewerIndex((current) => (current + (event.key === "ArrowLeft" ? -1 : 1) + images.length) % images.length);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -176,7 +181,12 @@ export function ProductGallery({ images, productName }: { images: ProductMedia[]
 
   useEffect(() => {
     if (!viewerOpen || !slideshow || images.length < 2) return;
-    const timer = window.setInterval(() => moveBy(1), 3200);
+    const timer = window.setInterval(() => {
+      setZoomed(false);
+      setZoomOrigin(CENTER_ORIGIN);
+      pointerDragRef.current = null;
+      setViewerIndex((current) => (current + 1) % images.length);
+    }, 3200);
     return () => window.clearInterval(timer);
   }, [viewerOpen, slideshow, images.length]);
 
