@@ -358,8 +358,6 @@ export async function saveHomepageExperience(formData: FormData) {
     productSlugs: z.array(z.string().trim().max(120).regex(/^$|^[a-z0-9]+(?:-[a-z0-9]+)*$/)).max(8),
     mediaLabel: z.string().trim().max(80),
     categoryIds: z.array(z.string().uuid()).max(5).refine((ids) => new Set(ids).size === ids.length).nullable(),
-    mediaLabel: z.string().trim().max(80),
-    categoryIds: z.array(z.string().uuid()).max(5).refine((ids) => new Set(ids).size === ids.length).nullable(),
     mark: z.string().trim().max(12),
     code: z.string().trim().max(32).regex(/^[A-Za-z0-9_-]*$/),
     finePrint: z.string().trim().max(240),
@@ -409,17 +407,6 @@ export async function saveHomepageExperience(formData: FormData) {
 
   const admin = createSupabaseAdminClient();
   const environment = await getDeploymentEnvironment();
-  const selectedHomepageCategoryIds = parsed.data.categories.categoryIds ?? [];
-  if (selectedHomepageCategoryIds.length) {
-    const { data: selectedCategories, error: categoryError } = await admin.from("categories")
-      .select("id")
-      .eq("deployment_environment", environment)
-      .eq("is_active", true)
-      .in("id", selectedHomepageCategoryIds);
-    if (categoryError || (selectedCategories?.length ?? 0) !== selectedHomepageCategoryIds.length) {
-      redirect("/admin/store-settings/homepage-sections?error=homepage-categories");
-    }
-  }
   const selectedHomepageCategoryIds = parsed.data.categories.categoryIds ?? [];
   if (selectedHomepageCategoryIds.length) {
     const { data: selectedCategories, error: categoryError } = await admin.from("categories")
