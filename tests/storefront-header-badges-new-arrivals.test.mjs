@@ -50,7 +50,7 @@ test("New Arrivals has a complete admin block and remains an in-stock automatic 
   assert.match(homepage, /const availableCatalogProducts = catalog\.products/);
   assert.match(homepage, /const newArrivalProducts = availableCatalogProducts\.slice\(0, homeBlocks\.newArrivals\.productLimit\)/);
   assert.match(homepage, /homeBlocks\.newArrivals\.enabled && newArrivalProducts\.length > 0/);
-  assert.match(homepage, /renderBlockHeading\(homeBlocks\.newArrivals\)/);
+  assert.match(homepage, /renderBlockHeading\(homeBlocks\.newArrivals, true, \{ label: "View all New Arrivals", href: "\/shop" \}\)/);
   assert.match(homepage, /ProductCarousel products=\{newArrivalProducts\} forceCarousel ariaLabel="New arrivals product carousel"/);
   assert.match(homepage, /variant\.isActive && variant\.availableQuantity > 0/);
   assert.match(homepageManager, /Unsaved browser draft detected/);

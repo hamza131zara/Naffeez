@@ -17,6 +17,13 @@ test("New Arrivals and Top Selling links align to their carousel controls on mob
   assert.match(css, /\.homepage-selected-pieces \.product-carousel__controls,[\s\S]*?\.homepage-new-arrivals \.product-carousel__controls \{[\s\S]*?justify-content: flex-end/);
 });
 
+test("homepage carousel CTAs use the exact requested labels and Shop destination", () => {
+  assert.match(home, /renderBlockHeading\(homeBlocks\.selectedPieces, true, \{ label: "View all Top Selling", href: "\/shop" \}\)/);
+  assert.match(home, /renderBlockHeading\(homeBlocks\.newArrivals, true, \{ label: "View all New Arrivals", href: "\/shop" \}\)/);
+  assert.match(home, /ctaOverride\?\.label \?\? block\.ctaLabel/);
+  assert.match(home, /ctaOverride\?\.href \?\? blockHref/);
+});
+
 test("mobile voucher branding stacks above the copy instead of overflowing its text column", () => {
   assert.match(css, /\.homepage-voucher-banner__inner \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\)/);
   assert.match(css, /\.homepage-voucher-banner__mark \{[\s\S]*?width: max-content/);
