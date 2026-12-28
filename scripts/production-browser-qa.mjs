@@ -530,8 +530,11 @@ await clickTest("Full-viewport homepage banner remains fully visible on phones, 
   for (const [width, height] of dimensions) {
     await page.setViewportSize({ width, height });
     const image = page.locator(".homepage-full-banner__image");
+    const backdrop = page.locator(".homepage-full-banner__backdrop");
     await image.waitFor({ state: "visible", timeout: 10000 });
+    await image.scrollIntoViewIfNeeded();
     await image.evaluate((element) => element.decode());
+    await backdrop.evaluate((element) => element.decode());
     const result = await page.evaluate(() => {
       const banner = document.querySelector(".homepage-full-banner");
       const image = banner?.querySelector(".homepage-full-banner__image");
