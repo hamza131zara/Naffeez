@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
@@ -69,7 +70,7 @@ export function AdminTotpSetup() {
       <div className="admin-mfa-explainer"><strong>One-time setup</strong><span>We will show a QR code and a manual setup key. Keep the key private and do not share it with support staff.</span></div>
       <button className="button button--primary auth-submit" type="button" onClick={startEnrollment} disabled={busy}>{busy ? "Preparing…" : "Set up authenticator"}</button>
     </> : <form className="auth-form" onSubmit={verify}>
-      <div className="admin-mfa-qr"><img src={factor.qr} alt="Authenticator setup QR code" /></div>
+      <div className="admin-mfa-qr"><Image src={factor.qr} alt="Authenticator setup QR code" width={240} height={240} unoptimized /></div>
       <p className="auth-field-note">Scan this QR code with your authenticator app. If scanning is unavailable, enter the setup key manually.</p>
       <div className="admin-mfa-secret"><code>{factor.secret}</code><button type="button" className="text-action" onClick={async () => { await navigator.clipboard.writeText(factor.secret); setCopied(true); }}>{copied ? "Copied" : "Copy key"}</button></div>
       <label>6-digit authenticator code<input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required value={code} onChange={(event) => setCode(event.target.value.replace(/\D/g, "").slice(0, 8))} /></label>

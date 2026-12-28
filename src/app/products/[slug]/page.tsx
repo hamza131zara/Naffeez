@@ -5,6 +5,7 @@ import { ProductStudio } from "@/components/product-studio";
 import { ProductRecommendations } from "@/components/product-recommendations";
 import { getPublishedProductBySlug, getPublishedProducts, getActiveCategories } from "@/lib/catalog/queries";
 import { getPublishedStorefrontContent } from "@/lib/storefront/content";
+import { DEFAULT_PRODUCT_DETAIL_PAGE_SETTINGS, normalizeProductDetailPageSettings } from "@/lib/storefront/product-detail-settings";
 
 type Params = Promise<{ slug: string }>;
 
@@ -16,14 +17,16 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 export default async function ProductStudioPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const [product, catalogue, categories, sizeGuideContent] = await Promise.all([
+  const [product, catalogue, categories, sizeGuideContent, productDetailContent] = await Promise.all([
     getPublishedProductBySlug(slug),
     getPublishedProducts({ limit: 24 }),
     getActiveCategories(),
-    getPublishedStorefrontContent("category_size_guides", { guides: {} as Record<string, unknown> })
+    getPublishedStorefrontContent("category_size_guides", { guides: {} as Record<string, unknown> }),
+    getPublishedStorefrontContent("product_detail_page", DEFAULT_PRODUCT_DETAIL_PAGE_SETTINGS as unknown as Record<string, unknown>)
   ]);
   if (!product) notFound();
 
+  const detailSettings = normalizeProductDetailPageSettings(productDetailContent);
   const category = categories.find((item) => item.id === product.categoryId);
   const parentCategory = category?.parentId ? categories.find((item) => item.id === category.parentId) : null;
   const guides = sizeGuideContent.guides && typeof sizeGuideContent.guides === "object" && !Array.isArray(sizeGuideContent.guides)
@@ -52,8 +55,9 @@ export default async function ProductStudioPage({ params }: { params: Params }) 
         product={product}
         sizeGuide={sizeGuide}
         categoryLabel={[parentCategory?.name, category?.name].filter(Boolean).join(" / ") || "Products"}
+        studioEyebrow={detailSettings.productEyebrow}
       />
-      <ProductRecommendations currentProduct={product} products={catalogue.products} categories={categories} />
+      <ProductRecommendations currentProduct={product} products={catalogue.products} categories={categories} settings={detailSettings} />
     </div>
   );
 }

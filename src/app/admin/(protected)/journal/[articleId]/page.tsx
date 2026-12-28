@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -64,7 +65,7 @@ export default async function AdminJournalArticlePage({ params, searchParams }: 
     <section className="admin-settings-panel">
       <div className="admin-panel-heading"><div><p className="eyebrow">COVER MEDIA</p><h2>Article image</h2>
         <p>JPEG, PNG, WebP or AVIF up to 8 MB. Published article covers are public.</p></div></div>
-      {coverUrl && <div className="admin-journal-cover"><img src={coverUrl} alt={article.cover_alt_text || article.title} /></div>}
+      {coverUrl && <div className="admin-journal-cover"><Image src={coverUrl} alt={article.cover_alt_text || article.title} width={1280} height={720} sizes="(max-width: 680px) 100vw, 640px" unoptimized /></div>}
       <form action={uploadJournalCover} className="admin-form-grid">
         <input type="hidden" name="articleId" value={article.id} />
         <label className="admin-field"><span>Choose cover image</span><input name="file" type="file" accept="image/jpeg,image/png,image/webp,image/avif" required /></label>

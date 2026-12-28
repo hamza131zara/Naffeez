@@ -827,7 +827,6 @@ export async function setProductMediaCardOrder(formData: FormData) {
   }
   const nonCardMedia = mediaRows.filter((item) => item.media_type !== "image" || item.media_role === "zoom");
   const orderedMedia = [...orderedImages, ...nonCardMedia];
-  const previousOrders = new Map(mediaRows.map((item) => [item.id, item.sort_order]));
   let failed = false;
   for (const [index, item] of orderedMedia.entries()) {
     const { error } = await admin.from("product_media").update({ sort_order: index }).eq("id", item.id).eq("product_id", productId);

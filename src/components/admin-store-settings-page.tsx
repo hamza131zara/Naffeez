@@ -276,9 +276,19 @@ export async function AdminStoreSettingsPage({
   const navigationItems = navigationConfig.items;
   const [{ products: homepageProducts }, { data: allSizeGuideCategories }] = await Promise.all([
     getPublishedProducts({ limit: 100 }),
-    admin.from("categories").select("id,name,slug,parent_id,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true })
+    admin.from("categories").select("id,name,slug,parent_id,is_active,sort_order").eq("deployment_environment", environment).order("sort_order", { ascending: true })
   ]);
   const sizeGuideCategories = (allSizeGuideCategories || []).filter((item) => item.parent_id);
+  const homepageCategoryOptions = (allSizeGuideCategories || [])
+    .filter((item) => item.is_active)
+    .map((item) => ({
+      id: item.id,
+      name: item.name,
+      slug: item.slug,
+      parentId: item.parent_id,
+      sortOrder: item.sort_order,
+      isActive: item.is_active
+    }));
   const categoryGuideSlugs = new Set(sizeGuideCategories.map((item) => item.slug));
   const customSizeGuides = Object.entries(sizeGuides).filter(([slug, guide]) =>
     !categoryGuideSlugs.has(slug) && guide && guide.custom === true
@@ -317,6 +327,7 @@ export async function AdminStoreSettingsPage({
         : params.error === "custom-size-guide" ? "A reusable chart needs a unique slug, a title, and a complete measurement table with at least one size row."
         : params.error === "custom-size-guide-slug" ? "That chart slug is already used by a category. Choose another URL slug."
         : params.error === "homepage-products-query" ? "The product catalogue could not be checked, so the homepage was not changed. Refresh the editor and try again."
+        : params.error === "homepage-categories" ? "One or more selected homepage categories are no longer active. Refresh the editor and select active categories again."
         : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
     </p>}
 
@@ -393,6 +404,7 @@ export async function AdminStoreSettingsPage({
           initialExperience={experience}
           initialSections={sections}
           products={homepageProducts.map((product) => ({ slug: product.slug, title: product.title }))}
+          categories={homepageCategoryOptions}
           draftKey={"naffeez:homepage-experience-draft:" + environment}
           clearDraft={params.updated === "homepage-experience"}
         />

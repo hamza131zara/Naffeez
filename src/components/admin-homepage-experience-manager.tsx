@@ -8,6 +8,10 @@ import {
   type HomepageBlockId,
   type HomepageBlockRecord
 } from "@/lib/storefront/homepage-experience";
+import {
+  resolveHomepageCategorySelection,
+  type HomepageCategoryOption
+} from "@/lib/storefront/homepage-category-selection";
 
 const TITLES: Record<HomepageBlockId, string> = {
   benefits: "Store benefits strip",
@@ -32,7 +36,7 @@ const URL_BLOCKS = new Set<HomepageBlockId>(["community", "giftFeature", "produc
 
 type ProductOption = { slug: string; title: string };
 
-function cleanUnavailableProductReferences(blocks: HomepageBlockRecord, products: ProductOption[]): HomepageBlockRecord {
+function cleanUnavailableProductReferences(blocks: HomepageBlockRecord, products: ProductOption[], categories: HomepageCategoryOption[]): HomepageBlockRecord {
   const available = new Set(products.map((product) => product.slug));
   return Object.fromEntries(HOMEPAGE_BLOCK_IDS.map((id) => {
     const block = blocks[id];
@@ -42,7 +46,10 @@ function cleanUnavailableProductReferences(blocks: HomepageBlockRecord, products
       productSlug: block.productSlug && available.has(block.productSlug) ? block.productSlug : "",
       productSlugs: supportsOrderedProducts
         ? block.productSlugs.map((slug) => slug && available.has(slug) ? slug : "")
-        : []
+        : [],
+      categoryIds: id === "categories"
+        ? resolveHomepageCategorySelection(categories, block.categoryIds, 5).map((category) => category.id)
+        : block.categoryIds
     }];
   })) as HomepageBlockRecord;
 }
@@ -51,6 +58,7 @@ type Props = {
   initialExperience: unknown;
   initialSections: unknown;
   products: ProductOption[];
+  categories: HomepageCategoryOption[];
   draftKey: string;
   clearDraft?: boolean;
 };
@@ -59,10 +67,11 @@ export function AdminHomepageExperienceManager({
   initialExperience,
   initialSections,
   products,
+  categories,
   draftKey,
   clearDraft = false
 }: Props) {
-  const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => cleanUnavailableProductReferences(normalizeHomepageBlocks(initialExperience, initialSections), products));
+  const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => cleanUnavailableProductReferences(normalizeHomepageBlocks(initialExperience, initialSections), products, categories));
   const [draftReady, setDraftReady] = useState(false);
 
   useEffect(() => {
@@ -83,7 +92,7 @@ export function AdminHomepageExperienceManager({
               const block = (saved as Record<string, unknown>)[id];
               return block && typeof block === "object" && !Array.isArray(block);
             })) {
-            setBlocks(cleanUnavailableProductReferences(normalizeHomepageBlocks({ blocks: saved }, initialSections), products));
+            setBlocks(cleanUnavailableProductReferences(normalizeHomepageBlocks({ blocks: saved }, initialSections), products, categories));
           }
         }
       } catch {
@@ -93,7 +102,7 @@ export function AdminHomepageExperienceManager({
     }, 0);
 
     return () => window.clearTimeout(restoreTimer);
-  }, [clearDraft, draftKey, initialSections, products]);
+  }, [clearDraft, draftKey, initialSections, products, categories]);
 
   useEffect(() => {
     if (!draftReady || typeof window === "undefined") return;
@@ -193,6 +202,17 @@ export function AdminHomepageExperienceManager({
       <div className="homepage-editor-grid">
         {HOMEPAGE_BLOCK_IDS.map((id) => {
           const block = blocks[id];
+          const selectedCategories = id === "categories"
+            ? resolveHomepageCategorySelection(categories, block.categoryIds, 5)
+            : [];
+          const selectedCategoryIds = selectedCategories.map((category) => category.id);
+          const moveCategory = (index: number, direction: -1 | 1) => {
+            const next = [...selectedCategoryIds];
+            const target = index + direction;
+            if (target < 0 || target >= next.length) return;
+            [next[index], next[target]] = [next[target], next[index]];
+            update("categories", { categoryIds: next });
+          };
           return (
             <details className="admin-settings-panel homepage-editor-card" key={id} open={id === "voucherBanner" || id === "giftFeature"}>
               <summary className="homepage-editor-card__summary">
@@ -234,6 +254,57 @@ export function AdminHomepageExperienceManager({
                     {textInput(id, "finePrint", "Fine print / note", true)}
                   </div>
                 </div>
+
+                {id === "categories" && (
+                  <div className="homepage-benefit-editor homepage-category-selection">
+                    <div className="homepage-editor-card-row">
+                      <h4>Category tiles shown below the hero</h4>
+                      <span className="admin-status-pill">{selectedCategoryIds.length} / 5 selected</span>
+                    </div>
+                    <p className="form-note">
+                      Select up to five active categories or subcategories. Four selected tiles expand evenly across the full container width. Five keep the current five-tile size. Use the display order below to arrange them.
+                    </p>
+                    {categories.length > 0 ? (
+                      <div className="homepage-category-selection__options">
+                        {categories.map((category) => {
+                          const selected = selectedCategoryIds.includes(category.id);
+                          const parent = categories.find((entry) => entry.id === category.parentId);
+                          return (
+                            <label className="homepage-category-selection__option" key={category.id}>
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                disabled={!selected && selectedCategoryIds.length >= 5}
+                                onChange={(event) => update("categories", {
+                                  categoryIds: event.target.checked
+                                    ? [...selectedCategoryIds, category.id].slice(0, 5)
+                                    : selectedCategoryIds.filter((idValue) => idValue !== category.id)
+                                })}
+                              />
+                              <span>{category.parentId ? "↳ " : ""}{category.name}</span>
+                              <small>{parent ? parent.name : "Main category"}</small>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="form-note">No active categories are available. Add or activate categories from Products first.</p>
+                    )}
+                    <div className="homepage-category-selection__order">
+                      <h4>Tile display order</h4>
+                      {selectedCategories.length ? selectedCategories.map((category, index) => (
+                        <div className="homepage-category-selection__order-row" key={category.id}>
+                          <span><strong>{index + 1}. {category.name}</strong><small>{categories.find((entry) => entry.id === category.parentId)?.name ?? "Main category"}</small></span>
+                          <div>
+                            <button type="button" className="text-action" disabled={index === 0} onClick={() => moveCategory(index, -1)}>Move up</button>
+                            <button type="button" className="text-action" disabled={index === selectedCategories.length - 1} onClick={() => moveCategory(index, 1)}>Move down</button>
+                          </div>
+                        </div>
+                      )) : <p className="form-note">No tiles selected. Choose one or more categories above.</p>}
+                    </div>
+                    <button type="button" className="button button--secondary" onClick={() => update("categories", { categoryIds: null })}>Restore default active categories</button>
+                  </div>
+                )}
 
                 {(id === "selectedPieces" || id === "spotlights") && (
                   <div className="homepage-benefit-editor">
@@ -283,6 +354,13 @@ export function AdminHomepageExperienceManager({
                       {textInput(id, "posterUrl", "Video poster image URL / Google Drive link")}
                       <label className="admin-field"><span>Or upload video poster from your device</span><input name={"homepage_" + id + "_poster_file"} type="file" accept="image/jpeg,image/png,image/webp,image/avif" /><small>JPEG/PNG/WebP/AVIF · up to 8 MiB.</small></label>
                     </>}
+                    {id === "productStudio" && (
+                      <label className="admin-field">
+                        <span>Image overlay text (optional)</span>
+                        <input value={block.mediaLabel} maxLength={80} onChange={(event) => update(id, { mediaLabel: event.target.value })} placeholder="Leave empty to hide the image label" />
+                        <small>Leave empty to hide the image label. Clear it and save to remove PRODUCT STUDIO from the homepage image.</small>
+                      </label>
+                    )}
                     {(id === "productStudio" || id === "editorialLeft" || id === "editorialRight") && (
                       <label className="admin-field">
                         <span>{id === "productStudio" ? "Product Studio featured product" : id === "editorialLeft" ? "Editorial left product" : "Editorial right product"}</span>
