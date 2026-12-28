@@ -39,6 +39,8 @@ export type HomepageTickerItem = {
 
 export type HomepageBlock = {
   enabled: boolean;
+  mediaLabel?: string;
+  categoryIds?: string[] | null;
   showEyebrow: boolean;
   eyebrow: string;
   showTitle: boolean;
@@ -154,7 +156,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     enabled: true, showEyebrow: true, eyebrow: "NAFFEEZ PRODUCT STUDIO", showTitle: true, title: "Look closer. Know every detail.",
     showBody: true, body: "Explore available product angles, inspect fabric and stitching where high-resolution images are supplied, and choose the right variant.",
     showCta: true, ctaLabel: "View featured product", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "Naffeez Product Studio",
-    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
+    mediaLabel: "PRODUCT STUDIO", videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
     backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
     marginTopPx: 18, marginBottomPx: 18, items: []
   },
@@ -360,6 +362,10 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       videoUrl: textValue(merged.videoUrl, base.videoUrl),
       posterUrl: textValue(merged.posterUrl, base.posterUrl),
       productSlug: textValue(merged.productSlug, base.productSlug),
+      mediaLabel: textValue(merged.mediaLabel, id === "productStudio" ? "PRODUCT STUDIO" : ""),
+      categoryIds: Array.isArray(merged.categoryIds)
+        ? merged.categoryIds.filter((value): value is string => typeof value === "string").slice(0, 5)
+        : null,
       mark: textValue(merged.mark, base.mark),
       code: textValue(merged.code, base.code),
       finePrint: textValue(merged.finePrint, base.finePrint),
