@@ -28,7 +28,7 @@ function categoryRootId(category) {
 export function getRelatedProducts(currentProduct, products, categories, limit = 5, options = {}) {
   const scope = options.scope === "subcategory" || options.scope === "main-category"
     ? options.scope
-    : "main-category";
+    : "family";
   const wishlistIds = new Set(Array.isArray(options.wishlistIds) ? options.wishlistIds : []);
   const recentIds = new Set(Array.isArray(options.recentIds) ? options.recentIds : []);
   const categoriesById = new Map(categories.map((category) => [category.id, category]));
@@ -49,7 +49,9 @@ export function getRelatedProducts(currentProduct, products, categories, limit =
       );
       const eligible = scope === "subcategory"
         ? sameCategory
-        : sameCategory || (sameMainCategory && sameFamily);
+        : scope === "main-category"
+          ? sameCategory || (sameMainCategory && sameFamily)
+          : sameCategory || sameFamily;
       if (!eligible) return null;
 
       const inStock = product.variants?.some((variant) => variant.isActive && variant.isInStock) ?? false;
