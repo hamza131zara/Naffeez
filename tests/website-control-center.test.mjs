@@ -311,16 +311,24 @@ test("voucher and gift sections match the full-width banner plus equal-column ed
   assert.ok(css.includes("--section-space: clamp(32px"));
 });
 
-test("product-detail recommendations use a five-position center-feature carousel with a 3-second cadence", () => {
+test("product-detail recommendations are category-scoped and adapt to the number of matching items", () => {
   const recommendations = read("src/components/product-recommendations.tsx");
   const featureCarousel = read("src/components/product-feature-carousel.tsx");
   const relevance = read("src/lib/catalog/recommendations.mjs");
-  assert.ok(recommendations.includes("getRelatedProducts(currentProduct, products, categories, 5)"));
-  assert.ok(recommendations.includes('title="Related pieces"'));
+  const settings = read("src/lib/storefront/product-detail-settings.ts");
+  assert.ok(recommendations.includes("getRelatedProducts("));
+  assert.ok(recommendations.includes("recommendations.length >= 4"));
+  assert.ok(recommendations.includes("recommendations.length < 2"));
+  assert.ok(recommendations.includes("product-recommendations__grid"));
+  assert.ok(settings.includes('recommendationsScope: "subcategory"'));
+  assert.ok(relevance.includes('scope === "subcategory"'));
+  assert.ok(relevance.includes('scope === "main-category"'));
   assert.ok(relevance.includes("sameCategory"));
   assert.ok(relevance.includes("sameFamily"));
   assert.ok(relevance.includes("product.id !== currentProduct.id"));
   assert.ok(recommendations.includes("ProductFeatureCarousel"));
+  assert.ok(recommendations.includes("naffeez-wishlist"));
+  assert.ok(recommendations.includes("naffeez-recently-viewed"));
   assert.ok(featureCarousel.includes("setInterval"));
   assert.ok(featureCarousel.includes("}, 3000)"));
   assert.ok(featureCarousel.includes("onPointerEnter"));
