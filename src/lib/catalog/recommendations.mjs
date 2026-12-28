@@ -11,22 +11,60 @@ function productFamily(product, categories) {
   return category ? "category:" + category.id : null;
 }
 
-export function getRelatedProducts(currentProduct, products, categories, limit = 5) {
+function categoryRootId(category) {
+  if (!category) return null;
+  return category.parentId || category.id;
+}
+
+/**
+ * Related-product ranking is deliberately category constrained:
+ * - subcategory: only other products in the exact assigned subcategory.
+ * - main-category: same subcategory first, then same product family within
+ *   the same TOPS/BOTTOMS root category.
+ *
+ * Wishlist and recently-viewed preferences only reorder candidates that
+ * already pass the configured category relevance filter.
+ */
+export function getRelatedProducts(currentProduct, products, categories, limit = 5, options = {}) {
+  const scope = options.scope === "subcategory" || options.scope === "main-category"
+    ? options.scope
+    : "main-category";
+  const wishlistIds = new Set(Array.isArray(options.wishlistIds) ? options.wishlistIds : []);
+  const recentIds = new Set(Array.isArray(options.recentIds) ? options.recentIds : []);
+  const categoriesById = new Map(categories.map((category) => [category.id, category]));
+  const currentCategory = categoriesById.get(currentProduct.categoryId);
+  const currentRootId = categoryRootId(currentCategory);
   const currentFamily = productFamily(currentProduct, categories);
+
   return products
     .filter((product) => product.id !== currentProduct.id)
     .map((product) => {
+      const candidateCategory = categoriesById.get(product.categoryId);
       const sameCategory = Boolean(currentProduct.categoryId && product.categoryId === currentProduct.categoryId);
       const sameFamily = Boolean(currentFamily && productFamily(product, categories) === currentFamily);
-      if (!sameCategory && !sameFamily) return null;
+      const sameMainCategory = Boolean(
+        currentRootId &&
+        candidateCategory &&
+        categoryRootId(candidateCategory) === currentRootId
+      );
+      const eligible = scope === "subcategory"
+        ? sameCategory
+        : sameCategory || (sameMainCategory && sameFamily);
+      if (!eligible) return null;
 
       const inStock = product.variants?.some((variant) => variant.isActive && variant.isInStock) ?? false;
       const sameSeason = Boolean(currentProduct.season && product.season
         && currentProduct.season.toLowerCase() === product.season.toLowerCase());
-      return { product, score: (sameCategory ? 1000 : 500) + (inStock ? 10 : 0) + (sameSeason ? 5 : 0) };
+      const score =
+        (sameCategory ? 1000 : 500) +
+        (wishlistIds.has(product.id) ? 60 : 0) +
+        (recentIds.has(product.id) ? 30 : 0) +
+        (inStock ? 10 : 0) +
+        (sameSeason ? 5 : 0);
+      return { product, score };
     })
     .filter((item) => item !== null)
     .sort((left, right) => right.score - left.score || left.product.title.localeCompare(right.product.title))
-    .slice(0, limit)
+    .slice(0, Math.max(0, Math.min(8, Math.floor(limit))))
     .map((item) => item.product);
 }
