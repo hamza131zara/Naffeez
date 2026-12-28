@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { homepageCategoryGridClass, resolveHomepageCategorySelection } from "../src/lib/storefront/homepage-category-selection.ts";
 
 const read = (path) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
 const manager = read("src/components/admin-homepage-experience-manager.tsx");
@@ -52,4 +53,26 @@ test("four category tiles use four equal columns and five retain five columns", 
   assert.match(css, /\.category-grid--count-4 \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
   assert.match(css, /\.category-grid--count-5 \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
   assert.match(css, /@media \(max-width: 767px\)[\s\S]*?\.category-grid--count-4,[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+});
+
+
+test("homepage category selection preserves admin order, filters inactive categories and caps at five", () => {
+  const categories = [
+    { id: "root-tops", name: "TOPS", slug: "tops", parentId: null, sortOrder: 10 },
+    { id: "hoodies", name: "Hoodies", slug: "hoodies", parentId: "root-tops", sortOrder: 20 },
+    { id: "shirts", name: "Casual Shirts", slug: "casual-shirts", parentId: "root-tops", sortOrder: 30 },
+    { id: "bottoms", name: "BOTTOMS", slug: "bottoms", parentId: null, sortOrder: 40 },
+    { id: "trousers", name: "Seasonal Trousers", slug: "seasonal-trousers", parentId: "bottoms", sortOrder: 50 },
+    { id: "inactive", name: "Hidden", slug: "hidden", parentId: "root-tops", sortOrder: 60, isActive: false }
+  ];
+  assert.deepEqual(
+    resolveHomepageCategorySelection(categories, ["trousers", "hoodies", "shirts", "bottoms", "root-tops", "inactive", "hoodies"]).map((item) => item.id),
+    ["trousers", "hoodies", "shirts", "bottoms", "root-tops"]
+  );
+  assert.equal(resolveHomepageCategorySelection(categories, null).length, 5);
+});
+
+test("the four- and five-tile layouts use matching full-width column counts", () => {
+  assert.equal(homepageCategoryGridClass(4), "category-grid category-grid--count-4");
+  assert.equal(homepageCategoryGridClass(5), "category-grid category-grid--count-5");
 });
