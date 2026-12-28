@@ -276,8 +276,10 @@ function contrastRatio(first: string, second: string) {
 }
 function readableColor(candidate: string, background: string, minimum = 4.5) {
   if (contrastRatio(candidate, background) >= minimum) return candidate;
-  const light = "#f5f5f5";
-  const dark = "#111111";
+  // Use the true black/white endpoints: near-black/near-white can both
+  // miss 4.5:1 on saturated backgrounds even when one endpoint passes.
+  const light = "#ffffff";
+  const dark = "#000000";
   return contrastRatio(light, background) >= contrastRatio(dark, background) ? light : dark;
 }
 function alignValue(value: unknown, fallback: HomepageBlock["textAlign"]): HomepageBlock["textAlign"] {
