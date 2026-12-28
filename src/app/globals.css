@@ -5191,9 +5191,13 @@ video {
   }
   .homepage-selected-pieces .section-heading > .text-link,
   .homepage-new-arrivals .section-heading > .text-link {
+    display: inline-flex;
+    align-items: center;
     align-self: flex-end;
     width: max-content;
     max-width: 100%;
+    min-height: 28px;
+    padding-block: 4px;
     margin-left: auto;
     margin-right: 0;
     text-align: right;
