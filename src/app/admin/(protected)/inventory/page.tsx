@@ -26,7 +26,7 @@ export default async function AdminInventoryPage({ searchParams }: {
     const reserved = stock?.quantity_reserved ?? 0;
     const threshold = stock?.low_stock_threshold ?? 0;
     const available = onHand - reserved;
-    return { variant, product, stock, onHand, reserved, threshold, available };
+    return { variant, product, onHand, reserved, threshold, available };
   }).filter((row) => row.product && !String(row.product.slug || "").toLowerCase().startsWith("sample-"));
   const lowStock = rows.filter((row) => row.available <= row.threshold && row.variant.is_active);
   const noStock = rows.filter((row) => row.available <= 0 && row.variant.is_active);
@@ -103,7 +103,7 @@ export default async function AdminInventoryPage({ searchParams }: {
       <div className="admin-panel-heading"><div><p className="eyebrow">STOCK LEVELS</p><h2>{visibleRows.length} variant records</h2>
         <p>Set the new total on-hand quantity using the same physical count described above. Reserved units cannot be overwritten.</p></div></div>
       {visibleRows.length ? <div className="admin-inventory-list">
-        {visibleRows.map(({ variant, product, stock, onHand, reserved, threshold, available }) => <article className="admin-inventory-card" key={variant.id}>
+        {visibleRows.map(({ variant, product, onHand, reserved, threshold, available }) => <article className="admin-inventory-card" key={variant.id}>
           <div className="admin-inventory-heading">
             <div><Link href={"/admin/products/" + product.id}><strong>{product.title}</strong></Link>
               <small>{variant.sku || "No SKU"} · {variant.size_label || "No size"} · {variant.color_name || "No colour"}</small><small>{product.season || "Season unspecified"} · {product.audience || "men"}</small>
