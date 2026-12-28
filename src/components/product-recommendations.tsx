@@ -1,9 +1,13 @@
 "use client";
 
+import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { Product } from "@/lib/catalog/types";
+import type { Category, Product } from "@/lib/catalog/types";
+import { rankRelatedProducts } from "@/lib/catalog/recommendations";
 import { ProductFeatureCarousel } from "@/components/product-feature-carousel";
 import { SectionHeading } from "@/components/section-heading";
+import type { ProductDetailPageSettings } from "@/lib/storefront/product-detail-settings";
 
 function readIds(key: string): string[] {
   try {
@@ -14,9 +18,11 @@ function readIds(key: string): string[] {
   }
 }
 
-export function ProductRecommendations({ currentProduct, products }: {
+export function ProductRecommendations({ currentProduct, products, categories, settings }: {
   currentProduct: Product;
   products: Product[];
+  categories: Category[];
+  settings: ProductDetailPageSettings;
 }) {
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [recentIds, setRecentIds] = useState<string[]>([]);
@@ -27,36 +33,64 @@ export function ProductRecommendations({ currentProduct, products }: {
       setRecentIds(readIds("naffeez-recently-viewed"));
     };
     sync();
-    const nextRecent = [currentProduct.id, ...readIds("naffeez-recently-viewed").filter((id) => id !== currentProduct.id)].slice(0, 12);
-    window.localStorage.setItem("naffeez-recently-viewed", JSON.stringify(nextRecent));
+    try {
+      const nextRecent = [currentProduct.id, ...readIds("naffeez-recently-viewed").filter((id) => id !== currentProduct.id)].slice(0, 12);
+      window.localStorage.setItem("naffeez-recently-viewed", JSON.stringify(nextRecent));
+    } catch {
+      // Recommendations remain category-based when browser storage is unavailable.
+    }
     window.addEventListener("naffeez:wishlist-updated", sync);
     return () => window.removeEventListener("naffeez:wishlist-updated", sync);
   }, [currentProduct.id]);
 
-  const recommendations = useMemo(() => {
-    const candidates = products.filter((product) => product.id !== currentProduct.id);
-    const wishlistCategories = new Set(candidates.filter((product) => wishlistIds.includes(product.id)).map((product) => product.categoryId).filter(Boolean));
-    const recentCategories = new Set(candidates.filter((product) => recentIds.includes(product.id)).map((product) => product.categoryId).filter(Boolean));
-    return candidates.map((product) => {
-      const score =
-        (wishlistIds.includes(product.id) ? 100 : 0) +
-        (product.categoryId && wishlistCategories.has(product.categoryId) ? 50 : 0) +
-        (recentIds.includes(product.id) ? 25 : 0) +
-        (product.categoryId && recentCategories.has(product.categoryId) ? 15 : 0) +
-        (product.categoryId === currentProduct.categoryId ? 10 : 0);
-      return { product, score };
-    }).sort((a, b) => b.score - a.score).map((item) => item.product);
-  }, [products, currentProduct.id, currentProduct.categoryId, wishlistIds, recentIds]);
+  const recommendations = useMemo(() => rankRelatedProducts({
+    currentProduct,
+    products,
+    categories,
+    wishlistIds,
+    recentIds,
+    scope: settings.recommendationsScope,
+    limit: settings.recommendationsMaxProducts
+  }), [
+    currentProduct,
+    products,
+    categories,
+    wishlistIds,
+    recentIds,
+    settings.recommendationsScope,
+    settings.recommendationsMaxProducts
+  ]);
 
-  if (!recommendations.length) return null;
-  const visibleProducts = recommendations.length >= 5
-    ? recommendations.slice(0, 5)
-    : [...recommendations.slice(0, 2), currentProduct, ...recommendations.slice(2, 4)];
+  if (!settings.recommendationsEnabled || recommendations.length < 2) return null;
+
+  const useCarousel = settings.recommendationsLayout === "automatic" && recommendations.length >= 4;
 
   return (
-    <section className="product-recommendations page-section--compact" aria-label="Recommended products">
-      <SectionHeading eyebrow="THE NAFFEEZ EDIT" title="You may also like" description="A selection shaped by the product you're viewing, your wishlist and the categories you return to." />
-      <ProductFeatureCarousel products={visibleProducts} />
+    <section className="product-recommendations page-section--compact" aria-label="Related products">
+      <SectionHeading
+        eyebrow={settings.recommendationsEyebrow}
+        title={settings.recommendationsTitle}
+        description={settings.recommendationsDescription}
+      />
+      {useCarousel ? (
+        <ProductFeatureCarousel products={recommendations} />
+      ) : (
+        <div className="product-recommendations__grid" role="list" aria-label="Related products">
+          {recommendations.map((product) => {
+            const image = product.images[0];
+            return (
+              <Link className="product-recommendations__grid-item" href={"/products/" + product.slug} key={product.id} role="listitem">
+                <span className="product-recommendations__grid-image">
+                  {image
+                    ? <Image src={image.src} alt={image.alt || product.title} fill sizes="(max-width: 767px) 46vw, (max-width: 1100px) 30vw, 22vw" unoptimized />
+                    : <span className="image-empty"><strong>NAFFEEZ</strong></span>}
+                </span>
+                <strong>{product.title}</strong>
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }
