@@ -513,10 +513,12 @@ export function AdminHomepageExperienceManager({
                     <label className="admin-field">
                       <span>Text color · Light theme</span>
                       <input type="color" value={block.textColorLight} onChange={(event) => update(id, { textColorLight: event.target.value })} />
+                      <small>Colors below 4.5:1 contrast are automatically adjusted to black or white for accessibility.</small>
                     </label>
                     <label className="admin-field">
                       <span>Text color · Dark theme</span>
                       <input type="color" value={block.textColorDark} onChange={(event) => update(id, { textColorDark: event.target.value })} />
+                      <small>Colors below 4.5:1 contrast are automatically adjusted to black or white for accessibility.</small>
                     </label>
                     {id === "categories" && <>
                       <label className="admin-field">
