@@ -42,7 +42,6 @@ export function ProductRecommendations({ currentProduct, products, categories, s
         ...readIds("naffeez-recently-viewed").filter((id) => id !== currentProduct.id)
       ].slice(0, 12);
       window.localStorage.setItem("naffeez-recently-viewed", JSON.stringify(nextRecent));
-      setRecentIds(nextRecent);
     } catch {
       // Keep category-only recommendations when browser storage is unavailable.
     }
