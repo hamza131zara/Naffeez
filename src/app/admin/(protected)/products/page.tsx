@@ -28,7 +28,10 @@ export default async function AdminProductsPage({ searchParams }: {
     <header className="admin-page-heading">
       <div><p className="eyebrow">WEBSITE CONTROL CENTER</p><h1>Products</h1>
         <p>Create and manage the catalog for this deployment. Staging records are kept separate from Production.</p></div>
-      <span className="admin-role-pill">{(products || []).length} products</span>
+      <div className="admin-page-heading__actions">
+        {canManage && <Link className="button button--secondary" href="/admin/products/product-details-page">Product details page settings</Link>}
+        <span className="admin-role-pill">{(products || []).length} products</span>
+      </div>
     </header>
 
     {params.error && <p className="auth-message auth-message--error" role="alert">The requested product operation could not be completed ({params.error}). Check the fields and try again.</p>}
