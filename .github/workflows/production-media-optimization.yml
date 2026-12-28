@@ -6,18 +6,11 @@ on:
       - naffeez-production-release-candidate-2026-12-22
     paths:
       - src/app/api/internal/media-optimization/route.ts
-      - src/app/page.tsx
-      - src/app/globals.css
-      - src/lib/storefront/homepage-experience.ts
-      - src/components/admin-homepage-experience-manager.tsx
-      - src/components/admin-store-settings-page.tsx
-      - .github/workflows/production-media-optimization.yml
       - next.config.ts
       - src/proxy.ts
       - src/app/admin/(protected)/store-settings/actions.ts
       - src/components/admin-hero-campaign-manager.tsx
       - src/components/store-header.tsx
-      - scripts/production-browser-qa.mjs
       - src/components/hero-campaign-carousel.tsx
       - src/components/product-studio.tsx
       - src/components/product-gallery.tsx
