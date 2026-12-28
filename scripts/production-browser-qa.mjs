@@ -521,6 +521,65 @@ await clickTest("New Arrivals carousel is present, placed correctly and navigabl
   return { repeatedItems, before, after: await track.getAttribute("style"), beforeAboutSection: placement };
 });
 
+await clickTest("Full-viewport homepage banner remains fully visible on phones, tablets and desktop", async () => {
+  await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => undefined);
+  const dimensions = [[320, 568], [375, 812], [768, 1024], [1024, 768], [1440, 900]];
+  const measurements = [];
+
+  for (const [width, height] of dimensions) {
+    await page.setViewportSize({ width, height });
+    const image = page.locator(".homepage-full-banner__image");
+    const backdrop = page.locator(".homepage-full-banner__backdrop");
+    await image.waitFor({ state: "visible", timeout: 10000 });
+    await image.scrollIntoViewIfNeeded();
+    await image.evaluate((element) => element.decode());
+    await backdrop.evaluate((element) => element.decode());
+    await page.screenshot({
+      path: outputDir + "/full-viewport-banner-" + width + "x" + height + ".png",
+      fullPage: false
+    });
+    const result = await page.evaluate(() => {
+      const banner = document.querySelector(".homepage-full-banner");
+      const image = banner?.querySelector(".homepage-full-banner__image");
+      const backdrop = banner?.querySelector(".homepage-full-banner__backdrop");
+      if (!banner || !image || !backdrop) return null;
+      const rect = banner.getBoundingClientRect();
+      const imageStyle = getComputedStyle(image);
+      const backdropStyle = getComputedStyle(backdrop);
+      return {
+        viewportWidth: window.innerWidth,
+        viewportHeight: window.innerHeight,
+        bannerWidth: Math.round(rect.width),
+        bannerHeight: Math.round(rect.height),
+        objectFit: imageStyle.objectFit,
+        objectPosition: imageStyle.objectPosition,
+        naturalWidth: image.naturalWidth,
+        naturalHeight: image.naturalHeight,
+        imageLoaded: image.complete && image.naturalWidth > 0,
+        backdropLoaded: backdrop.complete && backdrop.naturalWidth > 0,
+        backdropFilter: backdropStyle.filter
+      };
+    });
+    if (!result) throw new Error("Full-viewport homepage banner or responsive image layers are missing.");
+    if (!result.imageLoaded || !result.backdropLoaded) {
+      throw new Error("Full-viewport banner image did not load at " + width + "px: " + JSON.stringify(result));
+    }
+    if (result.bannerWidth < width - 2 || result.bannerHeight < height - 2) {
+      throw new Error("Full-viewport banner does not cover the viewport at " + width + "px: " + JSON.stringify(result));
+    }
+    const expectedFit = width <= 1024 ? "contain" : "cover";
+    if (result.objectFit !== expectedFit) {
+      throw new Error("Full-viewport banner uses " + result.objectFit + " instead of " + expectedFit + " at " + width + "px: " + JSON.stringify(result));
+    }
+    if (width <= 1024 && !result.backdropFilter.includes("blur")) {
+      throw new Error("Responsive banner backdrop is missing its full-bleed fill treatment at " + width + "px.");
+    }
+    measurements.push(result);
+  }
+  return { viewportsChecked: measurements.map((entry) => [entry.viewportWidth, entry.viewportHeight]), measurements };
+});
+
 await clickTest("Mobile homepage voucher, carousel links and product actions fit common phone widths", async () => {
   await page.goto(baseUrl + "/", { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => undefined);
