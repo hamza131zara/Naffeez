@@ -53,6 +53,8 @@ export type HomepageBlock = {
   showMedia: boolean;
   mediaUrl: string;
   mediaAlt: string;
+  /** Optional text over the Product Studio homepage image. Empty hides the label. */
+  mediaLabel: string;
   videoUrl: string;
   posterUrl: string;
   productSlug: string;
@@ -161,7 +163,7 @@ export const HOMEPAGE_BLOCK_DEFAULTS = {
     enabled: true, showEyebrow: true, eyebrow: "NAFFEEZ PRODUCT STUDIO", showTitle: true, title: "Look closer. Know every detail.",
     showBody: true, body: "Explore available product angles, inspect fabric and stitching where high-resolution images are supplied, and choose the right variant.",
     showCta: true, ctaLabel: "View featured product", ctaHref: "/shop", showMedia: true, mediaUrl: "", mediaAlt: "Naffeez Product Studio",
-    videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
+    mediaLabel: "PRODUCT STUDIO", videoUrl: "", posterUrl: "", productSlug: "", mark: "", code: "", finePrint: "", showFinePrint: false, textAlign: "left",
     backgroundEnabled: false, backgroundScope: "section", backgroundColor: "#f5f5f5", textColor: "#111111",
     marginTopPx: 18, marginBottomPx: 18, items: []
   },
@@ -389,6 +391,7 @@ export function normalizeHomepageBlocks(experienceValue: unknown, sectionsValue?
       showMedia: booleanValue(merged.showMedia, base.showMedia),
       mediaUrl: textValue(merged.mediaUrl, base.mediaUrl),
       mediaAlt: textValue(merged.mediaAlt, base.mediaAlt),
+      mediaLabel: typeof merged.mediaLabel === "string" ? merged.mediaLabel.trim().slice(0, 80) : (id === "productStudio" ? "PRODUCT STUDIO" : ""),
       videoUrl: textValue(merged.videoUrl, base.videoUrl),
       posterUrl: textValue(merged.posterUrl, base.posterUrl),
       productSlug: textValue(merged.productSlug, base.productSlug),
