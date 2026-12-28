@@ -30,3 +30,26 @@ test("both the main category name and the smaller over-image label use the selec
   assert.match(css, /color: var\(--homepage-category-tile-text-light, #ffffff\) !important/);
   assert.match(css, /color: var\(--homepage-category-tile-text-dark, #ffffff\) !important/);
 });
+
+
+test("admins can select and reorder up to five active homepage categories and clear the Product Studio overlay label", () => {
+  const selection = read("src/lib/storefront/homepage-category-selection.ts");
+  assert.match(manager, /Category tiles shown below the hero/);
+  assert.match(manager, /selectedCategoryIds\.length >= 5/);
+  assert.match(manager, /Move up/);
+  assert.match(manager, /Move down/);
+  assert.match(manager, /Image overlay text \(optional\)/);
+  assert.match(manager, /Leave empty to hide the image label/);
+  assert.match(actions, /mediaLabel: z\.string\(\)\.trim\(\)\.max\(80\)/);
+  assert.match(actions, /categoryIds: z\.array\(z\.string\(\)\.uuid\(\)\)\.max\(5\)/);
+  assert.match(actions, /homepage-categories/);
+  assert.match(selection, /resolveHomepageCategorySelection/);
+  assert.match(homepage, /homepageCategoryGridClass\(categoryCards\.length\)/);
+  assert.match(homepage, /homeBlocks\.productStudio\.mediaLabel &&/);
+});
+
+test("four category tiles use four equal columns and five retain five columns", () => {
+  assert.match(css, /\.category-grid--count-4 \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
+  assert.match(css, /\.category-grid--count-5 \{ grid-template-columns: repeat\(5, minmax\(0, 1fr\)\); \}/);
+  assert.match(css, /@media \(max-width: 767px\)[\s\S]*?\.category-grid--count-4,[\s\S]*?grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/);
+});
