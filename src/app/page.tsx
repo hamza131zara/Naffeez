@@ -8,6 +8,7 @@ import { getPublishedJournalArticles } from "@/lib/journal/queries";
 import { HeroCampaignCarousel, type HeroCampaignSlide } from "@/components/hero-campaign-carousel";
 import { HomepageCommunityVideo } from "@/components/homepage-community-video";
 import { normalizeHomepageBlocks, type HomepageBlock } from "@/lib/storefront/homepage-experience";
+import { homepageCategoryGridClass, resolveHomepageCategorySelection } from "@/lib/storefront/homepage-category-selection";
 import type { CSSProperties } from "react";
 
 export default async function HomePage() {
@@ -45,19 +46,24 @@ export default async function HomePage() {
     })
   ]);
 
-  const rootCategories = activeCategories.filter((category) => !category.parentId)
-    .sort((a, b) => a.sortOrder - b.sortOrder);
-  const categoryCards = rootCategories.map((category) => {
-    const childIds = new Set(activeCategories.filter((item) => item.parentId === category.id).map((item) => item.id));
-    const categoryProduct = catalog.products.find((product) => product.categoryId && childIds.has(product.categoryId) && product.images[0]);
+  const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
+  const selectedCategories = resolveHomepageCategorySelection(activeCategories, homeBlocks.categories.categoryIds, 5);
+  const categoryCards = selectedCategories.map((category) => {
+    const childIds = activeCategories.filter((item) => item.parentId === category.id).map((item) => item.id);
+    const eligibleCategoryIds = new Set([category.id, ...childIds]);
+    const categoryProduct = catalog.products.find((product) => product.categoryId && eligibleCategoryIds.has(product.categoryId) && product.images[0]);
+    const parent = category.parentId ? activeCategories.find((item) => item.id === category.parentId) : null;
     return {
       slug: category.slug,
       label: category.name.toUpperCase(),
-      group: category.slug === "tops" ? "UPPER BODY" : category.slug === "bottoms" ? "LOWER BODY" : "COLLECTION",
+      group: parent ? parent.name.toUpperCase() : category.slug === "tops" ? "UPPER BODY" : category.slug === "bottoms" ? "LOWER BODY" : "COLLECTION",
       image: categoryProduct?.images[0] ?? null
     };
   });
-  const homeBlocks = normalizeHomepageBlocks(experienceContent, sections);
+  const categoryGridClass = homepageCategoryGridClass(categoryCards.length);
+  const categoryImageSizes = categoryCards.length > 0
+    ? "(max-width: 767px) 50vw, " + Math.round(100 / categoryCards.length) + "vw"
+    : "(max-width: 767px) 50vw, 20vw";
   const selectedPieceSlugs = homeBlocks.selectedPieces.productSlugs.filter(Boolean);
   const selectedPieceProducts = selectedPieceSlugs.length
     ? selectedPieceSlugs.map((slug) => catalog.products.find((product) => product.slug === slug)).filter((product): product is (typeof catalog.products)[number] => Boolean(product))
@@ -251,12 +257,12 @@ export default async function HomePage() {
         </div>
       </section>}
 
-      {homeBlocks.categories.enabled && <section className="container page-section homepage-managed-section" style={blockSectionStyle(homeBlocks.categories)}>
+      {homeBlocks.categories.enabled && categoryCards.length > 0 && <section className="container page-section homepage-managed-section" style={blockSectionStyle(homeBlocks.categories)}>
         {renderBlockHeading(homeBlocks.categories)}
-        <div className="category-grid">
+        <div className={categoryGridClass}>
           {categoryCards.map((category) => (
             <Link className="category-tile" href={"/shop?category=" + category.slug} key={category.slug}>
-              {homeBlocks.categories.showMedia && category.image && <Image className="category-tile__image" src={category.image.src} alt={category.image.alt || category.label} fill sizes="(max-width: 767px) 50vw, 20vw" unoptimized />}
+              {homeBlocks.categories.showMedia && category.image && <Image className="category-tile__image" src={category.image.src} alt={category.image.alt || category.label} fill sizes={categoryImageSizes} unoptimized />}
               <span className="category-tile__shade" aria-hidden="true" />
               <strong>{category.label}</strong>
               <span className="category-tile__group">{category.group} <span aria-hidden="true">↗</span></span>
@@ -377,7 +383,7 @@ export default async function HomePage() {
         </div>
         {homeBlocks.productStudio.showMedia && studioImageUrl && <Link className="studio-feature__media studio-feature__media--has-image" href={studioProduct ? "/products/" + studioProduct.slug : "/shop"}>
           {studioImageUrl && <Image src={studioImageUrl} alt={homeBlocks.productStudio.mediaAlt || (studioProduct?.images[0]?.alt ?? "Naffeez Product Studio")} fill sizes="(max-width: 900px) 100vw, 55vw" unoptimized />}
-          <span>PRODUCT STUDIO</span>
+          {homeBlocks.productStudio.mediaLabel && <span>{homeBlocks.productStudio.mediaLabel}</span>}
           {studioProduct && <small>{studioProduct.title}</small>}
         </Link>}
       </section>}
