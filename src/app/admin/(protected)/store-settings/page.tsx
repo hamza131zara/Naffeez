@@ -189,10 +189,23 @@ export default async function StoreSettingsPage({ searchParams }: {
   const params = await searchParams;
   const environment = await getDeploymentEnvironment();
   const admin = createSupabaseAdminClient();
-  const { data: rows } = await admin.from("storefront_content")
-    .select("key,value_json,is_published")
-    .in("key", ["announcement", "homepage_campaign", "homepage_sections", "category_size_guides", "homepage_experience"])
-    .eq("deployment_environment", environment);
+  const [{ data: rows }, { data: categoryRows }] = await Promise.all([
+    admin.from("storefront_content")
+      .select("key,value_json,is_published")
+      .in("key", ["announcement", "homepage_campaign", "homepage_sections", "category_size_guides", "homepage_experience"])
+      .eq("deployment_environment", environment),
+    admin.from("categories")
+      .select("id,name,slug,parent_id")
+      .eq("deployment_environment", environment)
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+  ]);
+  const homepageCategories = (categoryRows ?? []).map((category) => ({
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    parentId: category.parent_id
+  }));
   const content = Object.fromEntries(((rows || []) as StorefrontRow[]).map((row) => [row.key, row]));
   const announcement = content.announcement?.value_json;
   const campaign = content.homepage_campaign?.value_json;
@@ -276,7 +289,7 @@ export default async function StoreSettingsPage({ searchParams }: {
         <span className={"admin-status-pill " + (content.homepage_experience?.is_published ? "is-published" : "")}>{content.homepage_experience?.is_published ? "Published" : "Draft"}</span>
       </div>
       <form action={saveHomepageExperience} className="admin-campaign-form">
-        <AdminHomepageExperienceManager initialExperience={experience} initialSections={sections} />
+        <AdminHomepageExperienceManager initialExperience={experience} initialSections={sections} categories={homepageCategories} />
         <section className="admin-settings-panel">
           <h3>Three product spotlights</h3>
           <TextArea label="Featured product slugs (up to three, one per line)" name="featured_product_slugs" rows={3}
