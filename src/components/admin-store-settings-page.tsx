@@ -327,6 +327,7 @@ export async function AdminStoreSettingsPage({
         : params.error === "custom-size-guide" ? "A reusable chart needs a unique slug, a title, and a complete measurement table with at least one size row."
         : params.error === "custom-size-guide-slug" ? "That chart slug is already used by a category. Choose another URL slug."
         : params.error === "homepage-products-query" ? "The product catalogue could not be checked, so the homepage was not changed. Refresh the editor and try again."
+        : params.error === "homepage-categories" ? "One or more selected homepage categories are no longer active. Refresh the editor and select active categories again."
         : "Some settings could not be saved. Check the fields and try again (" + params.error + ")."}
     </p>}
 
