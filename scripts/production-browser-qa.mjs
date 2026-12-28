@@ -549,7 +549,7 @@ await clickTest("Mobile homepage voucher, carousel links and product actions fit
             hasLink: Boolean(link),
             hasControls: Boolean(controls),
             expectedText,
-            actualText: link?.textContent?.replace(/\\s+/g, " ").trim() || "",
+            actualText: link?.textContent?.replace(/\s+/g, " ").trim() || "",
             href: link?.getAttribute("href") || "",
             rightEdgeDelta: null
           };
@@ -560,7 +560,7 @@ await clickTest("Mobile homepage voucher, carousel links and product actions fit
           hasLink: true,
           hasControls: true,
           expectedText,
-          actualText: (link.textContent || "").replace(/\\s+/g, " ").trim(),
+          actualText: (link.textContent || "").replace(/\s+/g, " ").trim(),
           href: link.getAttribute("href") || "",
           rightEdgeDelta: Math.abs(linkRect.right - controlsRect.right),
           linkRight: Math.round(linkRect.right),
