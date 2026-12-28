@@ -276,9 +276,19 @@ export async function AdminStoreSettingsPage({
   const navigationItems = navigationConfig.items;
   const [{ products: homepageProducts }, { data: allSizeGuideCategories }] = await Promise.all([
     getPublishedProducts({ limit: 100 }),
-    admin.from("categories").select("id,name,slug,parent_id,is_active").eq("deployment_environment", environment).order("sort_order", { ascending: true })
+    admin.from("categories").select("id,name,slug,parent_id,is_active,sort_order").eq("deployment_environment", environment).order("sort_order", { ascending: true })
   ]);
   const sizeGuideCategories = (allSizeGuideCategories || []).filter((item) => item.parent_id);
+  const homepageCategoryOptions = (allSizeGuideCategories || [])
+    .filter((item) => item.is_active)
+    .map((item) => ({
+      id: item.id,
+      name: item.name,
+      slug: item.slug,
+      parentId: item.parent_id,
+      sortOrder: item.sort_order,
+      isActive: item.is_active
+    }));
   const categoryGuideSlugs = new Set(sizeGuideCategories.map((item) => item.slug));
   const customSizeGuides = Object.entries(sizeGuides).filter(([slug, guide]) =>
     !categoryGuideSlugs.has(slug) && guide && guide.custom === true
@@ -393,6 +403,7 @@ export async function AdminStoreSettingsPage({
           initialExperience={experience}
           initialSections={sections}
           products={homepageProducts.map((product) => ({ slug: product.slug, title: product.title }))}
+          categories={homepageCategoryOptions}
           draftKey={"naffeez:homepage-experience-draft:" + environment}
           clearDraft={params.updated === "homepage-experience"}
         />
