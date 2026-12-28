@@ -5179,3 +5179,183 @@ video {
   .product-recommendations__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 10px; }
   .product-recommendations__grid-item > strong { font-size: 12px; }
 }
+
+
+/* 2026-12-28 responsive acceptance: narrow phones, tablets, touch controls and support chat. */
+@media (max-width: 767px) {
+  /* The View All links share the same right edge as their carousel arrows. */
+  .homepage-selected-pieces .section-heading,
+  .homepage-new-arrivals .section-heading {
+    width: 100%;
+    min-width: 0;
+  }
+  .homepage-selected-pieces .section-heading > .text-link,
+  .homepage-new-arrivals .section-heading > .text-link {
+    align-self: flex-end;
+    width: max-content;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: 0;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .homepage-selected-pieces .product-carousel__controls,
+  .homepage-new-arrivals .product-carousel__controls {
+    width: 100%;
+    justify-content: flex-end;
+    margin: 0 0 14px;
+  }
+
+  /* Stack the voucher mark above its copy; never compress the wordmark into a 56px column. */
+  .homepage-voucher-banner__inner {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: stretch;
+    align-items: start;
+    gap: 18px;
+  }
+  .homepage-voucher-banner__mark {
+    width: max-content;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    aspect-ratio: auto;
+    padding: 0 12px;
+    border-width: 2px;
+    border-radius: 7px;
+    font-size: clamp(14px, 4vw, 17px);
+    letter-spacing: .12em;
+    white-space: nowrap;
+  }
+  .homepage-voucher-banner__copy {
+    width: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .homepage-voucher-banner__copy h2,
+  .homepage-voucher-banner__copy p,
+  .homepage-voucher-banner__copy small {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .homepage-voucher-banner__code {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    letter-spacing: .12em;
+  }
+  .homepage-voucher-banner__cta {
+    grid-column: auto;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 44px;
+    padding-inline: 18px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  /* Give the heart and Quick View equal, predictable positions on product imagery. */
+  .product-card__media { isolation: isolate; }
+  .product-card__wishlist {
+    top: 10px !important;
+    left: 10px !important;
+    right: auto !important;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .product-card__hover-actions {
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    top: 10px !important;
+    right: 10px !important;
+    bottom: auto !important;
+    left: auto !important;
+    z-index: 5;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+  }
+  .product-card__hover-actions .icon-action[aria-label^="Quick view"] {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px;
+    min-height: 40px;
+    opacity: 1 !important;
+    transform: none !important;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+  }
+
+  /* Keep the chat panel inside the actually visible mobile viewport, including when the keyboard opens. */
+  .support-chat-panel {
+    top: auto;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    left: max(8px, env(safe-area-inset-left));
+    width: auto;
+    max-width: 480px;
+    height: min(620px, calc(var(--naffeez-visual-viewport-height, 100dvh) - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    min-height: 0;
+    margin-inline: auto;
+  }
+  .support-chat-panel__header,
+  .support-chat-panel__suggestions,
+  .support-chat-panel__form,
+  .support-chat-panel__footer {
+    flex-shrink: 0;
+  }
+  .support-chat-panel__messages {
+    min-height: 0;
+    flex: 1 1 auto;
+    overscroll-behavior: contain;
+  }
+  .support-chat-panel__suggestions {
+    max-height: 104px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .support-chat-panel__form input {
+    min-width: 0;
+    font-size: 16px;
+  }
+  .support-chat-panel__form button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    flex: 0 0 44px;
+  }
+}
+
+@media (max-width: 420px) {
+  .homepage-voucher-banner__inner { width: calc(100% - 32px); }
+  .homepage-voucher-banner__mark { font-size: 15px; }
+  .homepage-selected-pieces .section-heading > .text-link,
+  .homepage-new-arrivals .section-heading > .text-link {
+    font-size: 10px;
+    letter-spacing: .1em;
+  }
+}
+
+@media (max-width: 374px) {
+  .product-carousel__nav { width: 38px; height: 38px; }
+  .homepage-selected-pieces .product-carousel__controls,
+  .homepage-new-arrivals .product-carousel__controls { gap: 7px; }
+  .support-chat-panel__header { gap: 8px; padding: 12px 14px; }
+  .support-chat-panel__messages { padding: 12px; }
+  .support-chat-panel__suggestions { padding-inline: 12px; }
+  .support-chat-panel__form { padding: 10px; }
+}
+
+@media (max-height: 540px) and (max-width: 767px) {
+  .support-chat-panel__header { padding-block: 9px; }
+  .support-chat-panel__suggestions,
+  .support-chat-panel__footer { display: none; }
+  .support-chat-panel__messages { padding-block: 10px; }
+  .support-chat-panel__form { padding: 8px 10px; }
+}
