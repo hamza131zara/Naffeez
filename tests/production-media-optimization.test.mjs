@@ -87,3 +87,15 @@ test("touch menu QA waits for hydration and records failed tap diagnostics", () 
   assert.ok(browserQa.includes("__naffeezMenuTapEvents"));
   assert.ok(browserQa.includes("Mobile menu did not open after touch"));
 });
+
+test("homepage layout, theme, and accessibility changes trigger the Production browser QA workflow", () => {
+  for (const path of [
+    "src/app/page.tsx",
+    "src/app/globals.css",
+    "src/lib/storefront/homepage-experience.ts",
+    "src/components/admin-homepage-experience-manager.tsx",
+    "src/components/admin-store-settings-page.tsx"
+  ]) {
+    assert.ok(workflow.includes("- " + path), "missing Production QA path trigger: " + path);
+  }
+});
