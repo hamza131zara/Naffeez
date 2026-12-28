@@ -30,12 +30,20 @@ const TITLES: Record<HomepageBlockId, string> = {
 const MEDIA_BLOCKS = new Set<HomepageBlockId>(["categories", "selectedPieces", "community", "giftFeature", "spotlights", "productStudio", "editorialLeft", "editorialRight", "customerGallery", "journal"]);
 const URL_BLOCKS = new Set<HomepageBlockId>(["community", "giftFeature", "productStudio", "editorialLeft", "editorialRight"]);
 
+type HomepageCategoryOption = {
+  id: string;
+  name: string;
+  slug: string;
+  parentId: string | null;
+};
+
 type Props = {
   initialExperience: unknown;
   initialSections: unknown;
+  categories: HomepageCategoryOption[];
 };
 
-export function AdminHomepageExperienceManager({ initialExperience, initialSections }: Props) {
+export function AdminHomepageExperienceManager({ initialExperience, initialSections, categories }: Props) {
   const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => normalizeHomepageBlocks(initialExperience, initialSections));
 
   function update(id: HomepageBlockId, patch: Partial<HomepageBlock>) {
@@ -117,6 +125,14 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
       <div className="homepage-editor-grid">
         {HOMEPAGE_BLOCK_IDS.map((id) => {
           const block = blocks[id];
+          const selectedCategoryIds = block.categoryIds ?? categories.slice(0, 5).map((category) => category.id);
+          const moveCategory = (index: number, direction: -1 | 1) => {
+            const next = [...selectedCategoryIds];
+            const target = index + direction;
+            if (target < 0 || target >= next.length) return;
+            [next[index], next[target]] = [next[target], next[index]];
+            update("categories", { categoryIds: next });
+          };
           return (
             <details className="admin-settings-panel homepage-editor-card" key={id} open={id === "voucherBanner" || id === "giftFeature"}>
               <summary className="homepage-editor-card__summary">
@@ -175,6 +191,67 @@ export function AdminHomepageExperienceManager({ initialExperience, initialSecti
                   <div className="admin-form-grid">
                     {textInput(id, "mark", "Brand mark / short label")}
                     {textInput(id, "code", "Voucher code (preview only)")}
+                  </div>
+                )}
+
+                {id === "categories" && (
+                  <div className="homepage-benefit-editor homepage-category-editor">
+                    <div className="homepage-editor-card-row">
+                      <h4>Category tiles shown directly below the hero</h4>
+                      <span className="admin-status-pill">{selectedCategoryIds.length} / 5 selected</span>
+                    </div>
+                    <p className="form-note">Choose active main categories or subcategories. Select up to five. Four tiles automatically expand to four equal full-width columns; five keep the existing five-column layout.</p>
+                    {categories.length ? (
+                      <div className="homepage-category-picker">
+                        {categories.map((category) => {
+                          const selected = selectedCategoryIds.includes(category.id);
+                          const parent = categories.find((entry) => entry.id === category.parentId);
+                          return (
+                            <label className="homepage-category-picker__option" key={category.id}>
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                disabled={!selected && selectedCategoryIds.length >= 5}
+                                onChange={(event) => update("categories", {
+                                  categoryIds: event.target.checked
+                                    ? [...selectedCategoryIds, category.id].slice(0, 5)
+                                    : selectedCategoryIds.filter((idValue) => idValue !== category.id)
+                                })}
+                              />
+                              <span>{category.parentId ? "↳ " : ""}{category.name}</span>
+                              <small>{parent?.name ?? "Main category"}</small>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="form-note">No active categories found. Add or activate categories from Products first.</p>
+                    )}
+                    {selectedCategoryIds.length > 0 && (
+                      <div className="homepage-category-order">
+                        <h4>Tile display order</h4>
+                        {selectedCategoryIds.map((categoryId, index) => {
+                          const category = categories.find((entry) => entry.id === categoryId);
+                          if (!category) return null;
+                          return (
+                            <div className="homepage-category-order__item" key={categoryId}>
+                              <span><strong>{index + 1}. {category.name}</strong><small>{category.parentId ? categories.find((entry) => entry.id === category.parentId)?.name : "Main category"}</small></span>
+                              <div>
+                                <button type="button" className="text-action" onClick={() => moveCategory(index, -1)} disabled={index === 0}>Move up</button>
+                                <button type="button" className="text-action" onClick={() => moveCategory(index, 1)} disabled={index === selectedCategoryIds.length - 1}>Move down</button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {id === "productStudio" && (
+                  <div className="admin-form-grid">
+                    {textInput(id, "mediaLabel", "Image overlay text (optional)")}
+                    <p className="form-note">Leave this field empty to remove the text from the Product Studio image.</p>
                   </div>
                 )}
 
