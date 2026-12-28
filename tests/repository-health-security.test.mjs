@@ -51,6 +51,19 @@ test("the default-branch evidence workflow locks dependencies, audits runtime an
   assert.match(lockRelease, /permissions:[\s\S]*contents: write/);
 });
 
+test("automated lockfile and SBOM refreshes use a protected PR flow instead of writing to main", () => {
+  assert.match(ci, /workflow_dispatch:/);
+  assert.match(codeql, /workflow_dispatch:/);
+  assert.match(lockRelease, /actions: write/);
+  assert.match(lockRelease, /pull-requests: write/);
+  assert.match(lockRelease, /gh pr create/);
+  assert.ok(lockRelease.includes("gh workflow run ci.yml"));
+  assert.ok(lockRelease.includes("gh workflow run codeql.yml"));
+  assert.ok(lockRelease.includes("automation/lockfile-sbom"));
+  assert.ok(lockRelease.includes('TARGET_SHA="${GITHUB_SHA}"'));
+  assert.ok(!lockRelease.includes("git push origin HEAD:main"));
+});
+
 test("the semantic source release is clearly not described as a Production deployment", () => {
   assert.match(lockRelease, /gh release create/);
   assert.match(lockRelease, /--prerelease/);

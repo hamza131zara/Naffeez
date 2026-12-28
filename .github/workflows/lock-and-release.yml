@@ -8,7 +8,9 @@ on:
     - cron: "17 2 * * 1"
 
 permissions:
+  actions: write
   contents: write
+  pull-requests: write
 
 concurrency:
   group: naffeez-lock-sbom-release
@@ -63,17 +65,38 @@ jobs:
           npx --yes @cyclonedx/cyclonedx-npm@7.0.1 --package-lock-only --ignore-npm-errors --output-file sbom/naffeez.cdx.json
           node -e "const fs = require('node:fs'); const bom = JSON.parse(fs.readFileSync('sbom/naffeez.cdx.json', 'utf8')); const app = bom.metadata?.component; if (bom.bomFormat !== 'CycloneDX' || !bom.specVersion || !Array.isArray(bom.components) || bom.components.length < 1 || app?.name !== 'naffeez') process.exit(1); console.log('Validated CycloneDX ' + bom.specVersion + ' SBOM with ' + bom.components.length + ' components.');"
 
-      - name: Commit lockfile and SBOM when changed
+      - name: Create or refresh lockfile and SBOM pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package-lock.json sbom/naffeez.cdx.json
           if git diff --cached --quiet; then
             echo "Lockfile and SBOM are already current."
-          else
-            git commit -m "chore(deps): refresh npm lockfile and CycloneDX SBOM"
-            git push origin HEAD:main
+            exit 0
           fi
+
+          git commit -m "chore(deps): refresh npm lockfile and CycloneDX SBOM"
+
+          BRANCH="automation/lockfile-sbom"
+          git push --force origin "HEAD:refs/heads/${BRANCH}"
+
+          if gh pr view "${BRANCH}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            echo "Updated the existing lockfile/SBOM pull request."
+          else
+            gh pr create \
+              --repo "${GITHUB_REPOSITORY}" \
+              --base main \
+              --head "${BRANCH}" \
+              --title "chore(deps): refresh npm lockfile and CycloneDX SBOM" \
+              --body "Automated repository-evidence update. This pull request refreshes the deterministic npm lockfile and CycloneDX SBOM. CI and CodeQL are dispatched on this branch so the required branch-protection checks are reported before merge. No application source or customer data is changed."
+          fi
+
+          # GITHUB_TOKEN-created pull requests do not automatically trigger pull_request
+          # workflows. Dispatch the two required checks explicitly for this exact branch.
+          gh workflow run ci.yml --repo "${GITHUB_REPOSITORY}" --ref "${BRANCH}"
+          gh workflow run codeql.yml --repo "${GITHUB_REPOSITORY}" --ref "${BRANCH}"
 
       - name: Publish a source-only semantic version release
         env:
@@ -84,7 +107,7 @@ jobs:
           if gh release view "${TAG}" >/dev/null 2>&1; then
             echo "Release ${TAG} already exists; no duplicate release created."
           else
-            TARGET_SHA="$(git rev-parse HEAD)"
+            TARGET_SHA="${GITHUB_SHA}"
             gh release create "${TAG}" \
               --target "${TARGET_SHA}" \
               --title "Naffeez ${TAG} - source baseline" \

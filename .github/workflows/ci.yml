@@ -1,6 +1,7 @@
 name: Naffeez CI
 
 on:
+  workflow_dispatch:
   pull_request:
     branches: [main, phase-4/**, phase-4-2-*, phase-4-2b-*, naffeez-production-release-candidate-*]
   push:
