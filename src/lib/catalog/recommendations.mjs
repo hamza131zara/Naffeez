@@ -11,7 +11,7 @@ function productFamily(product, categories) {
   return category ? "category:" + category.id : null;
 }
 
-function categoryRootId(category, categoriesById) {
+function categoryRootId(category) {
   if (!category) return null;
   return category.parentId || category.id;
 }
@@ -35,7 +35,7 @@ export function getRelatedProducts(currentProduct, products, categories, limit =
   const recentIds = new Set(Array.isArray(options.recentIds) ? options.recentIds : []);
   const categoriesById = new Map(categories.map((category) => [category.id, category]));
   const currentCategory = categoriesById.get(currentProduct.categoryId);
-  const currentRootId = categoryRootId(currentCategory, categoriesById);
+  const currentRootId = categoryRootId(currentCategory);
   const currentFamily = productFamily(currentProduct, categories);
 
   return products
@@ -47,7 +47,7 @@ export function getRelatedProducts(currentProduct, products, categories, limit =
       const sameMainCategory = Boolean(
         currentRootId &&
         candidateCategory &&
-        categoryRootId(candidateCategory, categoriesById) === currentRootId
+        categoryRootId(candidateCategory) === currentRootId
       );
 
       const eligible = scope === "subcategory"
