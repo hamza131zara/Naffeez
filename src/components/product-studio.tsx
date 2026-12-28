@@ -10,11 +10,12 @@ import { getStockAvailabilityLabel, getVariantOptionStockLabel } from "@/lib/cat
 import { CategorySizeGuideDrawer, type CategorySizeGuide } from "@/components/category-size-guide-drawer";
 import { isSingleVariantSizeLabel } from "@/lib/cart/cart-helpers.mjs";
 
-export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode = false }: {
+export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode = false, studioEyebrow = "NAFFEEZ PRODUCT STUDIO" }: {
   product: Product;
   sizeGuide: CategorySizeGuide | null;
   categoryLabel: string;
   previewMode?: boolean;
+  studioEyebrow?: string;
 }) {
   const isStagingSample = product.slug.startsWith("sample-");
   const activeVariants = product.variants.filter((variant) => variant.isActive);
@@ -70,7 +71,9 @@ export function ProductStudio({ product, sizeGuide, categoryLabel, previewMode =
     <div className="product-page">
       <ProductGallery images={galleryImages} productName={product.title} />
       <section className="product-details">
-        <p className="eyebrow">{previewMode ? "ADMIN PRODUCT PREVIEW" : "NAFFEEZ PRODUCT STUDIO"}</p>
+        {previewMode
+          ? <p className="eyebrow">ADMIN PRODUCT PREVIEW</p>
+          : studioEyebrow && <p className="eyebrow">{studioEyebrow}</p>}
         {previewMode && <p className="admin-preview-notice">Preview only · This page is visible to authorised admins. Add to bag is disabled.</p>}
         {isStagingSample && <p className="sample-content-badge sample-content-badge--inline">STAGING SAMPLE · NOT FOR SALE</p>}
         <h1>{product.title}</h1>
