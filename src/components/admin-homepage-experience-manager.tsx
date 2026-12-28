@@ -36,7 +36,7 @@ const URL_BLOCKS = new Set<HomepageBlockId>(["community", "giftFeature", "produc
 
 type ProductOption = { slug: string; title: string };
 
-function cleanUnavailableProductReferences(blocks: HomepageBlockRecord, products: ProductOption[]): HomepageBlockRecord {
+function cleanUnavailableProductReferences(blocks: HomepageBlockRecord, products: ProductOption[], categories: HomepageCategoryOption[]): HomepageBlockRecord {
   const available = new Set(products.map((product) => product.slug));
   return Object.fromEntries(HOMEPAGE_BLOCK_IDS.map((id) => {
     const block = blocks[id];
@@ -46,7 +46,10 @@ function cleanUnavailableProductReferences(blocks: HomepageBlockRecord, products
       productSlug: block.productSlug && available.has(block.productSlug) ? block.productSlug : "",
       productSlugs: supportsOrderedProducts
         ? block.productSlugs.map((slug) => slug && available.has(slug) ? slug : "")
-        : []
+        : [],
+      categoryIds: id === "categories"
+        ? resolveHomepageCategorySelection(categories, block.categoryIds, 5).map((category) => category.id)
+        : block.categoryIds
     }];
   })) as HomepageBlockRecord;
 }
@@ -68,7 +71,7 @@ export function AdminHomepageExperienceManager({
   draftKey,
   clearDraft = false
 }: Props) {
-  const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => cleanUnavailableProductReferences(normalizeHomepageBlocks(initialExperience, initialSections), products));
+  const [blocks, setBlocks] = useState<HomepageBlockRecord>(() => cleanUnavailableProductReferences(normalizeHomepageBlocks(initialExperience, initialSections), products, categories));
   const [draftReady, setDraftReady] = useState(false);
 
   useEffect(() => {
@@ -89,7 +92,7 @@ export function AdminHomepageExperienceManager({
               const block = (saved as Record<string, unknown>)[id];
               return block && typeof block === "object" && !Array.isArray(block);
             })) {
-            setBlocks(cleanUnavailableProductReferences(normalizeHomepageBlocks({ blocks: saved }, initialSections), products));
+            setBlocks(cleanUnavailableProductReferences(normalizeHomepageBlocks({ blocks: saved }, initialSections), products, categories));
           }
         }
       } catch {
@@ -99,7 +102,7 @@ export function AdminHomepageExperienceManager({
     }, 0);
 
     return () => window.clearTimeout(restoreTimer);
-  }, [clearDraft, draftKey, initialSections, products]);
+  }, [clearDraft, draftKey, initialSections, products, categories]);
 
   useEffect(() => {
     if (!draftReady || typeof window === "undefined") return;
